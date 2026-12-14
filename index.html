@@ -337,46 +337,52 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
 </dialog>
 <script src="/assets/portal.js"></script>
 <script>
-/* Moving grid floor: all cyan, sliding right to left. Horizon matches the drawing (viewBox 1600x900, horizon at 640, anchored bottom, cover) */
+/* Moving grid floor: all cyan, sliding right to left like a car window.
+   Horizon matches the drawing (viewBox 1600x900, horizon at 640, anchored bottom, cover). */
 {
-  const cv = document.getElementById('grid'), cx = cv.getContext('2d');
+  const cv = document.getElementById('grid'), cx = cv.getContext('2d', { alpha: true });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let w, h, hz, s, dpr;
+  const SPEED = 2.4;           // columns per second
+  let w = 0, h = 0, hz = 0, s = 1, rows = [], spread = 1;
   const size = () => {
-    const r = cv.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
-    w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1) return;
+    w = r.width; h = r.height;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     s = Math.max(w / 1600, h / 900); hz = h - 900 * s + 640 * s;
+    const fh = h - hz; spread = 330 * s;
+    rows = [];
+    for (let i = 1; i < 16; i++) {
+      const y = Math.round(hz + fh * 1.15 / (i * 0.9 + 0.15) - fh * 0.08) + 0.5;
+      if (y > hz + 4 && y < h) rows.push([y, (y - hz) / fh]);
+    }
   };
-  const SPEED = 2.6;   // grid columns per second (side-window "driving" feel)
+  const line = (x1, y1, x2, y2, a, lw) => {
+    // soft glow pass + crisp core pass (much cheaper than canvas shadowBlur)
+    cx.strokeStyle = `rgba(0,229,255,${(a * 0.22).toFixed(3)})`; cx.lineWidth = lw * 4;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+    cx.strokeStyle = `rgba(120,240,255,${a.toFixed(3)})`; cx.lineWidth = lw;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  };
   const draw = t => {
+    cx.globalCompositeOperation = 'source-over';
     cx.clearRect(0, 0, w, h);
     const fh = h - hz, mid = w / 2;
-    cx.shadowColor = 'rgba(0,229,255,.8)'; cx.shadowBlur = 6;
-    // rows (fixed)
-    for (let i = 1; i < 24; i++) {
-      const y = hz + fh * 1.15 / (i * 0.9 + 0.15) - fh * 0.08;
-      if (y < hz || y > h + 2) continue;
-      const k = (y - hz) / fh;
-      cx.strokeStyle = `rgba(0,229,255,${(0.15 + k * 0.75).toFixed(3)})`;
-      cx.lineWidth = 1 + k * 1.4;
-      cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke();
-    }
-    // columns sliding right to left
+    for (const [y, k] of rows) line(0, y, w, y, 0.25 + k * 0.7, 1 + k * 1.2);
     const off = still ? 0 : (t / 1000 * SPEED) % 1;
-    const spread = 150 * s * 2.2;
-    const g = cx.createLinearGradient(0, hz, 0, h);
-    g.addColorStop(0, 'rgba(0,229,255,0.12)'); g.addColorStop(1, 'rgba(0,229,255,0.95)');
-    cx.strokeStyle = g; cx.lineWidth = 1.5;
-    const n = Math.ceil(w / spread * 6) + 4;
+    const n = Math.ceil(w / spread) + 3;
     for (let i = -n; i <= n; i++) {
       const u = i - off;
-      const xb = mid + u * spread, xt = mid + u * spread * 0.08;
-      cx.beginPath(); cx.moveTo(xt, hz); cx.lineTo(xb, h); cx.stroke();
+      line(mid + u * spread * 0.1, hz, mid + u * spread, h, 0.9, 1.8);
     }
-    cx.shadowBlur = 0;
+    // fade everything out toward the horizon so far lines never shimmer
+    cx.globalCompositeOperation = 'destination-out';
+    const g = cx.createLinearGradient(0, hz, 0, hz + fh * 0.32);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, hz - 2, w, fh * 0.32 + 2);
     if (!still) requestAnimationFrame(draw);
   };
-  size(); addEventListener('resize', size);
+  size(); new ResizeObserver(size).observe(cv);
   requestAnimationFrame(draw);
 }
 
