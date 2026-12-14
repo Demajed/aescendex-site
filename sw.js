@@ -1,5 +1,5 @@
 /* Aescendex app: pages load fresh when online and fall back to the saved copy offline. */
-const CACHE = 'aescendex-v1';
+const CACHE = 'aescendex-v2';
 const CORE = ['/', '/jobs/', '/scripts/appointment-setting/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
