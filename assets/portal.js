@@ -8,7 +8,7 @@ const SECTIONS = [
 ];
 
 const css = `
-.ax-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:60px;padding:0 max(2vw,10px);background:rgba(5,5,8,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f1f2b;font-family:Inter,system-ui,sans-serif}
+.ax-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(2vw,10px,env(safe-area-inset-right)) 0 max(2vw,10px,env(safe-area-inset-left));background:rgba(5,5,8,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f1f2b;font-family:Inter,system-ui,sans-serif}
 .ax-burger{width:44px;height:44px;display:grid;place-content:center;gap:5px;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer;padding:0}
 .ax-burger span{display:block;width:22px;height:2px;border-radius:2px;background:#fff;transition:transform .2s,opacity .2s}
 .ax-burger:hover,.ax-burger:focus-visible{border-color:#00e5ff;outline:none}
@@ -28,6 +28,11 @@ const css = `
 .ax-drawer a[aria-current]{background:linear-gradient(90deg,rgba(255,69,181,.16),rgba(0,229,255,.08));border-color:#3a2440}
 .ax-drawer a[aria-current] b{color:#ff45b5}
 .ax-soon{opacity:.5;cursor:default}
+.ax-install{margin:14px 4px 0;padding:14px;border:1px solid #2f2f40;border-radius:12px;background:#101018}
+.ax-install button{width:100%;min-height:44px;border:0;border-radius:10px;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#050508;background:linear-gradient(90deg,#ff45b5,#00e5ff);cursor:pointer}
+.ax-install button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ax-install p{margin:0 0 10px;font-size:13.5px;color:#c9c9d6;line-height:1.5}
+.ax-install ol{margin:10px 0 0;padding-left:20px;font-size:13.5px;color:#c9c9d6;line-height:1.6}
 .ax-foot{margin-top:auto;padding:18px 14px 0;font:600 15px/1.2 Cinzel,Georgia,serif}
 .ax-foot i{font-style:normal}.ax-foot i:nth-child(1){color:#ff45b5}.ax-foot i:nth-child(2){color:#00e5ff}
 @media (prefers-reduced-motion:reduce){.ax-drawer,.ax-scrim{transition:none}}`;
@@ -49,6 +54,7 @@ shell.innerHTML = `<div class="ax-scrim" id="ax-scrim"></div>
 <nav class="ax-drawer" id="ax-drawer" aria-label="Aescendex sections" inert>
   <div class="ax-dhead"><img src="/assets/mark-sm.webp" alt="Aescendex"><button class="ax-close" id="ax-close" aria-label="Close menu">×</button></div>
   ${items}
+  <div class="ax-install" id="ax-install" hidden></div>
   <p class="ax-foot"><i>Set.</i> <i>Close.</i> <i>Ascend.</i></p>
 </nav>`;
 document.body.prepend(bar);
@@ -65,4 +71,30 @@ btn.addEventListener('click', () => open(true));
 document.getElementById('ax-close').addEventListener('click', () => open(false));
 document.getElementById('ax-scrim').addEventListener('click', () => open(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('ax-open')) open(false); });
+
+/* Installable app */
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+const box = document.getElementById('ax-install');
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let deferred = null;
+const show = html => { box.innerHTML = html; box.hidden = false; };
+if (!standalone) {
+  if (ios) {
+    show(`<p><b>Get the Aescendex app</b></p><button type="button" id="ax-ios">How to install</button><ol id="ax-steps" hidden><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`);
+    document.getElementById('ax-ios').addEventListener('click', () => { document.getElementById('ax-steps').hidden = false; });
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    show(`<p><b>Get the Aescendex app</b> on this device. It opens full-screen and keeps the script handy offline.</p><button type="button" id="ax-go">Install app</button>`);
+    document.getElementById('ax-go').addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice;
+      deferred = null;
+      if (outcome === 'accepted') box.hidden = true;
+    });
+  });
+  window.addEventListener('appinstalled', () => { box.hidden = true; });
+}
 }
