@@ -1,0 +1,32 @@
+/* Aescendex member sign-in (Supabase). Needs auth-config.js and supabase-js loaded first. */
+{
+  const C = window.AX_AUTH;
+  const sb = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const setCookie = session => {
+    if (session && session.access_token) {
+      const age = Math.max(60, (session.expires_at ? session.expires_at - Math.floor(Date.now() / 1000) : 3600));
+      document.cookie = `ax_at=${session.access_token}; Path=/; Max-Age=${age}; Secure; SameSite=Lax`;
+    } else {
+      document.cookie = 'ax_at=; Path=/; Max-Age=0; Secure; SameSite=Lax';
+    }
+  };
+  sb.auth.onAuthStateChange((_e, session) => setCookie(session));
+  const toEmail = name => {
+    const v = name.trim().toLowerCase();
+    return v.includes('@') ? v : `${v}@${C.usernameDomain}`;
+  };
+  window.AX = {
+    client: sb,
+    async session() { const { data } = await sb.auth.getSession(); setCookie(data.session); return data.session; },
+    async signIn(username, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email: toEmail(username), password });
+      if (error) throw error; setCookie(data.session); return data.session;
+    },
+    async google(next) {
+      const redirectTo = location.origin + '/' + (next ? '?next=' + encodeURIComponent(next) : '');
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+      if (error) throw error;
+    },
+    async signOut() { try { await sb.auth.signOut(); } catch (_) {} setCookie(null); },
+  };
+}

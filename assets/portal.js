@@ -28,6 +28,9 @@ const css = `
 .ax-drawer a[aria-current]{background:linear-gradient(90deg,rgba(255,69,181,.16),rgba(0,229,255,.08));border-color:#3a2440}
 .ax-drawer a[aria-current] b{color:#ff45b5}
 .ax-soon{opacity:.5;cursor:default}
+.ax-out{margin:10px 4px 0;min-height:44px;border:1px solid #2f2f40;border-radius:10px;background:none;color:#c9c9d6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.ax-out:hover,.ax-out:focus-visible{color:#fff;border-color:#ff45b5;outline:none}
+.ax-bar.out .ax-burger{display:none}
 .ax-install{margin:14px 4px 0;padding:14px;border:1px solid #2f2f40;border-radius:12px;background:#101018}
 .ax-install button{width:100%;min-height:44px;border:0;border-radius:10px;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#050508;background:linear-gradient(90deg,#ff45b5,#00e5ff);cursor:pointer}
 .ax-install button:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -38,6 +41,7 @@ const css = `
 @media (prefers-reduced-motion:reduce){.ax-drawer,.ax-scrim{transition:none}}`;
 
 const path = location.pathname.replace(/index\.html$/, '');
+const signedIn = /(?:^|; )ax_at=/.test(document.cookie) || (() => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } })();
 const isHere = h => h === '/' ? path === '/' : path.startsWith(h);
 const items = SECTIONS.map(s => s.soon
   ? `<div class="ax-soon" aria-disabled="true"><b>${s.label}</b><small>Coming soon</small></div>`
@@ -46,7 +50,7 @@ const items = SECTIONS.map(s => s.soon
 
 const style = document.createElement('style'); style.textContent = css; document.head.appendChild(style);
 const bar = document.createElement('div');
-bar.className = 'ax-bar';
+bar.className = 'ax-bar' + (signedIn ? '' : ' out');
 bar.innerHTML = `<button class="ax-burger" id="ax-burger" aria-label="Open menu" aria-expanded="false" aria-controls="ax-drawer"><span></span><span></span><span></span></button>
 <a class="ax-home" href="/"><img src="/assets/mark-sm.webp" alt="">Aescendex</a>`;
 const shell = document.createElement('div');
@@ -55,6 +59,7 @@ shell.innerHTML = `<div class="ax-scrim" id="ax-scrim"></div>
   <div class="ax-dhead"><img src="/assets/mark-sm.webp" alt="Aescendex"><button class="ax-close" id="ax-close" aria-label="Close menu">×</button></div>
   ${items}
   <div class="ax-install" id="ax-install" hidden></div>
+  <button type="button" class="ax-out" id="ax-out">Sign out</button>
   <p class="ax-foot"><i>Set.</i> <i>Close.</i> <i>Ascend.</i></p>
 </nav>`;
 document.body.prepend(bar);
@@ -70,6 +75,12 @@ const open = v => {
 btn.addEventListener('click', () => open(true));
 document.getElementById('ax-close').addEventListener('click', () => open(false));
 document.getElementById('ax-scrim').addEventListener('click', () => open(false));
+document.getElementById('ax-out').addEventListener('click', async () => {
+  try { if (window.AX) await window.AX.signOut(); } catch (_) {}
+  document.cookie = 'ax_at=; Path=/; Max-Age=0; Secure; SameSite=Lax';
+  try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+  location.href = '/';
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('ax-open')) open(false); });
 
 /* Installable app */

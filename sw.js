@@ -1,6 +1,6 @@
 /* Aescendex app: pages load fresh when online and fall back to the saved copy offline. */
-const CACHE = 'aescendex-v2';
-const CORE = ['/', '/jobs/', '/scripts/appointment-setting/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
+const CACHE = 'aescendex-v3';
+const CORE = ['/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -15,6 +15,8 @@ self.addEventListener('fetch', e => {
   const same = url.origin === location.origin;
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!same && !fonts) return;
+  // Member pages are locked on the server: always go to the network, never keep a copy.
+  if (same && /^\/(jobs|scripts)(\/|$)/.test(url.pathname)) return;
   if (req.mode === 'navigate' || (same && /\.(html|js|webmanifest)$|\/$/.test(url.pathname))) {
     // Network first so new offers show up right away; saved copy when offline.
     e.respondWith(fetch(req).then(res => {

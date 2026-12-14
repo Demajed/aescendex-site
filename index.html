@@ -29,6 +29,9 @@ h1{font:700 clamp(34px,6vw,72px)/1.04 Cinzel,Georgia,serif;margin:0;text-shadow:
 h1 .p{color:var(--pink)}h1 .c{color:var(--cyan)}
 .tag{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:12px 0 0}
 .cta{margin-top:clamp(16px,3vh,26px);min-height:52px;padding:0 34px;border:0;border-radius:999px;font:700 15px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#050508;background:linear-gradient(90deg,var(--pink),var(--cyan));cursor:pointer;box-shadow:0 8px 30px rgba(255,69,181,.35)}
+.go-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+.go-links a{min-height:48px;display:inline-flex;align-items:center;padding:0 24px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(5,5,8,.55);color:#fff;text-decoration:none;font-weight:600;backdrop-filter:blur(6px)}
+.go-links a:hover,.go-links a:focus-visible{border-color:var(--cyan);outline:none}
 .cta:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 </style>
 </head>
@@ -319,6 +322,7 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
     <h1><span class="p">Set.</span> <span class="c">Close.</span> Ascend.</h1>
     <p class="tag">Aescendex Sales Training</p>
     <button class="cta" type="button" id="open">Member sign-in</button>
+    <nav class="go-links" id="golinks" hidden aria-label="Member sections"><a href="/jobs/">Job board</a><a href="/scripts/">Scripts</a></nav>
   </div>
 </header>
 <dialog id="dlg" aria-labelledby="dlg-t">
@@ -336,6 +340,9 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
       <p class="note">No account yet? Message Aescendex to get access.</p>
     </form>
 </dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
 <script src="/assets/portal.js"></script>
 <script>
 /* Moving grid floor: all cyan, sliding right to left like a car window.
@@ -393,9 +400,37 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
   document.getElementById('close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const msg = document.getElementById('msg');
-  const notReady = () => { msg.textContent = 'Sign-in is being switched on. Check back soon.'; };
-  document.getElementById('google').addEventListener('click', notReady);
-  document.getElementById('signin').addEventListener('submit', e => { e.preventDefault(); notReady(); });
+  const params = new URLSearchParams(location.search);
+  const next = (params.get('next') || '').startsWith('/') ? params.get('next') : '';
+  const openBtn = document.getElementById('open'), links = document.getElementById('golinks');
+  const signedInView = () => {
+    const b = openBtn.cloneNode(true); b.textContent = 'Enter the portal'; b.addEventListener('click', () => { location.href = next || '/jobs/'; }); openBtn.replaceWith(b);
+    links.hidden = false;
+    document.querySelector('.ax-bar')?.classList.remove('out');
+  };
+  (async () => {
+    try {
+      const session = await AX.session();
+      if (session) { if (next) { location.replace(next); return; } signedInView(); }
+      else if (params.get('signin')) { dlg.showModal(); msg.textContent = 'Sign in to open that page.'; }
+    } catch (_) {}
+  })();
+  document.getElementById('google').addEventListener('click', async () => {
+    msg.textContent = '';
+    try { await AX.google(next); }
+    catch (_) { msg.textContent = 'Google sign-in isn’t switched on yet. Use your username and password for now.'; }
+  });
+  document.getElementById('signin').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = document.getElementById('user').value, p = document.getElementById('pass').value;
+    if (!u.trim() || !p) { msg.textContent = 'Enter your username and password.'; return; }
+    const btn = e.target.querySelector('.go'); btn.disabled = true; btn.textContent = 'Signing in…'; msg.textContent = '';
+    try { await AX.signIn(u, p); location.href = next || '/jobs/'; }
+    catch (err) {
+      msg.textContent = /invalid/i.test(err.message || '') ? 'That username or password isn’t right. If you don’t have an account yet, message Aescendex.' : 'Couldn’t sign in right now. Try again in a moment.';
+      btn.disabled = false; btn.textContent = 'Sign in';
+    }
+  });
 }
 </script>
 </body>
