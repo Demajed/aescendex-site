@@ -322,7 +322,6 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
     <h1><span class="p">Set.</span> <span class="c">Close.</span> Ascend.</h1>
     <p class="tag">Aescendex Sales Training</p>
     <button class="cta" type="button" id="open">Member sign-in</button>
-    <nav class="go-links" id="golinks" hidden aria-label="Member sections"><a href="/jobs/">Job board</a><a href="/scripts/">Scripts</a></nav>
   </div>
 </header>
 <dialog id="dlg" aria-labelledby="dlg-t">
@@ -402,10 +401,9 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
   const msg = document.getElementById('msg');
   const params = new URLSearchParams(location.search);
   const next = (params.get('next') || '').startsWith('/') ? params.get('next') : '';
-  const openBtn = document.getElementById('open'), links = document.getElementById('golinks');
+  const openBtn = document.getElementById('open');
   const signedInView = () => {
     const b = openBtn.cloneNode(true); b.textContent = 'Enter the portal'; b.addEventListener('click', () => { location.href = next || '/dashboard/'; }); openBtn.replaceWith(b);
-    links.hidden = false;
     document.querySelector('.ax-bar')?.classList.remove('out');
   };
   (async () => {

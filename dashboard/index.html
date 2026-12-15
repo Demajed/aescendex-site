@@ -136,6 +136,9 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 .tag.live{color:#062226;background:var(--cyan)}
 .tag.soon{color:#b9b2c9;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .opt.off{opacity:.62;cursor:default}
+.pfoot{display:grid;gap:10px;padding:12px 14px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.signout{min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03);color:#d9d3e6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.signout:hover,.signout:focus-visible{color:#fff;border-color:var(--pink);outline:none}
 @media(max-width:760px){
   .panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:min(54vh,460px)}
 }
@@ -143,6 +146,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 <nav class="panel" aria-label="Dashboard">
   <header><h2>Your portal</h2><p>Everything Aescendex, one tap away.</p></header>
   <div class="opts" id="opts"></div>
+  <footer class="pfoot"><div class="ax-install" id="ax-install" hidden></div><button type="button" class="signout" id="ax-out">Sign out</button></footer>
 </nav>
 <section class="welcome" aria-live="polite">
   <p>Welcome back</p>
