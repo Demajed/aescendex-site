@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Aescendex">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/icons/tab-64.png">
-<link rel="preload" as="image" href="/assets/dash/dash-bg.webp">
+<link rel="preload" as="image" href="/assets/dash/dash-bg.webp?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -28,17 +28,54 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .scene>*{position:absolute;display:block}
 .bg{inset:0;width:100%;height:100%}
 .grid{inset:0;width:100%;height:100%}
-.wheels{inset:0;width:100%;height:100%;pointer-events:none}
-.car{left:58.4375%;top:63.1944%;width:27.3438%;height:auto}
+.car{left:58.5%;top:56.8%;width:27.5%;height:auto;overflow:visible;will-change:transform}
 </style>
 </head>
 <body>
 <div class="stage" aria-hidden="true">
   <div class="scene" id="scene">
-    <img class="bg" src="/assets/dash/dash-bg.webp" alt="">
+    <img class="bg" src="/assets/dash/dash-bg.webp?v=3" alt="">
     <canvas class="grid" id="grid"></canvas>
-    <img class="car" src="/assets/dash/dash-car.webp" alt="">
-    <canvas class="wheels" id="wheels"></canvas>
+    <svg class="car" id="car" viewBox="0 0 400 236" aria-hidden="true">
+      <defs>
+        <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5cff"/><stop offset=".55" stop-color="#6a2ee0"/><stop offset="1" stop-color="#3b1594"/></linearGradient>
+        <linearGradient id="cRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a4dff"/><stop offset="1" stop-color="#5222c4"/></linearGradient>
+        <linearGradient id="cGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1458"/><stop offset="1" stop-color="#120826"/></linearGradient>
+        <linearGradient id="cLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff45b5"/><stop offset=".5" stop-color="#ff7ad0"/><stop offset="1" stop-color="#ff45b5"/></linearGradient>
+        <filter id="cGlow" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
+        <clipPath id="tL"><rect x="38" y="160" width="66" height="70" rx="14"/></clipPath>
+        <clipPath id="tR"><rect x="296" y="160" width="66" height="70" rx="14"/></clipPath>
+      </defs>
+      <ellipse cx="200" cy="228" rx="190" ry="11" fill="#000" opacity=".55"/>
+      <!-- tyres: tread rolls at the floor's pace -->
+      <g clip-path="url(#tL)"><rect x="38" y="160" width="66" height="70" fill="#141018"/><g class="tread" fill="#2c2536"></g></g>
+      <g clip-path="url(#tR)"><rect x="296" y="160" width="66" height="70" fill="#141018"/><g class="tread" fill="#2c2536"></g></g>
+      <rect x="38" y="160" width="66" height="70" rx="14" fill="none" stroke="#0b0614" stroke-width="5"/>
+      <rect x="296" y="160" width="66" height="70" rx="14" fill="none" stroke="#0b0614" stroke-width="5"/>
+      <!-- cabin -->
+      <path d="M104 118 L138 52 Q142 44 152 44 L248 44 Q258 44 262 52 L296 118 Z" fill="url(#cRoof)" stroke="#170a33" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M120 112 L148 60 L252 60 L280 112 Z" fill="url(#cGlass)" stroke="#170a33" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M156 66 L170 66 L150 106 L136 106 Z" fill="#00e5ff" opacity=".35"/>
+      <path d="M176 66 L184 66 L164 106 L156 106 Z" fill="#00e5ff" opacity=".22"/>
+      <!-- body -->
+      <path d="M22 186 Q14 186 16 172 L26 132 Q30 116 48 114 L352 114 Q370 116 374 132 L384 172 Q386 186 378 186 Z" fill="url(#cBody)" stroke="#170a33" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M44 122 L356 122" stroke="#c9a4ff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+      <!-- spoiler -->
+      <path d="M40 112 L360 112 L366 100 L34 100 Z" fill="#4a1db3" stroke="#170a33" stroke-width="4" stroke-linejoin="round"/>
+      <!-- neon tail-light bar with strakes -->
+      <rect x="44" y="134" width="312" height="26" rx="10" fill="#ff45b5" filter="url(#cGlow)" opacity=".85"/>
+      <rect x="44" y="134" width="312" height="26" rx="10" fill="url(#cLight)" stroke="#170a33" stroke-width="4"/>
+      <g stroke="#a3237a" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M58 142 H342"/><path d="M58 151 H342"/></g>
+      <!-- plate -->
+      <rect x="162" y="164" width="76" height="20" rx="4" fill="#F3C969" stroke="#170a33" stroke-width="3"/>
+      <text x="200" y="179" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="14" fill="#2a1a06" letter-spacing="1.5">ASCEND</text>
+      <!-- bumper -->
+      <path d="M28 186 L372 186 L364 200 L36 200 Z" fill="#2c1170" stroke="#170a33" stroke-width="4" stroke-linejoin="round"/>
+      <!-- exhausts + flames -->
+      <g class="flame"><ellipse cx="128" cy="205" rx="16" ry="8" fill="#00e5ff" opacity=".75" filter="url(#cGlow)"/><ellipse cx="272" cy="205" rx="16" ry="8" fill="#00e5ff" opacity=".75" filter="url(#cGlow)"/></g>
+      <circle cx="128" cy="196" r="9" fill="#2a1a3d" stroke="#170a33" stroke-width="4"/><circle cx="128" cy="196" r="4" fill="#00e5ff"/>
+      <circle cx="272" cy="196" r="9" fill="#2a1a3d" stroke="#170a33" stroke-width="4"/><circle cx="272" cy="196" r="4" fill="#00e5ff"/>
+    </svg>
   </div>
 </div>
 
@@ -54,6 +91,34 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 @keyframes sh{to{background-position:-200% 0}}
 @media(max-width:600px){.welcome{right:14px;width:min(64vw,280px);min-height:0;padding:16px 18px;top:calc(70px + env(safe-area-inset-top))}.welcome p{font-size:11px}}
 </style>
+
+<style>
+.panel{position:fixed;z-index:5;left:max(20px,env(safe-area-inset-left));top:calc(76px + env(safe-area-inset-top));bottom:20px;width:clamp(300px,30vw,400px);
+  display:flex;flex-direction:column;border-radius:18px;background:rgba(8,6,14,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.panel header{padding:18px 20px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.panel header h2{margin:0;font:700 18px/1.2 Cinzel,Georgia,serif;letter-spacing:.04em}
+.panel header p{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.opts{overflow-y:auto;padding:6px 10px 14px;scrollbar-width:thin;scrollbar-color:#2f2a3d transparent}
+.grp{margin:14px 10px 6px;font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#8f88a3}
+.opt{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border-radius:12px;color:var(--ink);text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s}
+a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rgba(0,229,255,.35);outline:none}
+.opt .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,69,181,.18),rgba(0,229,255,.12));border:1px solid rgba(255,255,255,.08)}
+.opt .ic svg{width:21px;height:21px;fill:none;stroke:#e9e4f5;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.opt b{display:block;font-size:15px;font-weight:600}
+.opt small{display:block;font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+.tag.live{color:#062226;background:var(--cyan)}
+.tag.soon{color:#b9b2c9;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.opt.off{opacity:.62;cursor:default}
+@media(max-width:760px){
+  .panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:min(54vh,460px)}
+}
+</style>
+<nav class="panel" aria-label="Dashboard">
+  <header><h2>Your portal</h2><p>Everything Aescendex, one tap away.</p></header>
+  <div class="opts" id="opts"></div>
+</nav>
 <section class="welcome" aria-live="polite">
   <p>Welcome back</p>
   <h1 id="who"></h1>
@@ -103,50 +168,90 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
   size(); new ResizeObserver(size).observe(scene);
   requestAnimationFrame(draw);
 }
-/* Spinning rear wheel: the rim is drawn as a flat disc, then squashed and tilted to sit in the wheel arch */
+/* Cartoon car: tyre tread rolls at the same speed as the floor under it; small bounce and flame flicker */
 {
-  const scene = document.getElementById('scene'), cv = document.getElementById('wheels'), cx = cv.getContext('2d');
+  const car = document.getElementById('car'), scene = document.getElementById('scene');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tex = new Image(); tex.src = '/assets/dash/dash-wheel.webp';
-  const WHEEL = { x: 810.5, y: 574, a: 8.5, b: 41, tilt: -9 * Math.PI / 180 };  // in the 1280x720 picture
-  const REV = 2.4;  // turns per second
-  let W = 0, H = 0, k = 1;
-  const size = () => {
-    const r = scene.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-    if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
-    W = r.width; H = r.height; k = W / 1280;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const SPEED = 3;                         // must match the grid's rows per second
+  const STEP = 12;                         // tread spacing in the car drawing
+  for (const g of car.querySelectorAll('.tread')) {
+    const x = g.parentNode.querySelector('rect').getAttribute('x');
+    let h = '';
+    for (let y = 130; y < 260; y += STEP) h += `<rect x="${x}" y="${y}" width="66" height="5" rx="2"/>`;
+    g.innerHTML = h;
+  }
+  const treads = car.querySelectorAll('.tread'), flame = car.querySelector('.flame');
+  const tick = t => {
+    const sc = scene.getBoundingClientRect();
+    const H = sc.height, hz = H * 488 / 720, fh = H - hz;
+    const rowY = i => hz + fh * 1.15 / (i * 0.9 + 0.15) - fh * 0.08;
+    // ground speed at the tyres = grid rows/sec x local row spacing there, converted to drawing units
+    const local = rowY(1.6) - rowY(2.6);
+    const perUnit = car.getBoundingClientRect().width / 400;
+    const off = still ? 0 : ((t / 1000) * SPEED * local / perUnit) % STEP;
+    for (const g of treads) g.setAttribute('transform', `translate(0 ${off.toFixed(2)})`);
+    const bob = still ? 0 : Math.sin(t / 1000 * SPEED * Math.PI * 2) * 1.2;
+    car.style.transform = `translateY(${bob.toFixed(2)}px)`;
+    if (flame) flame.style.opacity = still ? .8 : (0.55 + 0.45 * Math.abs(Math.sin(t / 55))).toFixed(2);
+    if (!still) requestAnimationFrame(tick);
   };
-  const draw = t => {
-    cx.clearRect(0, 0, W, H);
-    if (tex.complete && tex.naturalWidth) {
-      const R = tex.naturalWidth / 2, th = still ? 0 : -(t / 1000) * REV * Math.PI * 2;
-      cx.save();
-      cx.translate(WHEEL.x * k, WHEEL.y * k); cx.rotate(WHEEL.tilt); cx.scale(WHEEL.a * k / R, WHEEL.b * k / R);
-      cx.beginPath(); cx.arc(0, 0, R * 0.98, 0, Math.PI * 2); cx.clip();
-      // rim with a little rotational blur
-      for (let i = 0; i < 4; i++) {
-        cx.save(); cx.globalAlpha = i ? 0.32 : 1; cx.rotate(th + i * 0.12); cx.drawImage(tex, -R, -R); cx.restore();
-      }
-      // faint spoke highlights so the spin reads clearly
-      cx.save(); cx.rotate(th); cx.lineCap = 'round';
-      for (let s = 0; s < 5; s++) {
-        const ang = s * Math.PI * 2 / 5;
-        for (let j = 0; j < 3; j++) {
-          cx.strokeStyle = `rgba(235,205,255,${0.30 - j * 0.09})`; cx.lineWidth = R * 0.13;
-          const a2 = ang + j * 0.1;
-          cx.beginPath(); cx.moveTo(Math.cos(a2) * R * 0.18, Math.sin(a2) * R * 0.18); cx.lineTo(Math.cos(a2) * R * 0.72, Math.sin(a2) * R * 0.72); cx.stroke();
-        }
-      }
-      cx.fillStyle = 'rgba(40,20,70,.8)'; cx.beginPath(); cx.arc(0, 0, R * 0.14, 0, Math.PI * 2); cx.fill();
-      cx.restore();
-      cx.restore();
-    }
-    if (!still) requestAnimationFrame(draw);
+  requestAnimationFrame(tick);
+}
+/* Dashboard options. Add one line to OPTIONS to add a section; set href when it goes live. */
+{
+  const I = {
+    briefcase:'<path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/><path d="M4 13h16"/>',
+    map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    script:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/>',
+    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    shield:'<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    slides:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/>',
+    trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    life:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
+    key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'
   };
-  size(); new ResizeObserver(size).observe(scene);
-  tex.onload = () => { if (still) requestAnimationFrame(draw); };
-  requestAnimationFrame(draw);
+  const OPTIONS = [
+    { group: 'Get hired' },
+    { icon: 'briefcase', title: 'Job board', sub: 'Live setter & closer offers', href: '/jobs/' },
+    { icon: 'map', title: 'Hiring roadmap', sub: 'From application to onboarding' },
+    { icon: 'calendar', title: 'Interview prep', sub: 'Mock calls & what to expect' },
+    { group: 'Train' },
+    { icon: 'script', title: 'Scripts', sub: 'Appointment setting script', href: '/scripts/' },
+    { icon: 'mic', title: 'Communications', sub: 'Tonality, rapport & authority' },
+    { icon: 'shield', title: 'Objection handling', sub: 'Word-for-word responses' },
+    { icon: 'slides', title: 'Slides', sub: 'Training decks' },
+    { group: 'Grow' },
+    { icon: 'phone', title: 'Call reviews', sub: 'Submit a call for feedback' },
+    { icon: 'users', title: 'Mastermind', sub: 'Live group sessions' },
+    { icon: 'trophy', title: 'Student wins', sub: 'Closes, offers & milestones' },
+    { icon: 'chat', title: 'Community', sub: 'Chat with other members' },
+    { group: 'Account' },
+    { icon: 'user', title: 'Profile', sub: 'Your details & goals' },
+    { icon: 'life', title: 'Support', sub: 'Get help from the team' },
+    { icon: 'key', title: 'Members', sub: 'Add or remove access', href: 'https://supabase.com/dashboard/project/ifzntpcbubwajolloord/auth/users', admin: true, ext: true },
+  ];
+  const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
+  const render = isAdmin => {
+    document.getElementById('opts').innerHTML = OPTIONS.filter(o => !o.admin || isAdmin).map(o => {
+      if (o.group) return `<div class="grp">${o.group}</div>`;
+      const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
+      return o.href
+        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
+        : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
+    }).join('');
+  };
+  render(false);
+  (async () => {
+    try {
+      const { data } = await AX.client.from('members').select('role').limit(1).maybeSingle();
+      if (data && data.role === 'admin') render(true);
+    } catch (_) {}
+  })();
 }
 /* Welcome name: username for username accounts, first name for Google accounts */
 {
