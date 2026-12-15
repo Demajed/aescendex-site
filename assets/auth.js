@@ -27,6 +27,8 @@
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
       if (error) throw error;
     },
+    async claim(kind) { const { data, error } = await sb.rpc('claim_xp', { p_kind: kind }); if (error) throw error; return data; },
+    async progress() { const { data, error } = await sb.rpc('my_progress'); if (error) throw error; return data; },
     async signOut() { try { await sb.auth.signOut(); } catch (_) {} setCookie(null); },
   };
 }
