@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mock calls · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.back{color:var(--cyan);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(32px,5vw,52px)}
+.lead{color:var(--soft);margin:10px 0 28px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.group{margin:0 0 20px}
+.group>p{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{margin:0;cursor:pointer}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid #3a3346;background:#120f19;font-weight:600;font-size:14.5px;color:#e6e1ef;transition:border-color .15s,background .15s}
+.chips input:checked+span{border-color:var(--cyan);background:rgba(0,229,255,.12);color:#fff}
+.chips input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.start{width:100%;margin-top:6px}
+.call{display:none;margin-top:18px;padding:18px;border-radius:14px;border:1px solid rgba(0,229,255,.35);background:rgba(0,229,255,.06)}
+.call.on{display:block}
+.call h3{margin:0 0 6px;font-size:17px}
+.call p{margin:0;color:var(--soft);font-size:14.5px}
+.wait{display:none;margin-top:18px;padding:18px;border-radius:14px;border:1px dashed rgba(243,201,105,.5);color:#f3dca0;font-size:14.5px}
+.wait.on{display:block}
+.side h2{font-size:22px;color:var(--pink);margin-bottom:12px}
+.side ol{margin:0;padding-left:20px;color:#e6e1ef}
+.side li{margin:0 0 10px}
+.side li b{color:#fff}
+.side .say{display:inline-block;margin-top:2px;color:var(--cyan);font-weight:600}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/dashboard/">← Back to dashboard</a>
+  <h1>Mock calls</h1>
+  <p class="lead">Practice live, out loud, any time. The AI plays a real prospect, in Demajed’s voice, and pushes back like one. When you’re done, ask for feedback and it coaches you on the call.</p>
+  <div class="grid">
+    <section class="card">
+      <form id="setup">
+        <div class="group"><p>Call type</p><div class="chips">
+          <label><input type="radio" name="type" value="setting call" checked><span>Setting call</span></label>
+          <label><input type="radio" name="type" value="closing call"><span>Closing call</span></label>
+        </div></div>
+        <div class="group"><p>Prospect</p><div class="chips">
+          <label><input type="radio" name="level" value="easy" ><span>Easy</span></label>
+          <label><input type="radio" name="level" value="normal" checked><span>Normal</span></label>
+          <label><input type="radio" name="level" value="tough"><span>Tough</span></label>
+        </div></div>
+        <div class="group"><p>Objection to practice</p><div class="chips">
+          <label><input type="radio" name="obj" value="a random objection" checked><span>Surprise me</span></label>
+          <label><input type="radio" name="obj" value="I need to think about it"><span>Think about it</span></label>
+          <label><input type="radio" name="obj" value="it's too expensive"><span>Money</span></label>
+          <label><input type="radio" name="obj" value="I need to talk to my wife or parents"><span>Spouse / parents</span></label>
+          <label><input type="radio" name="obj" value="it's not the right time"><span>Not the right time</span></label>
+          <label><input type="radio" name="obj" value="I could do it on my own"><span>Do it on my own</span></label>
+          <label><input type="radio" name="obj" value="I've been burned before"><span>Burned before</span></label>
+          <label><input type="radio" name="obj" value="I'm not ready to commit"><span>Not committed</span></label>
+        </div></div>
+        <button class="btn start" type="submit">Start mock call</button>
+      </form>
+      <div class="call" id="call"><h3>Your prospect is ready</h3><p>Tap the call button, allow your microphone, and open the call like you would a real one.</p><div id="widget"></div></div>
+      <div class="wait" id="wait">Mock calls are being set up and will be ready soon.</div>
+    </section>
+    <aside class="card side">
+      <h2>How to use it</h2>
+      <ol>
+        <li><b>Pick your call.</b> Setting or closing, how tough the prospect is, and the objection you want to drill.</li>
+        <li><b>Run it like it’s real.</b> Use your script, your tonality and your energy. Use headphones in a quiet spot.</li>
+        <li><b>Ask for feedback.</b> When you’re done, say:<br><span class="say">“End call, give me feedback.”</span></li>
+        <li><b>Run it back.</b> Fix one thing at a time. Reps build confidence.</li>
+      </ol>
+      <p class="hint" style="margin:14px 0 0">This is an AI practice partner, not a real person. Book a mock call with a coach whenever one is free.</p>
+    </aside>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script src="/assets/mock-config.js"></script>
+<script>
+(() => {
+  const form = document.getElementById('setup');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = (window.AX_MOCK || {}).agentId;
+    if (!id) { document.getElementById('wait').classList.add('on'); return; }
+    const f = new FormData(form);
+    let name = 'there';
+    try { const me = await AX.me(); if (me && me.username) name = me.username; } catch (_) {}
+    const vars = { call_type: f.get('type'), difficulty: f.get('level'), objection: f.get('obj'), student_name: name };
+    const box = document.getElementById('widget'); box.innerHTML = '';
+    const w = document.createElement('elevenlabs-convai');
+    w.setAttribute('agent-id', id);
+    w.setAttribute('dynamic-variables', JSON.stringify(vars));
+    box.appendChild(w);
+    if (!document.getElementById('el-widget')) {
+      const s = document.createElement('script'); s.id = 'el-widget'; s.async = true;
+      s.src = 'https://unpkg.com/@elevenlabs/convai-widget-embed'; document.body.appendChild(s);
+    }
+    document.getElementById('call').classList.add('on');
+    document.getElementById('call').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+})();
+</script>
+</body>
+</html>
