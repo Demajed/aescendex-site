@@ -1,8 +1,8 @@
-/* Aescendex shared header: logo in the top-right corner, no menu.
+/* Aescendex shared header: logo in the top-left corner, no menu.
    Pages that want them can include #ax-install (install-app box) and #ax-out (sign-out button). */
 {
 const css = `
-.ax-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:flex-end;gap:12px;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(2vw,14px,env(safe-area-inset-right)) 0 max(2vw,14px,env(safe-area-inset-left));background:rgba(5,5,8,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f1f2b;font-family:Inter,system-ui,sans-serif}
+.ax-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:flex-start;gap:12px;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(2vw,14px,env(safe-area-inset-right)) 0 max(2vw,14px,env(safe-area-inset-left));background:rgba(5,5,8,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f1f2b;font-family:Inter,system-ui,sans-serif}
 .ax-home{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 16px/1 Cinzel,Georgia,serif;letter-spacing:.04em;min-height:44px;padding:0 4px;border-radius:10px}
 .ax-home:focus-visible{outline:2px solid #00e5ff;outline-offset:2px}
 .ax-home img{width:34px;height:34px}
