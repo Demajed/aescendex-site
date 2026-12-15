@@ -28,6 +28,7 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .scene>*{position:absolute;display:block}
 .bg{inset:0;width:100%;height:100%}
 .grid{inset:0;width:100%;height:100%}
+.wheels{inset:0;width:100%;height:100%;pointer-events:none}
 .car{left:58.4375%;top:63.1944%;width:27.3438%;height:auto}
 </style>
 </head>
@@ -37,6 +38,7 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
     <img class="bg" src="/assets/dash/dash-bg.webp" alt="">
     <canvas class="grid" id="grid"></canvas>
     <img class="car" src="/assets/dash/dash-car.webp" alt="">
+    <canvas class="wheels" id="wheels"></canvas>
   </div>
 </div>
 
@@ -99,6 +101,51 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
     if (!still) requestAnimationFrame(draw);
   };
   size(); new ResizeObserver(size).observe(scene);
+  requestAnimationFrame(draw);
+}
+/* Spinning rear wheel: the rim is drawn as a flat disc, then squashed and tilted to sit in the wheel arch */
+{
+  const scene = document.getElementById('scene'), cv = document.getElementById('wheels'), cx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tex = new Image(); tex.src = '/assets/dash/dash-wheel.webp';
+  const WHEEL = { x: 810.5, y: 574, a: 8.5, b: 41, tilt: -9 * Math.PI / 180 };  // in the 1280x720 picture
+  const REV = 2.4;  // turns per second
+  let W = 0, H = 0, k = 1;
+  const size = () => {
+    const r = scene.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
+    W = r.width; H = r.height; k = W / 1280;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  const draw = t => {
+    cx.clearRect(0, 0, W, H);
+    if (tex.complete && tex.naturalWidth) {
+      const R = tex.naturalWidth / 2, th = still ? 0 : -(t / 1000) * REV * Math.PI * 2;
+      cx.save();
+      cx.translate(WHEEL.x * k, WHEEL.y * k); cx.rotate(WHEEL.tilt); cx.scale(WHEEL.a * k / R, WHEEL.b * k / R);
+      cx.beginPath(); cx.arc(0, 0, R * 0.98, 0, Math.PI * 2); cx.clip();
+      // rim with a little rotational blur
+      for (let i = 0; i < 4; i++) {
+        cx.save(); cx.globalAlpha = i ? 0.32 : 1; cx.rotate(th + i * 0.12); cx.drawImage(tex, -R, -R); cx.restore();
+      }
+      // faint spoke highlights so the spin reads clearly
+      cx.save(); cx.rotate(th); cx.lineCap = 'round';
+      for (let s = 0; s < 5; s++) {
+        const ang = s * Math.PI * 2 / 5;
+        for (let j = 0; j < 3; j++) {
+          cx.strokeStyle = `rgba(235,205,255,${0.30 - j * 0.09})`; cx.lineWidth = R * 0.13;
+          const a2 = ang + j * 0.1;
+          cx.beginPath(); cx.moveTo(Math.cos(a2) * R * 0.18, Math.sin(a2) * R * 0.18); cx.lineTo(Math.cos(a2) * R * 0.72, Math.sin(a2) * R * 0.72); cx.stroke();
+        }
+      }
+      cx.fillStyle = 'rgba(40,20,70,.8)'; cx.beginPath(); cx.arc(0, 0, R * 0.14, 0, Math.PI * 2); cx.fill();
+      cx.restore();
+      cx.restore();
+    }
+    if (!still) requestAnimationFrame(draw);
+  };
+  size(); new ResizeObserver(size).observe(scene);
+  tex.onload = () => { if (still) requestAnimationFrame(draw); };
   requestAnimationFrame(draw);
 }
 /* Welcome name: username for username accounts, first name for Google accounts */
