@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aescendex — Appointment Setting Framework</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Aescendex">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/icons/tab-64.png">
+<meta name="claude:search" content="The Aescendex appointment setting framework: the six stages of a setting call, from intro and fact find through the high-ticket overview, upfront commitment, booking and text follow-up, with what to cover, example lines and coaching notes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Aescendex: black ground, gold A watermark, pink #F06BA8 + cyan #4FD6E8 accents; Cormorant Garamond titles, DM Sans text. Black in both themes by request. */
+:root{color-scheme:dark;--bg:#050508;--ink:#F3F1EC;--soft:#A9AFBD;--card:rgba(18,20,28,.78);--line:#262A38;--gold:#D4AF5A;--pink:#ff45b5;--cyan:#00e5ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+
+<style>
+.k{max-width:820px;margin-top:18px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.k .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 Inter,system-ui,sans-serif;color:#050508;background:var(--ac)}
+.k h3{margin:4px 0 4px;font:700 18px/1.3 Inter,system-ui,sans-serif}
+.k p{margin:0;color:var(--soft);font-size:16px}
+.k+.r,.k+.n{margin-top:10px;margin-left:46px}
+.r.c+.r,.r.c+.n,.n+.k,.r+.k{margin-top:18px}
+section .r.ex{margin-left:46px;max-width:774px}
+section .n.ex{margin-left:46px;max-width:774px}
+@media(max-width:600px){.k+.r,.k+.n,section .r.ex,section .n.ex{margin-left:0}}
+.ex::before{content:"Example";display:block;font-size:11.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);margin-bottom:6px}
+.n.ex::before{content:none}
+</style>
+<style>
+nav.sec{position:sticky;top:60px;z-index:5;background:rgba(5,5,7,.88);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+nav.sec .scroll{display:flex;gap:6px;max-width:1100px;margin:0 auto;padding:8px max(5vw,16px)}
+nav.sec a{color:var(--ink);text-decoration:none;font-size:15px;padding:10px 14px;border:1px solid transparent;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav.sec a:hover,nav.sec a:focus-visible{border-color:var(--cyan);outline:none}
+@media(max-width:900px){nav.sec{position:static}}
+</style>
+<style>
+section{max-width:1100px;margin:0 auto;padding:clamp(40px,6vw,80px) max(5vw,16px) 0}
+section h2{font-size:clamp(30px,4.2vw,46px);color:var(--ac)}
+section .goal{color:var(--soft);margin:10px 0 26px;max-width:62ch}
+section:nth-of-type(odd){--ac:var(--pink)}section:nth-of-type(even){--ac:var(--cyan)}
+.r{background:var(--card);border:1px solid var(--line);padding:20px 24px;font-size:clamp(17px,1.9vw,19px);max-width:820px}
+.r+.r,.n+.r,.r+.n,.n+.n{margin-top:12px}
+.r:not(.c)::after{content:"Let them answer";display:block;margin-top:12px;padding-top:10px;border-top:1px dashed #3a2440;font-size:13px;font-weight:700;color:var(--pink)}
+.r i{font-style:normal;color:var(--pink);background:rgba(255,69,181,.12);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.n{max-width:820px;border-left:3px solid var(--cyan);padding:10px 18px;color:#c6f6ff;font-size:15.5px;background:rgba(0,229,255,.06)}
+.n b{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<style>
+.bgmark{position:fixed;inset:0;z-index:0;pointer-events:none;display:grid;place-items:center;
+  background:radial-gradient(60vmax 40vmax at 8% 0%,rgba(255,69,181,.16),transparent 60%),radial-gradient(60vmax 45vmax at 100% 100%,rgba(0,229,255,.14),transparent 60%)}
+.bgmark img{width:min(90vmin,860px);height:auto;opacity:.09}
+main{position:relative;z-index:1}
+.hero{padding:clamp(48px,9vw,120px) max(5vw,16px) clamp(36px,6vw,72px);max-width:1100px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:34px}
+.mark{width:64px;height:64px;display:block}
+.brand span{font-weight:700;font-size:15px;color:var(--gold)}
+.hero h1{font-size:clamp(34px,5.6vw,64px)}
+.slogan{font:600 clamp(30px,4vw,46px)/1.1 Cinzel,Georgia,serif;margin-top:18px}
+.slogan b:nth-child(1){color:var(--pink)}.slogan b:nth-child(2){color:var(--cyan)}.slogan b:nth-child(3){color:var(--ink)}
+.intro{color:var(--soft);max-width:62ch;margin-top:22px;font-size:18px}
+.key{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:28px;font-size:15px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:10px}
+.sw{width:22px;height:4px;border-radius:2px;background:var(--ink)}
+.sw.p{background:var(--pink)}.sw.c{background:var(--cyan)}
+</style>
+<div class="bgmark" aria-hidden="true">
+  <img src="/assets/mark.webp" alt="">
+</div>
+<main>
+<header class="hero">
+  <div class="brand"><img class="mark" src="/assets/mark-sm.webp" alt="Aescendex logo" width="64" height="64"><span>AESCENDEX SALES TRAINING</span></div>
+  <h1>Closing framework</h1>
+  <p class="slogan"><b>Set.</b> <b>Close.</b> <b>Ascend.</b></p>
+  <p class="intro">The six stages of every closing call, in order: introduction, fact finding, upfront commitment, presentation, test close and close. Learn what each stage is for, then use the example lines until the flow is second nature.</p>
+  <div class="key"><span><i class="sw"></i>What to cover</span><span><i class="sw p"></i>Example line</span><span><i class="sw c"></i>Coach’s note</span></div>
+</header>
+
+<nav class="sec" aria-label="Framework stages"><div class="scroll">
+  <a href="#intro">1 · Introduction</a><a href="#fact-find">2 · Fact finding</a><a href="#commitment">3 · Upfront commitment</a><a href="#presentation">4 · Presentation</a><a href="#test-close">5 · Test close</a><a href="#close">6 · Close</a>
+</div></nav>
+
+<section id="intro">
+  <h2>Introduction</h2>
+  <p class="goal">Build mass affinity fast: high energy from the first second, then state the intention of the call.</p>
+  <div class="k"><span class="num">1</span><div><h3>Build affinity</h3><p>Affinity is the relationship between you and the prospect. Be genuinely interested in them, match their energy, and find common ground before any business.</p></div></div>
+  <div class="k"><span class="num">2</span><div><h3>Bring the energy</h3><p>Start high and stay high. Your energy sets the tone for the whole call, so smile and sound glad to be there.</p></div></div>
+  <p class="r ex">Yo, <i>Prospect</i>! How’s your day going, man? Where are you calling in from?</p>
+  <div class="k"><span class="num">3</span><div><h3>State the intention</h3><p>Tell them what the call is for and get their buy-in before you start.</p></div></div>
+  <p class="r ex">So the goal today is simple: I want to understand where you’re at, where you want to be, and what’s been holding you back. If I feel we can help, I’ll show you exactly how it works, and if not, I’ll tell you straight. Fair enough?</p>
+</section>
+
+<section id="fact-find">
+  <h2>Fact finding</h2>
+  <p class="goal">Show they want to make a change, that it’s a 10/10 priority, and that they’re open to being helped.</p>
+  <h3 style="margin:34px 0 4px;font:700 13px/1.3 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Step 1 · Change</h3>
+  <div class="k"><span class="num">1</span><div><h3>Find the motivation</h3><p>Why did they reach out, and what’s the bigger picture behind the money? Keep peeling back with “what do you mean?” and “why is that important?”</p></div></div>
+  <p class="r ex">What motivated you to reach out?</p>
+  <p class="r ex">Everybody wants to make more money, but why do <em>you</em> want to make more? What’s the bigger picture?</p>
+  <p class="r ex">What do you mean by that? … Why is that important to you?</p>
+  <div class="k"><span class="num">2</span><div><h3>Find what’s held them back</h3><p>Let them feel in control of the conversation, then ask what’s been stopping them. This is where you prehandle objections, before they come up at the close.</p></div></div>
+  <p class="r ex">So what’s been holding you back from getting there?</p>
+  <div class="k"><span class="num">3</span><div><h3>Prehandle with the four frames</h3><p>Use these on whatever is holding them back.</p></div></div>
+  <p class="r ex"><b>Positioning:</b> How has it felt knowing <i>What’s held them back</i> has been keeping you stuck?</p>
+  <p class="r ex"><b>Disarm:</b> Do you want a skill set that gives you the ability to reach <i>Their goal</i>?</p>
+  <p class="r ex"><b>Shift:</b> Why would hitting that goal even matter, especially since <i>What’s held them back</i> stopped you before?</p>
+  <p class="r ex"><b>Vision:</b> So what happens if you don’t overcome <i>What’s held them back</i> and start doing what it takes to get to <i>Their goal</i>?</p>
+  <div class="k"><span class="num">4</span><div><h3>Current situation (find the doubt)</h3><p>What are they doing now, what does it pay, and why are they even looking at high ticket?</p></div></div>
+  <p class="r ex">Okay cool, so what are you doing right now to get to <i>Their goal</i>? School, a job, what are you up to?</p>
+  <p class="r ex">How much are you making a month doing that?</p>
+  <p class="r ex">What’s going on at work that has you looking into something like high ticket?</p>
+  <p class="r ex">How long have you been doing that? … And what made you start there in the first place?</p>
+  <div class="k"><span class="num">5</span><div><h3>Find the problem</h3><p>Get them to say what they’d change.</p></div></div>
+  <p class="r ex">Well, besides <i>Negative experience</i>, do you like working there?</p>
+  <p class="r ex"><b>If yes:</b> (curious, upward tone) Oh, what do you like about it?<br><b>If no:</b> It can’t be all bad if you’ve stayed. What do you like about it? Start there.</p>
+  <p class="r ex">Okay, it sounds like things are going fairly well. Is there anything you’d change about the job itself, like the money or the time? If you could?</p>
+  <p class="n ex"><b>Note:</b> Use a curious, relaxed tone here. You’re helping them find the problem themselves, not pointing it out.</p>
+  <div class="k"><span class="num">6</span><div><h3>Probe the problem</h3><p>Get specific and find the impact.</p></div></div>
+  <p class="r ex">What do you mean? … How long has that been going on? <span style="color:var(--soft)">(If it’s been a long time, emphasize it.)</span></p>
+  <p class="r ex">Has <i>The problem</i> had any impact on you? <br><b>If yes:</b> How so? <br><b>If no:</b> So you not being able to <i>X</i> is fine with you, or…?</p>
+  <div class="k"><span class="num">7</span><div><h3>Desired state</h3><p>Get the number and the reason behind it.</p></div></div>
+  <p class="r ex">Give me an idea: how much do you want to be making a month?</p>
+  <p class="r ex">If you started making $5–10k a month, what would that let you do that you can’t do now? … Why is that important to you? … What do you mean by that?</p>
+  <div class="k"><span class="num">8</span><div><h3>Why this, why now</h3><p>Find out why they’re looking at this instead of doubling down on what they’re doing, and what stopped them investing before.</p></div></div>
+  <p class="r ex">Just so I see your point of view: besides <i>The problem</i>, why look at <i>This solution</i> rather than doubling down on <i>What they do now</i>, like most people would?</p>
+  <p class="r ex">Before we spoke today, what had you done in terms of investing in training or guidance to get to <i>Their goal</i>, if anything?</p>
+  <p class="r ex">What stopped you from investing in your skill set before? … So what’s shifted now?</p>
+  <h3 style="margin:34px 0 4px;font:700 13px/1.3 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Step 2 · Priority</h3>
+  <div class="k"><span class="num">1</span><div><h3>Get a 10/10</h3><p>Ask how big a priority this is, and have them describe what a 1 and a 10 look like.</p></div></div>
+  <p class="r ex">On a scale of 1 to 10, how much of a priority is it for you to actually get to <i>Their goal</i>? … What does a 1 look like to you, and what does a 10 look like?</p>
+  <p class="n ex"><b>Note:</b> Don’t move on until they tell you it’s a 10. If they’re lower, ask what would make it a 10.</p>
+  <h3 style="margin:34px 0 4px;font:700 13px/1.3 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)">Step 3 · Open to being helped</h3>
+  <div class="k"><span class="num">1</span><div><h3>Social proof and your story</h3><p>Show that this works for real people, starting with you.</p></div></div>
+  <p class="r ex">You’d be surprised, man. Thousands of people reach out to <i>Entrepreneur</i> every week for an opportunity like this, because it really changes lives. It changed mine. <i>Tell your story</i>.</p>
+  <p class="n ex"><b>Note:</b> Only tell your own story if it’s true, and only use real numbers.</p>
+  <div class="k"><span class="num">2</span><div><h3>Position the mentorship</h3><p>Some people like learning on their own, and that’s fine, but this is a mentorship.</p></div></div>
+  <p class="r ex">With this you get accountability, guidance, coaching, tools and resources. We literally walk you through it step by step, so you don’t just learn the skill, you get to a point where you master it and get consistent results.</p>
+  <div class="k"><span class="num">3</span><div><h3>How do they learn best?</h3><p>Then tie it back to being helped.</p></div></div>
+  <p class="r ex">So I have to ask: how do you learn best? Hands-on, visual, by listening, or on your own?</p>
+  <p class="r ex">Perfect. People who learn hands-on get the best results here. So are you open to being helped in that way to reach your goals?</p>
+</section>
+
+<section id="commitment">
+  <h2>Upfront commitment</h2>
+  <p class="goal">Frame the program like a trade school, so there’s no surprise when the investment comes up, and confirm they’re in a position to invest.</p>
+  <div class="k"><span class="num">1</span><div><h3>The trade school frame</h3><p>People invest in trade school to learn a skill, get certified, then build a career with it. This is structured the same way, so there’s tuition.</p></div></div>
+  <p class="r ex">Beautiful. The way <i>Entrepreneur</i> has built this, it’s like a trade school. You know how people go to trade school to become a barber, an electrician or a mechanic? They invest, learn the skill, get certified, then go build a career with it. Make sense? This is structured the same way, so naturally there’s tuition.</p>
+  <p class="r ex">This is about helping you, not hurting you. We want to put you in a position of power, not pain.</p>
+  <div class="k"><span class="num">2</span><div><h3>Restate the intention</h3><p>Clarity first, so they can decide if it makes sense for them and if they can see themselves being consistently successful with it.</p></div></div>
+  <p class="r ex">My job is to break this whole thing down so you have complete clarity, no confusion. That way you can decide, one, whether it actually makes sense for you, and two, whether you can see yourself being consistently successful with it.</p>
+  <div class="k"><span class="num">3</span><div><h3>The hypothetical</h3><p>Ask if they’re in a position to invest before you present.</p></div></div>
+  <p class="r ex">So hypothetically, if at the end of this call you’re 10/10 on it and it checks every box, are you in a position to make an investment in yourself?</p>
+  <p class="r ex"><b>If no:</b> What do you mean by that? … Have you ever heard of a financial rundown?</p>
+  <p class="n ex"><b>Note:</b> A financial rundown is just looking honestly at what they have to work with. Never push anyone into debt they can’t handle, and only mention payment plans that really exist.</p>
+</section>
+
+<section id="presentation">
+  <h2>Presentation</h2>
+  <p class="goal">Walk them through the roadmap and build all three beliefs.</p>
+  <div class="k"><span class="num">1</span><div><h3>Vehicle belief</h3><p>They believe this is a legitimate opportunity that can solve their problem. Show how it works and the real results it gets.</p></div></div>
+  <div class="k"><span class="num">2</span><div><h3>Internal belief</h3><p>They believe it can work <em>for them</em>. This is the “I don’t know if this will work for me” doubt. Tie it back to what they told you in fact finding.</p></div></div>
+  <div class="k"><span class="num">3</span><div><h3>External belief</h3><p>They believe outside factors won’t stop them: time, money, family, the market. Address these head-on.</p></div></div>
+  <div class="k"><span class="num">4</span><div><h3>The roadmap</h3><p>Lay out the steps from where they are now to <i>Their goal</i>, so they can see the path clearly.</p></div></div>
+  <p class="n ex"><b>Note:</b> Only share results you can back up. No income guarantees.</p>
+</section>
+
+<section id="test-close">
+  <h2>Test close</h2>
+  <p class="goal">Check where they’re at before you ask for the sale.</p>
+  <div class="k"><span class="num">1</span><div><h3>Check the temperature</h3><p>Ask how they feel about what they’ve seen, and draw out any objections now.</p></div></div>
+  <p class="r ex">So based on everything we’ve gone over, how are you feeling about it? Can you see yourself doing this?</p>
+  <p class="n ex"><b>Note:</b> If something comes up, handle it with the <a href="/objections/" style="color:var(--cyan)">objection handling</a> page, then test close again.</p>
+</section>
+
+<section id="close">
+  <h2>Close</h2>
+  <p class="goal">Ask for the decision and get them started.</p>
+  <div class="k"><span class="num">1</span><div><h3>Ask</h3><p>Tie it back to their why, then ask.</p></div></div>
+  <p class="r ex">So the guy you want to be, who gets to <i>Their goal</i> and provides for his family… what decision would he make right here, right now? … So where do you think we should go from here?</p>
+  <div class="k"><span class="num">2</span><div><h3>Send the link</h3><p>Once they say yes, move straight to payment and onboarding.</p></div></div>
+  <p class="r c ex">Alright, I’ll go ahead and send you the link. You can use <i>Payment method</i>. As soon as that goes through, I’ll set up your onboarding call and get you connected with <i>Entrepreneur</i> right away.</p>
+</section>
+
+<style>
+footer{max-width:1100px;margin:0 auto;padding:clamp(56px,8vw,100px) max(5vw,16px) 56px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:end}
+footer .slogan{margin:0}
+footer small{color:var(--soft);font-size:14px}
+</style>
+<footer>
+  <p class="slogan"><b>Set.</b> <b>Close.</b> <b>Ascend.</b></p>
+  <small>Aescendex Sales Training · Closing framework</small>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>setTimeout(() => { try { window.AX && AX.claim('script').catch(() => {}); } catch (_) {} }, 45000);</script>
+</body>
+</html>
