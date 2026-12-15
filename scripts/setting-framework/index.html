@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aescendex — Appointment Setting Framework</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Aescendex">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/icons/tab-64.png">
+<meta name="claude:search" content="The Aescendex appointment setting framework: the six stages of a setting call, from intro and fact find through the high-ticket overview, upfront commitment, booking and text follow-up, with what to cover, example lines and coaching notes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Aescendex: black ground, gold A watermark, pink #F06BA8 + cyan #4FD6E8 accents; Cormorant Garamond titles, DM Sans text. Black in both themes by request. */
+:root{color-scheme:dark;--bg:#050508;--ink:#F3F1EC;--soft:#A9AFBD;--card:rgba(18,20,28,.78);--line:#262A38;--gold:#D4AF5A;--pink:#ff45b5;--cyan:#00e5ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+
+<style>
+.k{max-width:820px;margin-top:18px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.k .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 Inter,system-ui,sans-serif;color:#050508;background:var(--ac)}
+.k h3{margin:4px 0 4px;font:700 18px/1.3 Inter,system-ui,sans-serif}
+.k p{margin:0;color:var(--soft);font-size:16px}
+.k+.r,.k+.n{margin-top:10px;margin-left:46px}
+.r.c+.r,.r.c+.n,.n+.k,.r+.k{margin-top:18px}
+section .r.ex{margin-left:46px;max-width:774px}
+section .n.ex{margin-left:46px;max-width:774px}
+@media(max-width:600px){.k+.r,.k+.n,section .r.ex,section .n.ex{margin-left:0}}
+.ex::before{content:"Example";display:block;font-size:11.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);margin-bottom:6px}
+.n.ex::before{content:none}
+</style>
+<style>
+nav.sec{position:sticky;top:60px;z-index:5;background:rgba(5,5,7,.88);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+nav.sec .scroll{display:flex;gap:6px;max-width:1100px;margin:0 auto;padding:8px max(5vw,16px)}
+nav.sec a{color:var(--ink);text-decoration:none;font-size:15px;padding:10px 14px;border:1px solid transparent;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav.sec a:hover,nav.sec a:focus-visible{border-color:var(--cyan);outline:none}
+@media(max-width:900px){nav.sec{position:static}}
+</style>
+<style>
+section{max-width:1100px;margin:0 auto;padding:clamp(40px,6vw,80px) max(5vw,16px) 0}
+section h2{font-size:clamp(30px,4.2vw,46px);color:var(--ac)}
+section .goal{color:var(--soft);margin:10px 0 26px;max-width:62ch}
+section:nth-of-type(odd){--ac:var(--pink)}section:nth-of-type(even){--ac:var(--cyan)}
+.r{background:var(--card);border:1px solid var(--line);padding:20px 24px;font-size:clamp(17px,1.9vw,19px);max-width:820px}
+.r+.r,.n+.r,.r+.n,.n+.n{margin-top:12px}
+.r:not(.c)::after{content:"Let them answer";display:block;margin-top:12px;padding-top:10px;border-top:1px dashed #3a2440;font-size:13px;font-weight:700;color:var(--pink)}
+.r i{font-style:normal;color:var(--pink);background:rgba(255,69,181,.12);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.n{max-width:820px;border-left:3px solid var(--cyan);padding:10px 18px;color:#c6f6ff;font-size:15.5px;background:rgba(0,229,255,.06)}
+.n b{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<style>
+.bgmark{position:fixed;inset:0;z-index:0;pointer-events:none;display:grid;place-items:center;
+  background:radial-gradient(60vmax 40vmax at 8% 0%,rgba(255,69,181,.16),transparent 60%),radial-gradient(60vmax 45vmax at 100% 100%,rgba(0,229,255,.14),transparent 60%)}
+.bgmark img{width:min(90vmin,860px);height:auto;opacity:.09}
+main{position:relative;z-index:1}
+.hero{padding:clamp(48px,9vw,120px) max(5vw,16px) clamp(36px,6vw,72px);max-width:1100px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:34px}
+.mark{width:64px;height:64px;display:block}
+.brand span{font-weight:700;font-size:15px;color:var(--gold)}
+.hero h1{font-size:clamp(34px,5.6vw,64px)}
+.slogan{font:600 clamp(30px,4vw,46px)/1.1 Cinzel,Georgia,serif;margin-top:18px}
+.slogan b:nth-child(1){color:var(--pink)}.slogan b:nth-child(2){color:var(--cyan)}.slogan b:nth-child(3){color:var(--ink)}
+.intro{color:var(--soft);max-width:62ch;margin-top:22px;font-size:18px}
+.key{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:28px;font-size:15px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:10px}
+.sw{width:22px;height:4px;border-radius:2px;background:var(--ink)}
+.sw.p{background:var(--pink)}.sw.c{background:var(--cyan)}
+</style>
+<div class="bgmark" aria-hidden="true">
+  <img src="/assets/mark.webp" alt="">
+</div>
+<main>
+<header class="hero">
+  <div class="brand"><img class="mark" src="/assets/mark-sm.webp" alt="Aescendex logo" width="64" height="64"><span>AESCENDEX SALES TRAINING</span></div>
+  <h1>Appointment setting framework</h1>
+  <p class="slogan"><b>Set.</b> <b>Close.</b> <b>Ascend.</b></p>
+  <p class="intro">The six stages of every setting call, in order. Learn what each stage is for, then use the example lines until the flow is second nature. The <a href="/scripts/appointment-setting/" style="color:var(--cyan)">setting script</a> is this framework written out word for word.</p>
+  <div class="key"><span><i class="sw"></i>What to cover</span><span><i class="sw p"></i>Example line</span><span><i class="sw c"></i>Coach’s note</span></div>
+</header>
+
+<nav class="sec" aria-label="Framework stages"><div class="scroll">
+  <a href="#intro">1 · Intro</a><a href="#fact-find">2 · Fact find</a><a href="#overview">3 · Overview</a><a href="#commitment">4 · Upfront commitment</a><a href="#book">5 · Book the call</a><a href="#follow-up">6 · Text follow-up</a>
+</div></nav>
+
+<section id="intro">
+  <h2>Intro</h2>
+  <p class="goal">Build trust in the first minute and set the frame for the call.</p>
+  <div class="k"><span class="num">1</span><div><h3>Introduce yourself</h3><p>Say who you are, who you work with, and how they found you. Keep it warm and relaxed.</p></div></div>
+  <p class="r c ex">Hey <i>Prospect</i>, this is <i>Your name</i> from <i>Influencer</i>’s team. I saw you two were talking on Instagram, so I wanted to reach out personally.</p>
+  <div class="k"><span class="num">2</span><div><h3>Set the intention</h3><p>Tell them what the call will cover and get a yes before you start. It shows respect for their time and keeps you in control.</p></div></div>
+  <p class="r ex">The goal of this call is simple: learn where you’re at, where you want to go, and see if what we do is a fit. If it is, I’ll show you how to get started. Sound good?</p>
+</section>
+
+<section id="fact-find">
+  <h2>Fact find</h2>
+  <p class="goal">Understand their exact situation, find the pain, and qualify them.</p>
+  <div class="k"><span class="num">1</span><div><h3>Get their situation</h3><p>Age, location and current work. Ask naturally, like a conversation, not a form.</p></div></div>
+  <p class="r ex">What are you doing for work right now, and how long have you been there?</p>
+  <p class="n ex"><b>Note:</b> If they’re under 18, don’t book. Thank them and end the call politely.</p>
+  <div class="k"><span class="num">2</span><div><h3>Dig into the pain</h3><p>Find out what isn’t working, how long it’s been that way, and how it makes them feel. Then confirm they’re committed to changing it.</p></div></div>
+  <p class="r ex">How has it felt doing that for the past <i>Time at job</i>, knowing you could be doing more for yourself?</p>
+  <p class="r ex">Are you okay staying where you are, or is it time to make a real change?</p>
+  <div class="k"><span class="num">3</span><div><h3>Qualify: goals first, then where they are</h3><p>Ask about their income goal first, then what they make now, then what they have to work with (savings and credit). Goals first keeps the focus on where they’re going.</p></div></div>
+  <p class="r ex">How much a month do you want to be bringing in? … And where are you at right now?</p>
+  <p class="n ex"><b>Note:</b> Ask about savings and credit respectfully, only to understand their options. If they don’t want to share, move on. Never push anyone into debt.</p>
+</section>
+
+<section id="overview">
+  <h2>Overview of high-ticket sales</h2>
+  <p class="goal">Explain the opportunity in plain words, then check if they can see themselves doing it.</p>
+  <div class="k"><span class="num">1</span><div><h3>Subject matter experts</h3><p>Coaches, creators and experts who package what they know into programs, courses and coaching.</p></div></div>
+  <div class="k"><span class="num">2</span><div><h3>Their audience is full of buyers</h3><p>These experts get hundreds of leads, prospects and buyers reaching out every day, more than they can talk to themselves.</p></div></div>
+  <div class="k"><span class="num">3</span><div><h3>What “high-ticket” means</h3><p>Offers priced from about $3,000 to $20,000 and up, where a real conversation is what gets the sale done.</p></div></div>
+  <div class="k"><span class="num">4</span><div><h3>The information industry</h3><p>A multi-billion-dollar industry where people pay for what you know, not just what you do.</p></div></div>
+  <div class="k"><span class="num">5</span><div><h3>Where we come in</h3><p>We take those calls for the experts and earn commission on the deals we set and close. Give a simple example.</p></div></div>
+  <p class="r ex">Say you’re closing a $7,000 coaching package at 10% commission. What’s that in your pocket for one 40-minute call?</p>
+  <div class="k"><span class="num">6</span><div><h3>Freedom</h3><p>Time freedom (your own schedule), location freedom (work from anywhere) and the chance to earn well above average.</p></div></div>
+  <div class="k"><span class="num">7</span><div><h3>It’s a real skill</h3><p>Like any sport, it takes training and reps. Nobody is great on day one, and once you learn it, it’s yours for life.</p></div></div>
+  <div class="k"><span class="num">8</span><div><h3>Check in</h3><p>Ask the question that moves the call forward, then stay quiet and listen.</p></div></div>
+  <p class="r ex">With everything I’ve shared, can you see yourself doing something like this?</p>
+  <p class="n ex"><b>Note:</b> Talk about earning potential, never guarantees. Results depend on the work they put in.</p>
+</section>
+
+<section id="commitment">
+  <h2>Upfront commitment</h2>
+  <p class="goal">Get them to say, in their own words, why now and why investing in themselves matters.</p>
+  <div class="k"><span class="num">1</span><div><h3>Why now?</h3><p>Most people stay comfortable. Ask why they’re ready to change now instead of years from now.</p></div></div>
+  <p class="r ex">Most people never make a change, they just stay comfortable. So why is now the time for you?</p>
+  <div class="k"><span class="num">2</span><div><h3>Tell a story</h3><p>Your story, a student’s or the expert’s: where they started, the decision to invest in a coach, and where it got them.</p></div></div>
+  <p class="n ex"><b>Note:</b> Only share real results you can back up.</p>
+  <div class="k"><span class="num">3</span><div><h3>Preframe the investment</h3><p>Use an “if I could… would you…” question so investing feels like the natural next step.</p></div></div>
+  <p class="r ex">If I could show you a clear path to <i>Their goal</i>, would you be open to investing in yourself to get there?</p>
+  <div class="k"><span class="num">4</span><div><h3>Let them sell themselves</h3><p>Ask why they think investing in coaching is important. When they say it, they believe it.</p></div></div>
+  <p class="r ex">Why do you think getting coaching is important to get where you want to go?</p>
+  <div class="k"><span class="num">5</span><div><h3>Edify the closer</h3><p>Build up the person they’ll speak with next, and give honest reasons to show up: real value, limited availability, and why acting now matters.</p></div></div>
+  <p class="r ex">What I want to do is get you on a call with <i>Closer</i>. Have you heard of him? He went from a 9 to 5 to running his own schedule, and he doesn’t take many of these calls.</p>
+  <div class="k"><span class="num">6</span><div><h3>Lock it in</h3><p>Remove any reason they might not show.</p></div></div>
+  <p class="r ex">Is there any reason you wouldn’t be able to make that call?</p>
+</section>
+
+<section id="book">
+  <h2>Book the call</h2>
+  <p class="goal">Get it on the calendar before you hang up, and set them up to show up ready.</p>
+  <div class="k"><span class="num">1</span><div><h3>Pick a time</h3><p>Ask if they’re a morning or evening person, then offer a specific time.</p></div></div>
+  <p class="r ex">Are you more of a morning or evening person? … How does <i>Scheduled time</i> work?</p>
+  <div class="k"><span class="num">2</span><div><h3>Get their details</h3><p>Email and phone number, so the invite and reminders reach them.</p></div></div>
+  <div class="k"><span class="num">3</span><div><h3>Book it live</h3><p>Send the calendar invite while you’re still on the call, and confirm their time zone.</p></div></div>
+  <div class="k"><span class="num">4</span><div><h3>Set expectations</h3><p>Laptop with Zoom downloaded, in a quiet place. If they only have a phone, hold it sideways.</p></div></div>
+  <p class="r c ex">Treat it like a real meeting: laptop, Zoom, somewhere quiet. If you’re on your phone, just turn it sideways.</p>
+</section>
+
+<section id="follow-up">
+  <h2>Text follow-up</h2>
+  <p class="goal">Keep them excited and make sure they show up to the call.</p>
+  <div class="k"><span class="num">1</span><div><h3>Get their top 3 goals</h3><p>Ask them to picture the best version of themselves in 6 months: what does that person have, and what do they do?</p></div></div>
+  <p class="r c ex">Before the call, write down your top 3 goals for the next 6 months, so we can map out a real plan for getting there.</p>
+  <div class="k"><span class="num">2</span><div><h3>Reminder an hour before</h3><p>A short heads-up text one hour before the meeting.</p></div></div>
+  <div class="k"><span class="num">3</span><div><h3>Send value right after</h3><p>Thank them and build excitement.</p></div></div>
+  <p class="r c ex">Loved the call, <i>Prospect</i>. Can’t wait to see you on the inside.</p>
+  <div class="k"><span class="num">4</span><div><h3>Keep following up</h3><p>Build the relationship: ask about their hobbies, share something valuable, and send personal development content that fits their goals.</p></div></div>
+</section>
+
+<style>
+footer{max-width:1100px;margin:0 auto;padding:clamp(56px,8vw,100px) max(5vw,16px) 56px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:end}
+footer .slogan{margin:0}
+footer small{color:var(--soft);font-size:14px}
+</style>
+<footer>
+  <p class="slogan"><b>Set.</b> <b>Close.</b> <b>Ascend.</b></p>
+  <small>Aescendex Sales Training · Appointment setting framework</small>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>setTimeout(() => { try { window.AX && AX.claim('script').catch(() => {}); } catch (_) {} }, 45000);</script>
+</body>
+</html>

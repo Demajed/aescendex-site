@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!same && !fonts) return;
   // Member pages are locked on the server: always go to the network, never keep a copy.
-  if (same && /^\/(dashboard|jobs|scripts|admin|setup)(\/|$)/.test(url.pathname)) return;
+  if (same && /^\/(dashboard|jobs|scripts|admin|setup|objections)(\/|$)/.test(url.pathname)) return;
   if (req.mode === 'navigate' || (same && /\.(html|js|webmanifest)$|\/$/.test(url.pathname))) {
     // Network first so new offers show up right away; saved copy when offline.
     e.respondWith(fetch(req).then(res => {
