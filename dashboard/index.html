@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Aescendex">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/icons/tab-64.png">
+<link rel="preload" as="image" href="/assets/dash/dash-bg.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--soft:#c9c3d6;--pink:#ff45b5;--cyan:#00e5ff;--gold:#F3C969}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 16:9 scene that always covers the screen */
+.stage{position:fixed;inset:0;overflow:hidden;z-index:0}
+.scene{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%)}
+.scene>*{position:absolute;display:block}
+.bg{inset:0;width:100%;height:100%}
+.grid{inset:0;width:100%;height:100%}
+.car{left:58.4375%;top:63.1944%;width:27.3438%;height:auto}
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="true">
+  <div class="scene" id="scene">
+    <img class="bg" src="/assets/dash/dash-bg.webp" alt="">
+    <canvas class="grid" id="grid"></canvas>
+    <img class="car" src="/assets/dash/dash-car.webp" alt="">
+  </div>
+</div>
+
+<style>
+.welcome{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:clamp(240px,30vw,420px);min-height:clamp(120px,17vh,180px);padding:22px 26px;border-radius:18px;
+  background:rgba(8,6,14,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(243,201,105,.35);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  display:flex;flex-direction:column;justify-content:center}
+.welcome::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(120deg,var(--pink),transparent 40%,transparent 60%,var(--cyan));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7;pointer-events:none}
+.welcome p{margin:0;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--soft)}
+.welcome h1{margin:6px 0 0;font:700 clamp(28px,3.4vw,46px)/1.05 Cinzel,Georgia,serif;color:var(--gold);text-shadow:0 0 24px rgba(243,201,105,.35);overflow-wrap:anywhere}
+.welcome h1:empty::before{content:"";display:block;width:60%;height:.9em;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media(max-width:600px){.welcome{right:14px;width:min(64vw,280px);min-height:0;padding:16px 18px;top:calc(70px + env(safe-area-inset-top))}.welcome p{font-size:11px}}
+</style>
+<section class="welcome" aria-live="polite">
+  <p>Welcome back</p>
+  <h1 id="who"></h1>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+/* Grid floor rushing toward the viewer; same squares as the sign-in page, drawn in the scene's own 16:9 space. */
+{
+  const scene = document.getElementById('scene'), cv = document.getElementById('grid'), cx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SPEED = 3;                       // rows per second
+  let W = 0, H = 0, hz = 0, fh = 0, spread = 0, k = 1;
+  const size = () => {
+    const r = scene.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
+    W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hz = H * 488 / 720; fh = H - hz; spread = W * 0.20625; k = W / 1280;
+  };
+  const rowY = i => hz + fh * 1.15 / (i * 0.9 + 0.15) - fh * 0.08;
+  const line = (x1, y1, x2, y2, lw) => {
+    cx.strokeStyle = 'rgba(0,229,255,0.22)'; cx.lineWidth = lw * 4 * k;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+    cx.strokeStyle = 'rgba(120,240,255,0.9)'; cx.lineWidth = lw * k;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  };
+  const draw = t => {
+    cx.globalCompositeOperation = 'source-over';
+    cx.clearRect(0, 0, W, H);
+    const p = still ? 0 : (t / 1000 * SPEED) % 1, mid = W / 2;
+    for (let i = 0; i < 18; i++) {
+      const kk = i + 1 - p; if (kk <= 0.05) continue;
+      const y = rowY(kk); if (y > H + 10 || y < hz) continue;
+      line(0, y, W, y, 1 + (y - hz) / fh * 1.2);
+    }
+    const n = Math.ceil(W / spread) + 3;
+    for (let i = -n; i <= n; i++) line(mid + i * spread * 0.1, hz, mid + i * spread, H, 1.8);
+    cx.globalCompositeOperation = 'destination-out';
+    const g = cx.createLinearGradient(0, hz, 0, hz + fh * 0.32);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, hz - 2, W, fh * 0.32 + 2);
+    if (!still) requestAnimationFrame(draw);
+  };
+  size(); new ResizeObserver(size).observe(scene);
+  requestAnimationFrame(draw);
+}
+/* Welcome name: username for username accounts, first name for Google accounts */
+{
+  const who = document.getElementById('who');
+  const nameFor = u => {
+    if (!u) return '';
+    const email = (u.email || '').toLowerCase();
+    const dom = '@' + window.AX_AUTH.usernameDomain;
+    if (email.endsWith(dom)) { const n = email.slice(0, -dom.length); return n.charAt(0).toUpperCase() + n.slice(1); }
+    const full = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || '';
+    if (full) return full.split(' ')[0];
+    const local = email.split('@')[0] || 'Member';
+    return local.charAt(0).toUpperCase() + local.slice(1);
+  };
+  (async () => {
+    try { const s = await AX.session(); if (!s) { location.replace('/?signin=1&next=/dashboard/'); return; } who.textContent = nameFor(s.user); document.querySelector('.ax-bar')?.classList.remove('out'); }
+    catch (_) { who.textContent = 'Member'; }
+  })();
+}
+</script>
+</body>
+</html>

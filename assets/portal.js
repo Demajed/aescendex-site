@@ -1,7 +1,7 @@
 /* Aescendex portal menu. Add a new section by adding one line to SECTIONS. */
 {
 const SECTIONS = [
-  { label: 'Home', href: '/' },
+  { label: 'Dashboard', href: '/dashboard/' },
   { label: 'Job board', href: '/jobs/', note: 'High-ticket setter and closer offers' },
   { label: 'Scripts', href: '/scripts/', note: 'Appointment setting script' },
   { label: 'Slides', soon: true },

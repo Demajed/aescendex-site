@@ -404,7 +404,7 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
   const next = (params.get('next') || '').startsWith('/') ? params.get('next') : '';
   const openBtn = document.getElementById('open'), links = document.getElementById('golinks');
   const signedInView = () => {
-    const b = openBtn.cloneNode(true); b.textContent = 'Enter the portal'; b.addEventListener('click', () => { location.href = next || '/jobs/'; }); openBtn.replaceWith(b);
+    const b = openBtn.cloneNode(true); b.textContent = 'Enter the portal'; b.addEventListener('click', () => { location.href = next || '/dashboard/'; }); openBtn.replaceWith(b);
     links.hidden = false;
     document.querySelector('.ax-bar')?.classList.remove('out');
   };
@@ -425,7 +425,7 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
     const u = document.getElementById('user').value, p = document.getElementById('pass').value;
     if (!u.trim() || !p) { msg.textContent = 'Enter your username and password.'; return; }
     const btn = e.target.querySelector('.go'); btn.disabled = true; btn.textContent = 'Signing in…'; msg.textContent = '';
-    try { await AX.signIn(u, p); location.href = next || '/jobs/'; }
+    try { await AX.signIn(u, p); location.href = next || '/dashboard/'; }
     catch (err) {
       msg.textContent = /invalid/i.test(err.message || '') ? 'That username or password isn’t right. If you don’t have an account yet, message Aescendex.' : 'Couldn’t sign in right now. Try again in a moment.';
       btn.disabled = false; btn.textContent = 'Sign in';
