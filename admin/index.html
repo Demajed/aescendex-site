@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Members · Aescendex Admin</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.top h1{font-size:clamp(30px,4.4vw,44px)}
+.top p{margin:6px 0 0;color:var(--soft)}
+.back{color:var(--cyan);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:13px;color:var(--soft)}
+.stat b{display:block;font:700 22px/1.1 Cinzel,Georgia,serif;color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.add h2,.list h2{font-size:20px;margin-bottom:6px}
+.add .hint{margin:0 0 16px}
+.field{margin-bottom:14px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roles label{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;border:1px solid #3a3346;background:#120f19;cursor:pointer;font-weight:600}
+.roles input{width:auto;min-height:0;accent-color:var(--pink)}
+.roles label:has(input:checked){border-color:var(--pink);background:rgba(255,69,181,.1)}
+.next{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.25);font-size:13.5px;color:#c6f6ff}
+.next code{color:#fff;font-weight:600}
+.copy{margin-top:8px;min-height:40px;font-size:13px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.tools input{flex:1 1 220px}
+.tools select{flex:0 1 160px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#8f88a3;text-align:left;font-weight:700;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+td.em{overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px}
+.pill.admin{background:var(--gold);color:#241805}.pill.member{background:rgba(255,255,255,.08);color:#d9d3e6}
+.pill.wait{background:rgba(255,255,255,.04);color:#9b94ad;border:1px solid var(--line)}
+td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
+.rm{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:#e6e1ef;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.rm:hover,.rm:focus-visible{border-color:var(--pink);color:#fff;outline:none}
+.rm.sure{background:var(--pink);color:#050508;border-color:var(--pink)}
+.you{font-size:12px;color:var(--gold);font-weight:700;margin-left:6px}
+.empty{color:var(--soft);padding:18px 8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:700;color:#8f88a3}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <div><a class="back" href="/dashboard/">← Back to dashboard</a><h1>Members</h1><p>Invite people, make admins and remove access.</p></div>
+    <div class="stats"><div class="stat"><b id="nAll">–</b>members</div><div class="stat"><b id="nAdmin">–</b>admins</div><div class="stat"><b id="nWait">–</b>not set up yet</div></div>
+  </div>
+  <div class="grid">
+    <form class="card add" id="add" novalidate>
+      <h2>Invite someone</h2>
+      <p class="hint">Add their Gmail address. They’ll confirm it with Google, then pick their own username and password.</p>
+      <div class="field"><label for="email">Gmail address</label><input id="email" type="email" autocomplete="off" placeholder="name@gmail.com"></div>
+      <div class="field"><label>Access</label><div class="roles"><label><input type="radio" name="role" value="member" checked>Member</label><label><input type="radio" name="role" value="admin">Admin</label></div></div>
+      <button class="btn" type="submit" id="addBtn" style="width:100%">Add to Aescendex</button>
+      <p class="msg" id="addMsg" role="status"></p>
+      <div class="next">Then send them this link to finish setting up:<br><code>aescendexco.com/setup</code><br><button type="button" class="btn ghost copy" id="copy">Copy link</button></div>
+    </form>
+    <section class="card list">
+      <h2>Everyone with access</h2>
+      <div class="tools"><input id="q" type="search" placeholder="Search email or username" aria-label="Search members"><select id="f" aria-label="Filter by role"><option value="">All roles</option><option value="admin">Admins</option><option value="member">Members</option></select></div>
+      <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Email</th><th>Username</th><th>Access</th><th>Added</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+      <p class="msg" id="listMsg" role="status"></p>
+    </section>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const db = AX.client;
+  let all = [], me = '';
+  const fmt = d => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const render = () => {
+    const q = $('q').value.trim().toLowerCase(), f = $('f').value;
+    const rows = all.filter(m => (!f || m.role === f) && (!q || m.email.includes(q) || (m.username || '').includes(q)));
+    $('nAll').textContent = all.length; $('nAdmin').textContent = all.filter(m => m.role === 'admin').length; $('nWait').textContent = all.filter(m => !m.username).length;
+    $('rows').innerHTML = rows.length ? rows.map(m => {
+      const self = m.email === me;
+      return `<tr data-e="${esc(m.email)}">
+        <td class="em" data-l="Email">${esc(m.email)}${self ? '<span class="you">You</span>' : ''}</td>
+        <td data-l="Username">${m.username ? esc(m.username) : '<span class="pill wait">Not set up yet</span>'}</td>
+        <td data-l="Access">${self ? `<span class="pill ${m.role}">${m.role === 'admin' ? 'Admin' : 'Member'}</span>` : `<select class="role" aria-label="Access for ${esc(m.email)}"><option value="member"${m.role === 'member' ? ' selected' : ''}>Member</option><option value="admin"${m.role === 'admin' ? ' selected' : ''}>Admin</option></select>`}</td>
+        <td data-l="Added">${esc(fmt(m.added_at))}</td>
+        <td data-l="">${self ? '' : '<button type="button" class="rm">Remove</button>'}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="empty">${all.length ? 'No one matches that search.' : 'No members yet.'}</td></tr>`;
+  };
+  const load = async () => {
+    const { data, error } = await db.from('members').select('email, role, username, added_at').order('role').order('email');
+    if (error) { $('listMsg').className = 'msg err'; $('listMsg').textContent = 'Couldn’t load members. Refresh to try again.'; return; }
+    all = data || []; render();
+  };
+  (async () => {
+    try { const s = await AX.session(); me = (s && s.user.email || '').toLowerCase(); } catch (_) {}
+    try { const m = await AX.me(); if (m.role !== 'admin') { location.replace('/dashboard/'); return; } } catch (_) {}
+    load();
+  })();
+  $('q').addEventListener('input', render); $('f').addEventListener('change', render);
+  $('add').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('email').value.trim().toLowerCase(), role = document.querySelector('input[name=role]:checked').value, msg = $('addMsg');
+    msg.className = 'msg err';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Enter a full email address.'; return; }
+    if (all.some(m => m.email === email)) { msg.textContent = 'That email already has access.'; return; }
+    $('addBtn').disabled = true;
+    const { error } = await db.from('members').insert({ email, role });
+    $('addBtn').disabled = false;
+    if (error) { msg.textContent = 'Couldn’t add them. Try again.'; return; }
+    msg.className = 'msg ok'; msg.textContent = `${email} added as ${role === 'admin' ? 'an admin' : 'a member'}. Send them the setup link below.`;
+    $('email').value = ''; load();
+  });
+  $('rows').addEventListener('change', async e => {
+    if (!e.target.classList.contains('role')) return;
+    const tr = e.target.closest('tr'), email = tr.dataset.e, role = e.target.value;
+    const { error } = await db.from('members').update({ role }).eq('email', email);
+    $('listMsg').className = error ? 'msg err' : 'msg ok';
+    $('listMsg').textContent = error ? 'Couldn’t change access. Try again.' : `${email} is now ${role === 'admin' ? 'an admin' : 'a member'}.`;
+    load();
+  });
+  $('rows').addEventListener('click', async e => {
+    const b = e.target.closest('.rm'); if (!b) return;
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Confirm remove'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Remove'; }, 4000); return; }
+    const email = b.closest('tr').dataset.e;
+    const { error } = await db.from('members').delete().eq('email', email);
+    $('listMsg').className = error ? 'msg err' : 'msg ok';
+    $('listMsg').textContent = error ? 'Couldn’t remove them. Try again.' : `${email} no longer has access.`;
+    load();
+  });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('https://aescendexco.com/setup'); $('copy').textContent = 'Copied'; } catch (_) { $('copy').textContent = 'aescendexco.com/setup'; }
+    setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

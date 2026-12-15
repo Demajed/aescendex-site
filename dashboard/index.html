@@ -137,6 +137,9 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 .tag.soon{color:#b9b2c9;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .opt.off{opacity:.62;cursor:default}
 .pfoot{display:grid;gap:10px;padding:12px 14px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.adminbtn{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;font:700 14px Inter,system-ui,sans-serif;color:#241805;background:var(--gold)}
+.adminbtn[hidden]{display:none}
+.adminbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .signout{min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.03);color:#d9d3e6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .signout:hover,.signout:focus-visible{color:#fff;border-color:var(--pink);outline:none}
 @media(max-width:760px){
@@ -146,7 +149,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 <nav class="panel" aria-label="Dashboard">
   <header><h2>Your portal</h2><p>Everything Aescendex, one tap away.</p></header>
   <div class="opts" id="opts"></div>
-  <footer class="pfoot"><div class="ax-install" id="ax-install" hidden></div><button type="button" class="signout" id="ax-out">Sign out</button></footer>
+  <footer class="pfoot"><div class="ax-install" id="ax-install" hidden></div><a class="adminbtn" id="adminbtn" href="/admin/" hidden>Admin · Members</a><button type="button" class="signout" id="ax-out">Sign out</button></footer>
 </nav>
 <section class="welcome" aria-live="polite">
   <p>Welcome back</p>
@@ -268,7 +271,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
     { group: 'Account' },
     { icon: 'user', title: 'Profile', sub: 'Your details & goals' },
     { icon: 'life', title: 'Support', sub: 'Get help from the team' },
-    { icon: 'key', title: 'Members', sub: 'Add or remove access', href: 'https://supabase.com/dashboard/project/ifzntpcbubwajolloord/auth/users', admin: true, ext: true },
+    { icon: 'key', title: 'Members', sub: 'Invite people & manage access', href: '/admin/', admin: true },
   ];
   const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
   const render = isAdmin => {
@@ -284,7 +287,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
   (async () => {
     try {
       const { data } = await AX.client.from('members').select('role').limit(1).maybeSingle();
-      if (data && data.role === 'admin') render(true);
+      if (data && data.role === 'admin') { render(true); document.getElementById('adminbtn').hidden = false; }
     } catch (_) {}
   })();
 }
@@ -338,7 +341,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
     return local.charAt(0).toUpperCase() + local.slice(1);
   };
   (async () => {
-    try { const s = await AX.session(); if (!s) { location.replace('/?signin=1&next=/dashboard/'); return; } who.textContent = nameFor(s.user); document.querySelector('.ax-bar')?.classList.remove('out'); }
+    try { const s = await AX.session(); if (!s) { location.replace('/?signin=1&next=/dashboard/'); return; } let uname = ''; try { uname = (await AX.me()).username || ''; } catch (_) {} who.textContent = uname ? uname.charAt(0).toUpperCase() + uname.slice(1) : nameFor(s.user); document.querySelector('.ax-bar')?.classList.remove('out'); }
     catch (_) { who.textContent = 'Member'; }
   })();
 }

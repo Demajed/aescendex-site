@@ -55,6 +55,7 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
 .go{width:100%;min-height:48px;border:0;border-radius:12px;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#050508;background:linear-gradient(90deg,var(--pink),var(--cyan));cursor:pointer;margin-top:4px}
 .gbtn:focus-visible,.go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .note{font-size:13px;color:#9b94ad;margin:16px 0 0;text-align:center}
+.note a{color:var(--cyan);text-decoration:none}.note a:hover{text-decoration:underline}
 .msg{font-size:14px;margin:12px 0 0;color:#ffb3dd;min-height:0}
 </style>
 <header class="hero">
@@ -336,7 +337,7 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
       <input id="pass" name="password" type="password" autocomplete="current-password">
       <button class="go" type="submit">Sign in</button>
       <p class="msg" id="msg" role="status"></p>
-      <p class="note">No account yet? Message Aescendex to get access.</p>
+      <p class="note"><a href="/setup/?reset=1">Forgot password?</a> · <a href="/setup/">First time? Set up your account</a></p>
     </form>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
