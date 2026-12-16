@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Car preview</title>
+<style>html,body{margin:0;height:100%;background:#050508}
+.scene{position:relative;width:100vw;height:56.25vw;max-height:100vh;overflow:hidden}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#car{position:absolute;left:54%;top:50%;width:36%;height:44%}
+#car canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 6px rgba(255,69,181,.55))}
+</style></head><body>
+<div class="scene"><img class="bg" src="/assets/dash/dash-bg.webp?v=3" alt=""><div id="car"></div></div>
+<script type="module">import { mountCar } from '/dashboard/car3d.js'; window.__car = mountCar(document.getElementById('car'));</script>
+</body></html>
