@@ -66,3 +66,55 @@ if (box && !standalone) {
   window.addEventListener('appinstalled', () => { box.hidden = true; });
 }
 }
+
+// Pull-to-refresh for the installed app (phones don't give standalone apps one).
+(function () {
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (!standalone || !('ontouchstart' in window)) return;
+  var TRIGGER = 80, MAX = 120, startY = null, pull = 0, busy = false;
+  var el = document.createElement('div');
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = 'position:fixed;left:50%;top:0;z-index:9999;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#12121c;border:1px solid rgba(243,201,105,.45);box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;transform:translateY(-60px);opacity:0;pointer-events:none;transition:none';
+  el.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3C969" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  var st = document.createElement('style');
+  st.textContent = '@keyframes axspin{to{transform:rotate(360deg)}}html,body{overscroll-behavior-y:contain}';
+  document.head.appendChild(st);
+  document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(el); });
+  if (document.body) document.body.appendChild(el);
+  var svg = function () { return el.querySelector('svg'); };
+  function atTop() { return (window.scrollY || document.documentElement.scrollTop) <= 0; }
+  function inScroller(t) {
+    for (var n = t; n && n !== document.body; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 2 && n.scrollTop > 0) { var o = getComputedStyle(n).overflowY; if (o === 'auto' || o === 'scroll') return true; }
+    }
+    return false;
+  }
+  function paint(d) {
+    var y = Math.min(d, MAX) - 50;
+    el.style.transform = 'translateY(' + y + 'px)';
+    el.style.opacity = Math.min(1, d / TRIGGER);
+    svg().style.transform = 'rotate(' + (d * 3) + 'deg)';
+  }
+  addEventListener('touchstart', function (e) {
+    if (busy || e.touches.length !== 1 || !atTop() || inScroller(e.target) || document.fullscreenElement) { startY = null; return; }
+    startY = e.touches[0].clientY; pull = 0; el.style.transition = 'none';
+  }, { passive: true });
+  addEventListener('touchmove', function (e) {
+    if (startY == null) return;
+    var dy = e.touches[0].clientY - startY;
+    if (dy <= 0 || !atTop()) { pull = 0; paint(0); return; }
+    pull = dy * 0.5; paint(pull);
+    if (pull > 6 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  addEventListener('touchend', function () {
+    if (startY == null) return;
+    startY = null;
+    el.style.transition = 'transform .25s ease, opacity .25s ease';
+    if (pull >= TRIGGER) {
+      busy = true; paint(TRIGGER + 10);
+      svg().style.animation = 'axspin .7s linear infinite';
+      setTimeout(function () { location.reload(); }, 250);
+    } else { paint(0); }
+    pull = 0;
+  }, { passive: true });
+})();
