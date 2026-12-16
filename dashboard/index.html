@@ -116,6 +116,9 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .lvl{display:flex;align-items:center;gap:14px;margin-top:12px}
 .lvl .streak{margin:0 0 0 auto}
 .badge{position:relative;width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rk,var(--gold)),color-mix(in srgb,var(--rk,var(--gold)) 35%,transparent),var(--rk,var(--gold)));padding:3px;box-shadow:0 0 18px color-mix(in srgb,var(--rk,var(--gold)) 45%,transparent)}
+.badge img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#0b0814;display:block}
+.badge img[hidden],.badge .lvchip[hidden],.badge span[hidden]{display:none}
+.badge .lvchip{position:absolute;right:-4px;bottom:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:var(--rk,var(--gold));color:#0b0814;font:800 12px/1 Inter,system-ui,sans-serif;border:2px solid #0b0814;box-sizing:border-box}
 .badge span{width:100%;height:100%;border-radius:50%;background:#0b0814;display:grid;place-items:center;font:700 22px/1 Cinzel,Georgia,serif;color:var(--rk,var(--gold))}
 .rank b{display:block;font:700 18px/1.15 Cinzel,Georgia,serif;letter-spacing:.02em;color:var(--rk,#fff)}
 .rank small{display:block;color:var(--soft);font-size:12.5px;margin-top:2px}
@@ -279,7 +282,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 <section class="welcome" aria-live="polite">
   <p>Welcome back</p>
   <h1 id="who"></h1>
-  <div class="lvl"><div class="badge"><span id="lvn">1</span></div><div class="rank"><b id="rank">🌱 Beginner</b><small id="lvof">Level 1 of 10</small></div><span class="streak" id="streak">🔥 1-day streak</span></div>
+  <div class="lvl"><div class="badge"><span id="lvn">1</span><img id="lvav" alt="" hidden><b class="lvchip" id="lvchip" hidden>1</b></div><div class="rank"><b id="rank">🌱 Beginner</b><small id="lvof">Level 1 of 10</small></div><span class="streak" id="streak">🔥 1-day streak</span></div>
   <div class="bar" role="progressbar" aria-label="XP to next level" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="fill"></i></div>
   <div class="xpline"><span><b id="xp">0</b> XP</span><span id="next">100 XP to Dialer</span></div>
   <p class="today-h">Today’s XP</p>
@@ -442,7 +445,7 @@ try {
     let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++;
     const [cur, name, col] = LEVELS[i], nxt = LEVELS[i + 1];
     document.querySelector('.welcome').style.setProperty('--rk', col);
-    $('lvn').textContent = i + 1; $('rank').textContent = name; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
+    $('lvn').textContent = i + 1; $('lvchip').textContent = i + 1; $('rank').textContent = name; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
     $('xp').textContent = xp.toLocaleString();
     const pct = nxt ? Math.round((xp - cur) / (nxt[0] - cur) * 100) : 100;
     $('fill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct);
@@ -487,6 +490,15 @@ try {
     } catch (_) { b.disabled = false; b.textContent = 'Done'; toast('Couldn’t save that. Try again.'); }
   });
   show({ xp: 0, streak: 0, today: [] });
+  // Your profile photo sits in the rank ring, with the level number as a small chip
+  (async () => {
+    try {
+      const r = await AX.client.rpc('my_profile'); const pr = Array.isArray(r.data) ? r.data[0] : r.data;
+      const url = pr && pr.avatar_url; if (!url) return;
+      const im = $('lvav'); im.onload = () => { im.hidden = false; $('lvn').hidden = true; $('lvchip').hidden = false; };
+      im.alt = 'Your profile photo'; im.src = url;
+    } catch (_) {}
+  })();
   (async () => {
     try {
       const before = await AX.progress();

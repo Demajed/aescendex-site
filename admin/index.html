@@ -52,6 +52,9 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
 .you{font-size:12px;color:var(--gold);font-weight:700;margin-left:6px}
 .empty{color:var(--soft);padding:18px 8px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:700;color:#8f88a3}}
+.un{display:inline-flex;align-items:center;gap:10px}
+.uav{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:2px solid rgba(243,201,105,.5);background:#1a1426}
+.uav.ph{display:inline-grid;place-items:center;font:700 13px Inter,system-ui,sans-serif;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -99,7 +102,7 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
       const self = m.email === me;
       return `<tr data-e="${esc(m.email)}">
         <td class="em" data-l="Email">${esc(m.email)}${self ? '<span class="you">You</span>' : ''}</td>
-        <td data-l="Username">${m.username ? esc(m.username) : '<span class="pill wait">Not set up yet</span>'}</td>
+        <td data-l="Username"><span class="un">${m.avatar_url ? `<img class="uav" src="${esc(m.avatar_url)}" alt="">` : `<span class="uav ph">${esc(((m.username || m.email || '?')[0] || '?').toUpperCase())}</span>`}${m.username ? esc(m.username) : '<span class="pill wait">Not set up yet</span>'}</span></td>
         <td data-l="Rank">${(() => { const l = links[m.email.toLowerCase()]; if (!l) return '<span class="pill wait">No account yet</span>'; const r = rankOf(l.xp || 0); return `<span class="rk" style="color:${r[2]}">${r[1]}</span><span class="sub">${(l.xp || 0).toLocaleString()} XP</span>`; })()}</td>
         <td data-l="Discord">${(() => { const l = links[m.email.toLowerCase()]; return l && l.linked_at ? `<span class="pill dsc">Linked</span><span class="sub">${esc(l.discord_name || '')} · ${esc(fmt(l.linked_at))}</span>` : '<span class="pill wait">Not linked</span>'; })()}</td>
         <td data-l="Access">${self ? `<span class="pill ${m.role}">${m.role === 'admin' ? 'Admin' : 'Member'}</span>` : `<select class="role" aria-label="Access for ${esc(m.email)}"><option value="member"${m.role === 'member' ? ' selected' : ''}>Member</option><option value="admin"${m.role === 'admin' ? ' selected' : ''}>Admin</option></select>`}</td>
@@ -108,7 +111,7 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
     }).join('') : `<tr><td colspan="7" class="empty">${all.length ? 'No one matches that search.' : 'No members yet.'}</td></tr>`;
   };
   const load = async () => {
-    const { data, error } = await db.from('members').select('email, role, username, added_at').order('role').order('email');
+    const { data, error } = await db.from('members').select('email, role, username, added_at, avatar_url').order('role').order('email');
     if (error) { $('listMsg').className = 'msg err'; $('listMsg').textContent = 'Couldn’t load members. Refresh to try again.'; return; }
     all = data || [];
     try { const r = await db.rpc('admin_discord_links'); links = {}; (r.data || []).forEach(x => { links[x.email] = x; }); } catch (_) {}
