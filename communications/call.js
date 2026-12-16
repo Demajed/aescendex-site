@@ -77,6 +77,16 @@ micAllowed().then(ok => { if (ok) micReady(); });
 // ---------- The call ----------
 let convo = null;
 const lock = on => document.querySelectorAll('#setup input').forEach(i => { i.disabled = on; });
+// Hiring interview mode: swap the objection picker for the role, and relabel the difficulty
+const syncMode = () => {
+  const iv = (new FormData($('setup'))).get('type') === 'hiring manager interview';
+  $('roleGroup').hidden = !iv; $('objGroup').hidden = iv;
+  $('levelLabel').textContent = iv ? 'Hiring manager' : 'Prospect';
+};
+$('setup').addEventListener('change', syncMode);
+if (new URLSearchParams(location.search).get('type') === 'interview') { const r = document.querySelector('input[name="type"][value="hiring manager interview"]'); if (r) r.checked = true; }
+syncMode();
+
 $('start').addEventListener('click', async () => {
   if (!agentId) return;
   $('start').disabled = true; say('Connecting…');
@@ -87,8 +97,8 @@ $('start').addEventListener('click', async () => {
     const { Conversation } = await import('https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm');
     convo = await Conversation.startSession({
       agentId,
-      dynamicVariables: { call_type: f.get('type'), difficulty: f.get('level'), objection: f.get('obj'), student_name: name },
-      onConnect: () => { say('Live. Open the call like it’s real.', 'live'); },
+      dynamicVariables: { call_type: f.get('type'), difficulty: f.get('level'), objection: f.get('type') === 'hiring manager interview' ? 'none' : f.get('obj'), interview_role: f.get('role') || 'appointment setter', student_name: name },
+      onConnect: () => { say(f.get('type') === 'hiring manager interview' ? 'Live. Treat it like a real interview.' : 'Live. Open the call like it’s real.', 'live'); },
       onModeChange: m => { mode = m.mode === 'speaking' ? 'speaking' : 'listening'; say(mode === 'speaking' ? 'Demajed is talking…' : 'Your turn. Go.', 'live'); },
       onDisconnect: () => { mode = 'idle'; convo = null; lock(false); $('end').hidden = true; $('start').hidden = false; $('start').disabled = false; say('Call ended. Run it back whenever you’re ready.'); },
       onError: () => { say('The call dropped. Check your connection and try again.', 'err'); },

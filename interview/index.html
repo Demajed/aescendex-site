@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interview prep · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.wrap{max-width:1080px}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:8px}
+h2{font:700 clamp(24px,3.4vw,32px)/1.15 Cinzel,Georgia,serif;margin:0 0 6px}
+h3{margin:0 0 10px;font-size:16px}
+.lead{color:var(--soft);margin:0 0 22px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,24px)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.tabs a:hover,.tabs a:focus-visible{border-color:var(--cyan);outline:none}
+section.x{margin:0 0 44px;scroll-margin-top:80px}
+/* AI interview */
+.ai{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;background:linear-gradient(120deg,rgba(255,63,176,.12),rgba(0,229,255,.08));border-color:rgba(255,63,176,.4)}
+.ai ul{margin:10px 0 0;padding-left:18px;color:var(--soft)}.ai li{margin-bottom:4px}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:13px;background:linear-gradient(90deg,var(--pink),var(--cyan));color:#08060f;font:800 15px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.go:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:700px){.ai{grid-template-columns:1fr}.go{width:100%}}
+/* loom builder */
+.lb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media(max-width:900px){.lb{grid-template-columns:1fr}}
+.f{margin:0 0 12px}
+.f label{display:block;font-weight:600;font-size:13.5px;margin:0 0 6px}
+.f input,.f textarea,.f select{width:100%;min-height:44px;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#0d0a16;color:#fff;font:400 15px/1.4 Inter,system-ui,sans-serif;box-sizing:border-box}
+.f textarea{min-height:70px;resize:vertical}
+.f input:focus,.f textarea:focus,.f select:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:transparent}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:480px){.row3{grid-template-columns:1fr 1fr}}
+.hint{font-size:12.5px;color:var(--soft);margin:4px 0 0}
+.script{position:sticky;top:84px}
+@media(max-width:900px){.script{position:static}}
+.sec{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.03);border-left:3px solid var(--c);margin:0 0 8px}
+.sec b{display:block;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--c);margin-bottom:4px}
+.sec p{margin:0;line-height:1.6}
+.sec mark{background:rgba(243,201,105,.18);color:#fff;padding:0 3px;border-radius:4px}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:10px 0 0;font-size:13.5px;color:var(--soft)}
+.meta .ok{color:#34D399}.meta .long{color:#ff8a9b}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.b{min-height:44px;padding:0 16px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.b.gold{background:var(--gold);border-color:var(--gold);color:#120d04;font-weight:700}
+.b:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.b:disabled{opacity:.55;cursor:default}
+.ck{display:grid;gap:6px;margin-top:6px}
+.ck label{display:flex;gap:10px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14.5px}
+.ck label:hover{background:rgba(255,255,255,.03)}
+.ck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--cyan)}
+.done-note{margin:10px 0 0;font-size:14px}
+.done-note.ok{color:#34D399}.done-note.err{color:#ff8a9b}
+/* questions */
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin:14px 0 16px}
+.pr .qq{font:700 clamp(19px,2.6vw,24px)/1.35 Cinzel,Georgia,serif;margin:0}
+.timer{font:800 28px/1 Inter,system-ui,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right}
+.qb{display:grid;gap:8px}
+details.q{border-radius:13px;background:var(--card);border:1px solid var(--line)}
+details.q summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center;min-height:54px;padding:10px 16px;font-weight:600}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::after{content:"+";margin-left:auto;color:var(--cyan);font-size:20px}
+details.q[open] summary::after{content:"–"}
+details.q summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:13px}
+details.q .n{color:var(--gold);font-variant-numeric:tabular-nums;min-width:22px}
+details.q .body{padding:0 16px 14px 50px;color:var(--soft);font-size:14.5px}
+details.q .body b{color:#fff}
+@media(max-width:520px){details.q .body{padding-left:16px}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:50;padding:12px 18px;border-radius:12px;background:#0f2a22;border:1px solid #34D399;color:#d9fbe9;font-weight:700;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Interview prep</h1>
+  <p class="lead">Everything you need to land the seat: practice a real interview with an AI hiring manager, build the Loom almost every offer asks for, and drill the questions you’ll be asked.</p>
+  <nav class="tabs" aria-label="Sections"><a href="#ai">🎙️ AI hiring manager</a><a href="#loom">🎬 Loom builder</a><a href="#questions">❓ Interview questions</a></nav>
+
+  <section class="x" id="ai">
+    <div class="card ai">
+      <div>
+        <h2>Mock interview with an AI hiring manager</h2>
+        <p class="lead" style="margin:0">A live voice interview, just like the real thing. It asks about your experience and numbers, runs a quick role-play, then tells you if it would hire you and what to fix.</p>
+        <ul><li>Pick a setter or closer seat, and easy, normal or tough</li><li>Say “give me feedback” at any time for your score</li></ul>
+      </div>
+      <a class="go" href="/communications/?type=interview">Start an interview</a>
+    </div>
+  </section>
+
+  <section class="x" id="loom">
+    <h2>Loom builder</h2>
+    <p class="lead">Fill this in once and get a 90-second Loom script you can personalize for every offer in a minute. Your answers save on this device.</p>
+    <div class="lb">
+      <form class="card" id="lf" autocomplete="off">
+        <div class="row2">
+          <div class="f"><label for="l_owner">Owner’s first name</label><input id="l_owner" placeholder="e.g. Marcus"></div>
+          <div class="f"><label for="l_offer">Their offer or company</label><input id="l_offer" placeholder="e.g. Scale Academy"></div>
+        </div>
+        <div class="row2">
+          <div class="f"><label for="l_role">Role</label><select id="l_role"><option value="appointment setter">Setter</option><option value="closer">Closer</option></select></div>
+          <div class="f"><label for="l_name">Your first name</label><input id="l_name" placeholder="e.g. Jordan"></div>
+        </div>
+        <div class="f"><label for="l_exp">Your experience</label><input id="l_exp" placeholder="e.g. 8 months setting for a fitness coaching offer"></div>
+        <div class="row3">
+          <div class="f"><label for="l_n1">Cash collected</label><input id="l_n1" placeholder="e.g. $42k"></div>
+          <div class="f"><label for="l_n2">Close or book rate</label><input id="l_n2" placeholder="e.g. 31%"></div>
+          <div class="f"><label for="l_n3">Show rate</label><input id="l_n3" placeholder="e.g. 78%"></div>
+        </div>
+        <div class="f"><label for="l_win">One proof story</label><textarea id="l_win" placeholder="e.g. Took a lead who’d ghosted three setters and booked him the same day"></textarea></div>
+        <div class="f"><label for="l_why">Why this offer</label><textarea id="l_why" placeholder="e.g. I’ve watched your content for months and I believe in how you help new coaches get clients"></textarea><p class="hint">Make it specific to them. This is what makes a Loom feel personal.</p></div>
+        <div class="f"><label for="l_avail">Availability</label><input id="l_avail" placeholder="e.g. 40+ hours a week, evenings and weekends included"></div>
+      </form>
+      <div class="script">
+        <div class="card">
+          <h3>Your Loom script</h3>
+          <div id="script"></div>
+          <div class="meta"><span id="wc"></span><span id="len"></span></div>
+          <div class="btns"><button class="b gold" type="button" id="copy">Copy script</button><button class="b" type="button" id="clear">Clear</button></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>Before you hit record</h3>
+          <div class="ck" id="ck"></div>
+          <button class="b gold" type="button" id="recorded" style="margin-top:12px">I recorded my Loom · +10 XP</button>
+          <p class="done-note" id="recnote" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="x" id="questions">
+    <h2>Interview questions</h2>
+    <p class="lead">The questions offers really ask. Open one to see what they’re testing and how to answer, or hit Practice for a random question and a 60-second timer. Answer out loud.</p>
+    <div class="card pr"><p class="qq" id="pq">Ready when you are.</p><div><div class="timer" id="pt" aria-live="off">1:00</div></div>
+      <div class="btns" style="grid-column:1/-1;margin:0"><button class="b gold" type="button" id="pgo">Practice a random question</button><button class="b" type="button" id="pstop" hidden>Stop</button></div></div>
+    <div class="qb" id="qb"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); };
+
+  /* ---------- Loom builder ---------- */
+  const F = ['owner', 'offer', 'role', 'name', 'exp', 'n1', 'n2', 'n3', 'win', 'why', 'avail'];
+  const KEY = 'ax_loom_v1';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {}
+  F.forEach(k => { if (saved[k] != null) $('l_' + k).value = saved[k]; });
+  if (!saved.name) { try { const me = await AX.me(); if (me && me.username) $('l_name').value = me.username.charAt(0).toUpperCase() + me.username.slice(1); } catch (_) {} }
+  const v = k => $('l_' + k).value.trim();
+  const m = (val, ph) => val ? `<mark>${esc(val)}</mark>` : `<mark>[${ph}]</mark>`;
+  const plain = (val, ph) => val || `[${ph}]`;
+  const build = () => {
+    const role = v('role'), closer = role === 'closer';
+    const nums = [v('n1') && `${v('n1')} in cash collected`, v('n2') && `a ${v('n2')} ${closer ? 'close' : 'booking'} rate`, v('n3') && `a ${v('n3')} show rate`].filter(Boolean);
+    const S = [
+      ['Hook', '#FF3FB0', `Hey ${m(v('owner'), 'owner’s name')}, I made this video just for you because I want to be your next ${esc(role)} at ${m(v('offer'), 'their offer')}.`,
+        `Hey ${plain(v('owner'), 'owner’s name')}, I made this video just for you because I want to be your next ${role} at ${plain(v('offer'), 'their offer')}.`],
+      ['Who you are', '#00E5FF', `I’m ${m(v('name'), 'your name')}. I’ve spent ${m(v('exp'), 'your experience')}.`,
+        `I’m ${plain(v('name'), 'your name')}. I’ve spent ${plain(v('exp'), 'your experience')}.`],
+      ['Proof', '#F3C969', `${nums.length ? `My numbers: ${esc(nums.join(', '))}.` : m('', 'your real numbers')} ${v('win') ? `One I’m proud of: ${m(v('win'))}.` : m('', 'one proof story')}`,
+        `${nums.length ? `My numbers: ${nums.join(', ')}.` : '[your real numbers]'} ${v('win') ? `One I’m proud of: ${v('win')}.` : '[one proof story]'}`],
+      ['Why you', '#A78BFA', `Why ${m(v('offer'), 'their offer')}? ${m(v('why'), 'why this offer, specific to them')}.`,
+        `Why ${plain(v('offer'), 'their offer')}? ${plain(v('why'), 'why this offer, specific to them')}.`],
+      ['Close', '#34D399', `I’m available ${m(v('avail'), 'your availability')}, and I can start right away. I’ve linked ${closer ? 'two of my best calls' : 'a call I’m proud of'} below. If it’s a fit, I’d love to hop on a quick call this week. Thanks, ${m(v('owner'), 'owner’s name')}.`,
+        `I’m available ${plain(v('avail'), 'your availability')}, and I can start right away. I’ve linked ${closer ? 'two of my best calls' : 'a call I’m proud of'} below. If it’s a fit, I’d love to hop on a quick call this week. Thanks, ${plain(v('owner'), 'owner’s name')}.`],
+    ];
+    $('script').innerHTML = S.map(s => `<div class="sec" style="--c:${s[1]}"><b>${s[0]}</b><p>${s[2]}</p></div>`).join('');
+    const text = S.map(s => s[3]).join('\n\n');
+    const words = text.split(/\s+/).filter(Boolean).length, secs = Math.round(words / 150 * 60);
+    $('wc').textContent = `${words} words`;
+    $('len').innerHTML = secs > 120 ? `<span class="long">About ${secs}s: trim it under 2 minutes</span>` : `<span class="ok">About ${secs}s when you speak naturally</span>`;
+    $('copy').dataset.text = text;
+    const o = {}; F.forEach(k => o[k] = $('l_' + k).value); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {}
+  };
+  $('lf').addEventListener('input', build); $('lf').addEventListener('change', build); build();
+  $('copy').addEventListener('click', async () => { const b = $('copy'); try { await navigator.clipboard.writeText(b.dataset.text); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Copy blocked'; } setTimeout(() => b.textContent = 'Copy script', 1800); });
+  $('clear').addEventListener('click', () => { F.forEach(k => { if (k !== 'role' && k !== 'name') $('l_' + k).value = ''; }); build(); });
+
+  const CK = ['Face on camera, good light in front of you, not behind', 'Clear mic, quiet room, phone on silent', 'Say the owner’s name in the first five seconds', 'Show something of theirs on screen (their page, post or offer)', 'Under two minutes, no reading word for word', 'Real numbers only, nothing rounded up', 'Call recording link ready to paste under the video', 'Followed their exact application instructions'];
+  let ck = {}; try { ck = JSON.parse(localStorage.getItem('ax_loom_ck') || '{}'); } catch (_) {}
+  $('ck').innerHTML = CK.map((c, i) => `<label><input type="checkbox" data-i="${i}"${ck[i] ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('');
+  $('ck').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; ck[i] = e.target.checked; try { localStorage.setItem('ax_loom_ck', JSON.stringify(ck)); } catch (_) {} });
+
+  // "I recorded my Loom" uses the same checkpoint as the hiring roadmap, so the XP only counts once
+  const recBtn = $('recorded'), note = $('recnote');
+  const markDone = () => { recBtn.disabled = true; recBtn.textContent = '✅ Loom recorded'; note.className = 'done-note ok'; note.innerHTML = 'Counted on your <a href="/roadmap/#s2" style="color:var(--cyan)">hiring roadmap</a>.'; };
+  try { const r = await AX.client.rpc('my_roadmap'); if (!r.error && (r.data || []).includes('loom')) markDone(); } catch (_) {}
+  recBtn.addEventListener('click', async () => {
+    recBtn.disabled = true;
+    try { const r = await AX.client.rpc('roadmap_toggle', { p_id: 'loom', p_done: true }); if (r.error) throw r.error; markDone(); toast('+10 XP · Loom recorded'); }
+    catch (_) { recBtn.disabled = false; note.className = 'done-note err'; note.textContent = 'Couldn’t save that. Try again.'; }
+  });
+
+  /* ---------- Interview questions ---------- */
+  const Q = [
+    ['Tell me about yourself and your sales experience.', 'Whether you can sell yourself clearly in under a minute.', 'Role, how long, the offers and tickets you’ve worked, then your best number. End with why you’re here. Keep it to 45–60 seconds.'],
+    ['What are your numbers?', 'Honesty and whether you actually track your results.', 'Give real figures: cash collected, close or booking rate, show rate, calls a day, plus the offer and ticket behind them. If you’re new, give your practice or activity numbers and say so.'],
+    ['Walk me through your best close (or booked call).', 'Your process, not just the result.', 'Set the scene, the prospect’s situation, the key question that opened them up, the objection, how you handled it, and the outcome. Two minutes, story form.'],
+    ['Tell me about a deal you lost. What happened?', 'Self-awareness and coachability.', 'Own it. What you missed, what you’d do differently, and what you changed afterwards. Never blame the lead.'],
+    ['How do you handle a no-show?', 'Follow-up discipline.', 'Your exact sequence: text and call within minutes, a short value message, rebook within 24 hours, and how many touches before you stop.'],
+    ['How do you handle “I need to think about it”?', 'Objection handling under pressure.', 'Acknowledge, isolate the real concern with a question, tie it back to their goals and reasons, then ask for the decision again. Show the words you’d use.'],
+    ['Why do you want to work with us?', 'Whether you researched them or are mass-applying.', 'Name something specific: their content, results, audience or approach, and connect it to your experience and goals.'],
+    ['What do you know about our offer?', 'Preparation.', 'Who it’s for, what it does, the price range if public, and the main pain it solves. Then ask one smart question about it.'],
+    ['How many calls or conversations can you handle a day?', 'Capacity and realism.', 'A real number based on your schedule and past experience, plus your availability and time zone.'],
+    ['How do you get better at sales?', 'Coachability and drive.', 'Call reviews, role-play reps, tracking numbers, studying top reps. Give one recent example of feedback you applied.'],
+    ['What do you need from us to succeed?', 'Whether you’ll be high or low maintenance, and if you think like a pro.', 'Clear lead flow, the script and offer details, call reviews early on, and a clear pay plan. Short and confident.'],
+    ['Do you have any questions for me?', 'Whether you’re qualifying them. Always say yes.', 'Ask about lead source and volume, show and close rates, how commission is calculated and paid, refunds, training and the trial period.'],
+  ];
+  $('qb').innerHTML = Q.map((q, i) => `<details class="q"><summary><span class="n">${i + 1}</span>${esc(q[0])}</summary><div class="body"><p><b>What they’re testing:</b> ${esc(q[1])}</p><p style="margin-top:6px"><b>How to answer:</b> ${esc(q[2])}</p></div></details>`).join('');
+  let tmr = null, last = -1;
+  const stop = () => { clearInterval(tmr); tmr = null; $('pstop').hidden = true; $('pgo').textContent = 'Practice another question'; };
+  $('pgo').addEventListener('click', () => {
+    let i; do { i = Math.floor(Math.random() * Q.length); } while (i === last && Q.length > 1); last = i;
+    $('pq').textContent = Q[i][0]; let t = 60; $('pt').textContent = '1:00'; clearInterval(tmr); $('pstop').hidden = false;
+    tmr = setInterval(() => { t--; $('pt').textContent = `0:${String(Math.max(0, t)).padStart(2, '0')}`; if (t <= 0) { stop(); $('pt').textContent = 'Time'; } }, 1000);
+  });
+  $('pstop').addEventListener('click', stop);
+})();
+</script>
+</body>
+</html>

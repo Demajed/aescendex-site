@@ -49,6 +49,7 @@ h1{font-size:clamp(30px,4vw,46px)}
 .micok{display:none;align-items:center;gap:8px;color:#9ff3ff;font-size:13.5px;font-weight:600;margin-top:12px}
 .micok.on{display:inline-flex}
 .tip{margin-top:14px;font-size:13px;color:var(--soft);max-width:40ch}
+.group[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -62,13 +63,18 @@ h1{font-size:clamp(30px,4vw,46px)}
         <div class="group"><p>Call type</p><div class="chips">
           <label><input type="radio" name="type" value="setting call" checked><span>Setting call</span></label>
           <label><input type="radio" name="type" value="closing call"><span>Closing call</span></label>
+          <label><input type="radio" name="type" value="hiring manager interview"><span>Hiring interview</span></label>
         </div></div>
-        <div class="group"><p>Prospect</p><div class="chips">
+        <div class="group" id="roleGroup" hidden><p>Interviewing for</p><div class="chips">
+          <label><input type="radio" name="role" value="appointment setter" checked><span>Setter role</span></label>
+          <label><input type="radio" name="role" value="closer"><span>Closer role</span></label>
+        </div></div>
+        <div class="group"><p id="levelLabel">Prospect</p><div class="chips">
           <label><input type="radio" name="level" value="easy" ><span>Easy</span></label>
           <label><input type="radio" name="level" value="normal" checked><span>Normal</span></label>
           <label><input type="radio" name="level" value="tough"><span>Tough</span></label>
         </div></div>
-        <div class="group"><p>Objection to practice</p><div class="chips">
+        <div class="group" id="objGroup"><p>Objection to practice</p><div class="chips">
           <label><input type="radio" name="obj" value="a random objection" checked><span>Surprise me</span></label>
           <label><input type="radio" name="obj" value="I need to think about it"><span>Think about it</span></label>
           <label><input type="radio" name="obj" value="it's too expensive"><span>Money</span></label>
