@@ -1,9 +1,10 @@
-/* Hyperdrive intro for the dashboard: city, warp through the mountains, flash into the real scene,
-   "Set. Close. Ascend." for 2s, then the dashboard panels slide in. Plays once per browser session.
-   Add ?intro to the URL to force it. Tap, click or press any key to skip. */
+/* Dashboard background: synthwave drive (city, mountains, car). On the first visit of a browser session
+   it plays the hyperdrive intro, shows "Set. Close. Ascend." for 2s, then the panels slide in.
+   Add ?intro to the URL to see the intro again. Tap, click or press a key to skip it. */
 (function(){
 const root=document.documentElement;
-if(!root.classList.contains('hd-intro'))return;
+if(!root.classList.contains('hd-bg'))return;
+const intro=root.classList.contains('hd-intro'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const eio=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
 const esin=t=>-(Math.cos(Math.PI*t)-1)/2;
@@ -36,13 +37,39 @@ const V=[
    return{z:lerp(h*12,cz-CARD,e),y:lerp(32,10,sm(.5,1,q)),pitch:0,roll:0,warp:w,flash:q>a?Math.max(0,1-(q-a)/(1-a)*2.2):0}}}
 ];
 
+/* car stand-in (rear view) */
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function car(c,x,y,u,t){
+  const w=17*u;y+=Math.sin(t*13)*u*.06;c.save();c.translate(x,y);
+  let g=c.createRadialGradient(0,0,0,0,0,w*.9);g.addColorStop(0,'rgba(255,45,149,.5)');g.addColorStop(1,'rgba(255,45,149,0)');
+  c.fillStyle=g;c.fillRect(-w,-u*4,w*2,u*6);
+  c.fillStyle='rgba(0,0,0,.6)';c.beginPath();c.ellipse(0,0,w*.58,u*1,0,0,TAU);c.fill();
+  c.fillStyle='#06030b';rr(c,-w*.5,-u*2.5,u*2.8,u*2.5,u*.6);rr(c,w*.5-u*2.8,-u*2.5,u*2.8,u*2.5,u*.6);
+  c.beginPath();c.moveTo(-w*.47,-u*1.1);c.lineTo(-w*.52,-u*3.3);c.quadraticCurveTo(-w*.5,-u*4.1,-w*.4,-u*4.15);c.lineTo(w*.4,-u*4.15);c.quadraticCurveTo(w*.5,-u*4.1,w*.52,-u*3.3);c.lineTo(w*.47,-u*1.1);c.closePath();
+  g=c.createLinearGradient(0,-u*4.2,0,-u*1);g.addColorStop(0,'#3a1a58');g.addColorStop(1,'#0c0517');c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(255,90,200,.8)';c.lineWidth=Math.max(1,u*.12);c.beginPath();c.moveTo(-w*.4,-u*4.15);c.lineTo(w*.4,-u*4.15);c.stroke();
+  c.beginPath();c.moveTo(-w*.36,-u*4.1);c.lineTo(-w*.24,-u*6.3);c.quadraticCurveTo(0,-u*6.6,w*.24,-u*6.3);c.lineTo(w*.36,-u*4.1);c.closePath();
+  g=c.createLinearGradient(0,-u*6.4,0,-u*4.1);g.addColorStop(0,'#24336e');g.addColorStop(1,'#070a1f');c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(45,226,230,.55)';c.stroke();
+  c.fillStyle='rgba(45,226,230,.18)';c.beginPath();c.moveTo(-w*.2,-u*6.1);c.lineTo(-w*.1,-u*6.2);c.lineTo(-w*.22,-u*4.3);c.lineTo(-w*.3,-u*4.3);c.fill();
+  c.fillStyle='#14082a';rr(c,-w*.5,-u*4.75,w,u*.4,u*.15);c.fillRect(-w*.3,-u*4.4,u*.4,u*.3);c.fillRect(w*.3-u*.4,-u*4.4,u*.4,u*.3);
+  g=c.createRadialGradient(0,-u*3.1,0,0,-u*3.1,w*.6);g.addColorStop(0,'rgba(255,42,109,.55)');g.addColorStop(1,'rgba(255,42,109,0)');c.fillStyle=g;c.fillRect(-w*.7,-u*6,w*1.4,u*5);
+  c.fillStyle='#ff2a6d';rr(c,-w*.45,-u*3.45,w*.9,u*.55,u*.25);
+  c.fillStyle='#ffd0de';rr(c,-w*.45,-u*3.3,w*.13,u*.25,u*.12);rr(c,w*.32,-u*3.3,w*.13,u*.25,u*.12);
+  c.fillStyle='#1c0e30';rr(c,-u*1.7,-u*2.6,u*3.4,u*.95,u*.15);
+  c.fillStyle='#050208';c.fillRect(-w*.42,-u*1.5,w*.84,u*.4);
+  c.fillStyle='#000';c.strokeStyle='#ff8a3d';c.lineWidth=Math.max(1,u*.1);
+  for(const s of[-1,1]){c.beginPath();c.arc(s*w*.16,-u*1.3,u*.36,0,TAU);c.fill();c.stroke()}
+  c.restore();
+}
+
 const SKY=[[13,2,33],[59,10,90],[196,32,122]];
 function draw(s,t){
   const{c,W,H,v}=s,d=s.d||1,cz=1500+60*t,p=cl(t/v.D);
   const k=p<1?v.cam(t,p,cz):{z:cz-CARD,y:10,pitch:0,roll:0,warp:0,flash:0};
   const st=p<1?0:sm(0,1.5,t-v.D);const cx=Math.sin(t*.7)*2.2*st;k.y+=Math.sin(t*1.9)*.25*st;
   const BS=Math.min(H,W*1.15),tall=H>W*1.2;
-  const f=BS*.95*(1-.42*k.warp),hor=H*(tall?.6:.56)-k.pitch*H*.38;
+  const f=BS*.95*(1-.42*k.warp),hor=H*(tall?.6:.47)-k.pitch*H*.38;
   const P=(x,y,z)=>{const dz=z-k.z;if(dz<2)return null;const q=f/dz;return[W/2+(x-cx)*q,hor-(y-k.y)*q,q,dz]};
   c.save();c.translate(W/2,hor);c.rotate(k.roll);c.translate(-W/2,-hor);
   let g=c.createLinearGradient(0,hor-H*1.1,0,hor);SKY.forEach((col,i)=>g.addColorStop(i/2,`rgb(${col})`));
@@ -73,6 +100,7 @@ function draw(s,t){
   const items=[];
   for(const b of B)if(b.z>k.z+3)items.push([b.z,0,b]);
   const k0=Math.max(0,Math.floor((k.z+4-M0)/MD));for(let r=k0;r<k0+48;r++)items.push([M0+r*MD,1,r]);
+  items.push([cz,2]);
   items.sort((a,b)=>b[0]-a[0]);
   c.lineWidth=Math.max(1,1.1*d);
   for(const[z,type,o]of items){
@@ -88,6 +116,7 @@ function draw(s,t){
         for(let i=MC-1;i>=0;i--){const a=A[i],b=A[i+1],e=Bp[i+1],h=Bp[i];if(!a||!b||!e||!h)continue;
           c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.lineTo(h[0],h[1]);c.closePath();
           c.fillStyle='#0a0519';c.fill();c.strokeStyle=`rgba(45,226,230,${.15+.85*fog})`;c.stroke()}}}
+    else{const a=P(0,0,cz);if(a)car(c,a[0],a[1],a[2],t)}
   }
   // warp streaks
   if(k.warp>.02){c.lineCap='round';for(let i=0;i<90;i++){const ang=hsh(i,3)*TAU,sp=(t*2.2+hsh(i,9))%1,r0=H*(.05+sp*.9),len=H*(.08+.5*k.warp)*sp;
@@ -100,27 +129,25 @@ function draw(s,t){
 }
 
 
-const HOLD=2,FLASH_AT=1.3+(V[0].D-1.3)*.86;
-const ov=document.createElement('div');ov.className='hd-ov';ov.setAttribute('aria-hidden','true');
-ov.innerHTML='<canvas></canvas>';
-const tag=document.createElement('div');tag.className='hd-tag';tag.setAttribute('aria-hidden','true');
-tag.innerHTML='<b>Set. Close. Ascend.</b><span>Aescendex Sales Training</span>';
-document.body.append(ov,tag);
+const HOLD=2,D=V[0].D;
+const ov=document.createElement('div');ov.className='hd-ov'+(intro?' top':'');ov.setAttribute('aria-hidden','true');
+ov.innerHTML='<canvas></canvas>';document.body.prepend(ov);
 const cv=ov.firstChild,s={v:V[0],cv,c:cv.getContext('2d'),W:1,H:1,d:1};
-const size=()=>{const d=Math.min(2,devicePixelRatio||1);s.d=d;s.W=cv.width=Math.max(1,Math.round(innerWidth*d));s.H=cv.height=Math.max(1,Math.round(innerHeight*d))};
-size();addEventListener('resize',size);
-let t0=null,stage=0,done=false;const timers=[];
-const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
-function reveal(){root.classList.add('hd-in');later(()=>root.classList.remove('hd-intro','hd-in'),1600)}
-function finish(){if(done)return;done=true;timers.forEach(clearTimeout);ov.remove();tag.remove();reveal()}
-function frame(now){if(done)return;if(t0==null)t0=now;const t=(now-t0)/1000;
-  if(stage===0){draw(s,Math.min(t,FLASH_AT+.05));
-    if(t>=FLASH_AT){stage=1;ov.classList.add('out');later(()=>ov.remove(),900);
-      later(()=>tag.classList.add('on'),300);
-      later(()=>{tag.classList.remove('on');tag.classList.add('gone')},300+HOLD*1000);
-      later(()=>{reveal();tag.remove();done=true},300+HOLD*1000+500);return}}
-  requestAnimationFrame(frame)}
+const size=()=>{const d=Math.min(1.5,devicePixelRatio||1);s.d=d;s.W=cv.width=Math.max(1,Math.round(innerWidth*d));s.H=cv.height=Math.max(1,Math.round(innerHeight*d))};
+size();addEventListener('resize',()=>{size();if(still)draw(s,D+3)});
+let t0=null,off=intro?0:D+3;
+if(still){draw(s,D+3);return}
+let paused=false;document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(!paused)requestAnimationFrame(frame)});
+function frame(now){if(paused)return;if(t0==null)t0=now;draw(s,off+(now-t0)/1000);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-const skip=()=>{if(!done)finish()};addEventListener("pointerdown",skip);
-addEventListener('keydown',skip,{once:true});ov.addEventListener('pointerdown',skip);tag.addEventListener('pointerdown',skip);
+if(!intro)return;
+const tag=document.createElement('div');tag.className='hd-tag';tag.setAttribute('aria-hidden','true');
+tag.innerHTML='<b>Set. Close. Ascend.</b><span>Aescendex Sales Training</span>';document.body.append(tag);
+const timers=[],later=(fn,ms)=>timers.push(setTimeout(fn,ms));let done=false;
+function reveal(){if(done)return;done=true;ov.classList.remove('top');root.classList.add('hd-in');later(()=>{root.classList.remove('hd-intro','hd-in');tag.remove()},1600)}
+later(()=>tag.classList.add('on'),D*1000);
+later(()=>{tag.classList.remove('on');tag.classList.add('gone')},(D+HOLD)*1000);
+later(reveal,(D+HOLD+.5)*1000);
+const skip=()=>{if(done)return;timers.forEach(clearTimeout);off=D+3;t0=null;tag.remove();reveal()};
+addEventListener('pointerdown',skip);addEventListener('keydown',skip);
 })();
