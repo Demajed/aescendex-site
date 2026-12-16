@@ -33,12 +33,21 @@ h1{font-size:clamp(32px,5vw,52px)}
 .you{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--cyan);color:#04252a;vertical-align:2px}
 .empty{color:var(--soft);text-align:center;padding:30px}
 @media(max-width:560px){.podium{grid-template-columns:1fr;}.pod.p1{order:-1}}
+.lbbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 22px}
+.lbbar label{font-size:13px;font-weight:600;color:var(--soft)}
+.lbbar select{min-height:44px;min-width:min(100%,280px);padding:0 38px 0 14px;border-radius:12px;border:1px solid rgba(243,201,105,.4);background:#14101f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3C969' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center/16px no-repeat;color:#fff;font:600 15px Inter,system-ui,sans-serif;appearance:none;-webkit-appearance:none;cursor:pointer}
+.lbbar select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lbbar .hint{flex-basis:100%;margin:0;color:var(--soft);font-size:14px}
+.lbbar .hint b{color:#fff}
+.row .togo{display:block;margin-top:6px;height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;max-width:240px}
+.row .togo i{display:block;height:100%;border-radius:5px;background:var(--c)}
 </style>
 </head>
 <body>
 <main class="wrap">
   <h1>Leaderboard</h1>
   <p class="lead">The most active members in Aescendex. XP comes from the portal and from Discord, so every rep counts.</p>
+  <div class="lbbar"><label for="mode">Show</label><select id="mode"></select><p class="hint" id="hint"></p></div>
   <div class="podium" id="podium"></div>
   <ol class="list" id="list"><li class="empty">Loading…</li></ol>
 </main>
@@ -54,11 +63,8 @@ h1{font-size:clamp(32px,5vw,52px)}
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   const av = (r, cls, c) => r.avatar_url ? `<img class="${cls}" src="${esc(r.avatar_url)}" alt="" style="--c:${c}">` : `<span class="${cls}" style="--c:${c}">${esc(cap(r.name).charAt(0))}</span>`;
   const list = document.getElementById('list'), pod = document.getElementById('podium');
-  try {
-    const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 50 });
-    if (error) throw error;
-    const rows = data || [];
-    if (!rows.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
+  const drawTop = rows => {
+    pod.hidden = false;
     const medals = ['🥇', '🥈', '🥉'];
     const top = rows.slice(0, 3);
     pod.innerHTML = [top[1], top[0], top[2]].map((r, k) => {
@@ -71,6 +77,34 @@ h1{font-size:clamp(32px,5vw,52px)}
       const rk = rankOf(r.xp);
       return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span>${av(r, 'ra', rk[2])}<span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
     }).join('');
+  };
+  const sel = document.getElementById('mode'), hint = document.getElementById('hint');
+  sel.innerHTML = '<option value="top">🏆 Top overall</option><optgroup label="Closest to ranking up">' + LEVELS.slice(1).map((l, k) => `<option value="${k + 1}">Closest to ${l[1]}</option>`).join('') + '</optgroup>';
+  const q = new URLSearchParams(location.search).get('rank'); if (q && sel.querySelector(`option[value="${q}"]`)) sel.value = q;
+  const idx = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; };
+  let all = [];
+  const drawClose = t => {
+    pod.hidden = true; pod.innerHTML = '';
+    const from = LEVELS[t - 1], to = LEVELS[t];
+    const group = all.filter(r => idx(r.xp) === t - 1).sort((a, b) => b.xp - a.xp);
+    hint.innerHTML = `Members at ${esc(from[1])}, nearest to <b>${esc(to[1])}</b> first.`;
+    list.innerHTML = group.length ? group.map((r, k) => {
+      const need = to[0] - r.xp, pct = Math.max(2, Math.min(100, (r.xp - from[0]) / (to[0] - from[0]) * 100));
+      return `<li class="row${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="n">${k + 1}</span>${av(r, 'ra', from[2])}<span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${from[2]}">${from[1]}</span><span class="togo" aria-hidden="true"><i style="width:${pct}%"></i></span></span><span class="xp">${need.toLocaleString()} XP to go</span></li>`;
+    }).join('') : `<li class="empty">Nobody is one step from ${esc(to[1])} yet.</li>`;
+  };
+  const draw = () => {
+    const m = sel.value;
+    history.replaceState(null, '', m === 'top' ? location.pathname : `?rank=${m}`);
+    if (m === 'top') { hint.textContent = ''; drawTop(all); } else drawClose(+m);
+  };
+  sel.addEventListener('change', draw);
+  try {
+    const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 1000 });
+    if (error) throw error;
+    all = data || [];
+    if (!all.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
+    draw();
   } catch (_) {
     list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>';
   }

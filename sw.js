@@ -1,5 +1,5 @@
 /* Aescendex app: pages load fresh when online and fall back to the saved copy offline. */
-const CACHE = 'aescendex-v10';
+const CACHE = 'aescendex-v11';
 const CORE = ['/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {

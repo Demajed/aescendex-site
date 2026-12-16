@@ -201,6 +201,9 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('keydown', key); zoom.addEventListener('input', onZoom);
     $('cropSave').onclick = () => finish(true); $('cropCancel').onclick = () => finish(false); dlg.onclose = () => finish(false);
     zoom.value = 1; clamp(); draw();
+    // iPhone Safari: stop a two-finger pinch from zooming the whole page instead of the photo
+    const noGesture = e => e.preventDefault();
+    ['gesturestart', 'gesturechange'].forEach(t => dlg.addEventListener(t, noGesture));
     dlg.showModal(); cv.focus();
   });
   const avBox = document.querySelector('.av');

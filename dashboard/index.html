@@ -230,10 +230,19 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 .lb{position:fixed;z-index:5;left:calc(max(20px,env(safe-area-inset-left)) + clamp(300px,30vw,400px) + 16px);right:max(20px,env(safe-area-inset-right));bottom:20px;
   display:flex;align-items:stretch;gap:14px;padding:12px;border-radius:18px;min-height:clamp(150px,19vh,185px);box-sizing:border-box;background:rgba(8,6,14,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(243,201,105,.35);box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.lb-h{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:4px 10px 4px 8px;border-right:1px solid rgba(255,255,255,.08);max-width:170px}
+.lb-h{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:4px 10px 4px 8px;border-right:1px solid rgba(255,255,255,.08);max-width:200px}
 .lb-h h2{margin:0;font:700 18px/1.2 Cinzel,Georgia,serif;letter-spacing:.04em;color:var(--gold)}
 .lb-h a{font-size:12.5px;font-weight:600;color:var(--cyan);text-decoration:none}
 .lb-h a:hover{text-decoration:underline}
+.lb-cap{display:block;margin:0 0 3px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a49cb8}
+.lb-cap[hidden]{display:none}
+.lb-sel select{width:100%;max-width:190px;min-height:32px;padding:0 26px 0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:#14101f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3C969' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 8px center/14px no-repeat;color:#fff;font:600 12.5px Inter,system-ui,sans-serif;appearance:none;-webkit-appearance:none;cursor:pointer}
+.lb-sel select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lb .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lb-card .bar{grid-column:1/-1;height:5px;margin-top:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+.lb-card .bar i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.lb-card .togo{grid-column:1/-1;margin-top:6px;font-size:12px;color:var(--soft)}
+.lb-card .togo b{color:#fff;font-size:13px}
 .lb-nudge{margin:2px 0 0;font-size:11.5px;line-height:1.35;color:var(--soft)}
 .lb-nudge b{color:#fff}
 .lb-track{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 6px;list-style:none;margin:0;
@@ -254,12 +263,12 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 .lb-card .xp{grid-column:1/-1;margin-top:9px;font-weight:700;font-size:15px;color:#fff;font-variant-numeric:tabular-nums}
 .lb .you{margin-left:6px;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#062226;background:var(--cyan);padding:1px 6px;border-radius:999px;vertical-align:2px}
 .lb .empty{color:var(--soft);font-size:13px;padding:14px;align-self:center}
-@media(max-width:760px){.lb{min-height:0;position:static;flex-direction:column;gap:8px;margin:6px 4px 4px;padding:10px;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(243,201,105,.05);box-shadow:none}
+@media(max-width:760px){.lb-card .you{display:none}.lb-sel{order:3;flex-basis:100%}.lb-sel select{max-width:none}.lb{min-height:0;position:static;flex-direction:column;gap:8px;margin:6px 4px 4px;padding:10px;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(243,201,105,.05);box-shadow:none}
   .lb-h{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;max-width:none;border-right:0;padding:0 4px}
   .lb-nudge{flex-basis:100%}.lb-card{width:168px}}
 </style>
 <section class="lb" id="lb" aria-label="Leaderboard">
-  <div class="lb-h"><h2>🏆 Leaderboard</h2><p class="lb-nudge" id="lbNudge" hidden></p><a href="/leaderboard/">See all →</a></div>
+  <div class="lb-h"><h2>🏆 Leaderboard</h2><label class="lb-sel"><span class="lb-cap" id="lbCap" hidden>Closest to</span><select id="lbMode" aria-label="Leaderboard view"></select></label><p class="lb-nudge" id="lbNudge" hidden></p><a href="/leaderboard/">See all →</a></div>
   <ol class="lb-track" id="lbList" tabindex="0" aria-label="Students ranked by XP. Scroll sideways for more."><li class="empty">Loading…</li></ol>
 </section>
 <nav class="panel" aria-label="Dashboard">
@@ -578,18 +587,45 @@ try {
     const av = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" style="--c:${k[2]}">` : `<span class="av" style="--c:${k[2]}">${esc(cap(r.name).charAt(0))}</span>`;
     return `<li class="lb-card${r.pos <= 3 ? ' p' + r.pos : ''}${r.is_me ? ' me' : ''}"><span class="pl">${PL(r.pos)} place<em>${medal}</em></span>${av}<b>${esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${k[2]}">${k[1]}</small><span class="xp">${r.xp.toLocaleString()} XP</span></li>`;
   };
-  (async () => {
-    try {
-      const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 200 });
-      if (error) throw error;
-      const rows = data || [];
-      if (!rows.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
-      const me = rows.find(r => r.is_me);
+  // Drop-down: top overall, or who's closest to each rank (members one rank below, nearest first)
+  const sel = document.getElementById('lbMode');
+  sel.innerHTML = '<option value="top">🏆 Top overall</option><optgroup label="Closest to ranking up">' + LV.slice(1).map((l, k) => `<option value="${k + 1}">${l[1]}</option>`).join('') + '</optgroup>';
+  try { const saved = localStorage.getItem('ax_lb_mode'); if (saved && sel.querySelector(`option[value="${saved}"]`)) sel.value = saved; } catch (_) {}
+  const rankIdx = xp => { let i = 0; while (i + 1 < LV.length && xp >= LV[i + 1][0]) i++; return i; };
+  const closeCard = (r, k, target) => {
+    const from = LV[target - 1], to = LV[target], c = from[2];
+    const need = to[0] - r.xp, pct = Math.max(2, Math.min(100, (r.xp - from[0]) / (to[0] - from[0]) * 100));
+    const av = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" style="--c:${c}">` : `<span class="av" style="--c:${c}">${esc(cap(r.name).charAt(0))}</span>`;
+    return `<li class="lb-card${k === 0 ? ' p1' : ''}${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="pl">${k === 0 ? 'Closest' : '#' + (k + 1)}<em>${to[1].split(' ')[0]}</em></span>${av}<b>${esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${c}">${from[1]}</small><span class="togo"><b>${need.toLocaleString()} XP</b> to ${to[1].replace(/^\S+\s/, '')}</span><span class="bar"><i style="width:${pct}%"></i></span></li>`;
+  };
+  let rows = [];
+  const render = () => {
+    const mode = sel.value;
+    document.getElementById('lbCap').hidden = mode === 'top';
+    try { localStorage.setItem('ax_lb_mode', mode); } catch (_) {}
+    const me = rows.find(r => r.is_me);
+    nudge.hidden = true;
+    if (mode === 'top') {
       list.innerHTML = rows.slice(0, 25).map(row).join('') + (me && me.pos > 25 ? row(me) : '');
       if (me && me.pos > 1) {
         const ahead = rows.find(r => r.pos === me.pos - 1);
         if (ahead) { nudge.innerHTML = `<b>${(ahead.xp - me.xp + 1).toLocaleString()} XP</b> to pass ${esc(cap(ahead.name))} for #${ahead.pos}.`; nudge.hidden = false; }
       } else if (me && me.pos === 1) { nudge.innerHTML = '<b>You’re #1.</b> Keep it that way.'; nudge.hidden = false; }
+    } else {
+      const t = +mode, group = rows.filter(r => rankIdx(r.xp) === t - 1).sort((a, b) => b.xp - a.xp);
+      list.innerHTML = group.length ? group.slice(0, 25).map((r, k) => closeCard(r, k, t)).join('') : `<li class="empty">Nobody is one step from ${esc(LV[t][1])} yet.</li>`;
+      if (me && rankIdx(me.xp) === t - 1) { nudge.innerHTML = `You need <b>${(LV[t][0] - me.xp).toLocaleString()} XP</b> to reach ${esc(LV[t][1])}.`; nudge.hidden = false; }
+    }
+    list.scrollLeft = 0;
+  };
+  sel.addEventListener('change', render);
+  (async () => {
+    try {
+      const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 1000 });
+      if (error) throw error;
+      rows = data || [];
+      if (!rows.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
+      render();
     } catch (_) { list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>'; }
   })();
 }
