@@ -167,9 +167,12 @@ client.on(Events.InteractionCreate, async i => {
   }
 });
 
+const mastermind = require('./mastermind').create({ rpc: db.rpc, channelId: env('ANNOUNCEMENTS_CHANNEL_ID') || '' });
+
 client.on(Events.MessageCreate, msg => {
   if (msg.guildId !== GUILD_ID) return;
   xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));
+  mastermind.handle(msg).catch(e => console.error('mastermind', e.message));
 });
 
 client.once(Events.ClientReady, async c => {
@@ -178,6 +181,7 @@ client.once(Events.ClientReady, async c => {
   console.log('Slash commands ready: /rank /leaderboard /daily /link /award');
   const guild = c.guilds.cache.get(GUILD_ID);
   if (guild) await ensureAllLevelRoles(guild);
+  if (guild) mastermind.backfill(guild).catch(e => console.error('mastermind backfill', e.message));
   setInterval(() => {
     const g = c.guilds.cache.get(GUILD_ID);
     if (g) xp.voiceTick(g).catch(e => console.error('voice tick', e.message));

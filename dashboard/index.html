@@ -183,6 +183,43 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 }
 </style>
 <style>
+.mm-wrap{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));left:calc(max(20px,env(safe-area-inset-left)) + clamp(300px,30vw,400px) + 16px);right:calc(max(24px,env(safe-area-inset-right)) + clamp(280px,30vw,420px) + 16px);display:flex;justify-content:center;pointer-events:none}
+.mm{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 20px 13px;border-radius:18px;background:rgba(8,6,14,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,63,176,.45);box-shadow:0 0 30px rgba(255,63,176,.18),0 14px 40px rgba(0,0,0,.45);text-align:center;max-width:100%}
+.mm-t{font:700 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#ff7ccc;margin:0}
+.mm-when{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#e9e4f2;margin:0}
+.mm-clock{display:flex;gap:8px;margin:2px 0 0}
+.mm-u{display:flex;flex-direction:column;align-items:center;min-width:48px}
+.mm-u b{font:700 26px/1 Cinzel,Georgia,serif;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(243,201,105,.35)}
+.mm-u small{margin-top:4px;font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a49cb8}
+.mm-sep{font:700 22px/1 Cinzel,Georgia,serif;color:rgba(243,201,105,.45);padding-top:2px}
+.mm.live{border-color:rgba(0,229,255,.6);box-shadow:0 0 34px rgba(0,229,255,.25),0 14px 40px rgba(0,0,0,.45)}
+.mm.live .mm-t{color:var(--cyan)}
+.mm-live{display:none;align-items:center;gap:8px;font:700 22px/1 Cinzel,Georgia,serif;color:#fff}
+.mm-live i{width:10px;height:10px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 0 0 rgba(255,59,92,.6);animation:mmpulse 1.4s infinite}
+@keyframes mmpulse{70%{box-shadow:0 0 0 10px rgba(255,59,92,0)}100%{box-shadow:0 0 0 0 rgba(255,59,92,0)}}
+.mm-conf{font:600 12px/1.2 Inter,system-ui,sans-serif;color:#9a93ad;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-top:2px}
+.mm-conf.ok{color:#6EE7B7}.mm-conf.ok:hover{text-decoration:underline}
+.mm-conf[hidden]{display:none}
+@media(max-width:760px){.mm-conf{flex-basis:100%;margin-top:4px}}
+.mm.live .mm-clock{display:none}.mm.live .mm-live{display:flex}
+@media(prefers-reduced-motion:reduce){.mm-live i{animation:none}}
+@media(max-width:1100px){.mm-u{min-width:38px}.mm-u b{font-size:21px}.mm-sec,.mm-sec+.mm-sep,.mm-sep.s3{display:none}.mm{padding:10px 14px}}
+@media(max-width:760px){.mm-wrap{position:static;display:block;margin:6px 4px 4px}.mm{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,63,176,.06);box-shadow:none;padding:10px 12px;text-align:left}
+  .mm-head{display:flex;flex-direction:column;gap:4px}.mm-u{min-width:34px}.mm-u b{font-size:20px}.mm-clock{margin:0}}
+</style>
+<div class="mm-wrap" id="mmWrap"><section class="mm" id="mm" aria-label="Next mastermind">
+  <div class="mm-head"><p class="mm-t">Next mastermind</p><p class="mm-when" id="mmWhen">Thursdays &amp; Sundays · 6:00 PM PT</p></div>
+  <div class="mm-clock" aria-hidden="true">
+    <span class="mm-u"><b id="mmD">0</b><small>Days</small></span><span class="mm-sep">:</span>
+    <span class="mm-u"><b id="mmH">00</b><small>Hrs</small></span><span class="mm-sep">:</span>
+    <span class="mm-u"><b id="mmM">00</b><small>Min</small></span><span class="mm-sep s3">:</span>
+    <span class="mm-u mm-sec"><b id="mmS">00</b><small>Sec</small></span>
+  </div>
+  <div class="mm-live"><i></i>Live now</div>
+  <a class="mm-conf" id="mmConf" hidden target="_blank" rel="noopener"></a>
+  <span class="sr" id="mmSr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
+</section></div>
+<style>
 .lb{position:fixed;z-index:5;left:calc(max(20px,env(safe-area-inset-left)) + clamp(300px,30vw,400px) + 16px);right:max(20px,env(safe-area-inset-right));bottom:20px;
   display:flex;align-items:stretch;gap:14px;padding:12px;border-radius:18px;min-height:clamp(150px,19vh,185px);box-sizing:border-box;background:rgba(8,6,14,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(243,201,105,.35);box-shadow:0 18px 50px rgba(0,0,0,.5)}
@@ -444,6 +481,65 @@ try {
   })();
 }
 
+
+/* Mastermind countdown: every Thursday and Sunday at 6:00 PM Pacific. Shows "Live now" for the first 90 minutes. */
+{
+  const TZ = 'America/Los_Angeles', DAYS = [0, 4], HOUR = 18, LIVE_MIN = 90;
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
+  const wall = t => { const o = {}; for (const p of fmt.formatToParts(new Date(t))) o[p.type] = p.value; return o; };
+  const offset = t => { const w = wall(t); return Date.UTC(+w.year, +w.month - 1, +w.day, +w.hour, +w.minute, +w.second) - Math.floor(t / 1000) * 1000; };
+  const at = (y, mo, d, h) => { let t = Date.UTC(y, mo, d, h) ; t -= offset(t); t = Date.UTC(y, mo, d, h) - offset(t); return t; };
+  const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const next = now => {
+    const w = wall(now), dow = WD[w.weekday];
+    for (let k = 0; k <= 7; k++) {
+      if (!DAYS.includes((dow + k) % 7)) continue;
+      const start = at(+w.year, +w.month - 1, +w.day + k, HOUR);
+      if (now < start + LIVE_MIN * 60000) return start;
+    }
+  };
+  const el = id => document.getElementById(id), pad = n => String(n).padStart(2, '0');
+  const box = el('mm'), wrap = el('mmWrap');
+  // On phones it sits at the top of the menu, above the leaderboard
+  const mq2 = matchMedia('(max-width:760px)'), home2 = wrap.parentNode, next2 = wrap.nextSibling;
+  const place2 = () => { if (mq2.matches) document.getElementById('opts').prepend(wrap); else home2.insertBefore(wrap, next2); };
+  mq2.addEventListener ? mq2.addEventListener('change', place2) : mq2.addListener(place2);
+  const prevPlace = window.__lbPlace; window.__lbPlace = () => { prevPlace && prevPlace(); place2(); }; place2();
+  const local = new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  let lastStart = 0, posts = [];
+  const GUILD = '1476095624024690721';
+  const loadPosts = async () => {
+    try { const r = await AX.client.rpc('mastermind_status'); if (!r.error) { posts = r.data || []; lastStart = 0; tick(); } } catch (_) {}
+  };
+  const showConf = start => {
+    const c = el('mmConf'); if (!c) return;
+    const p = posts.find(x => Math.abs(Date.parse(x.session_start) - start) < 60000);
+    if (p) { c.className = 'mm-conf ok'; c.textContent = '✅ Confirmed in #announcements'; c.href = `https://discord.com/channels/${GUILD}/${p.channel_id}/${p.message_id}`; c.removeAttribute('aria-disabled'); }
+    else { c.className = 'mm-conf'; c.textContent = 'Watch #announcements for confirmation'; c.removeAttribute('href'); }
+    c.hidden = false;
+  };
+  const tick = () => {
+    const now = Date.now(), start = next(now); if (!start) return;
+    const live = now >= start;
+    box.classList.toggle('live', live);
+    if (start !== lastStart) {
+      lastStart = start;
+      const dayName = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'long' }).format(new Date(start));
+      const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      showConf(start);
+      el('mmWhen').textContent = mine === TZ ? `${dayName} · 6:00 PM PT` : `${dayName} · 6:00 PM PT (${local.format(new Date(start))} your time)`;
+    }
+    if (live) { el('mmSr').textContent = 'The mastermind is live now.'; return; }
+    let d = Math.max(0, Math.floor((start - now) / 1000));
+    const days = Math.floor(d / 86400); d %= 86400;
+    const h = Math.floor(d / 3600); d %= 3600; const m = Math.floor(d / 60), sec = d % 60;
+    el('mmD').textContent = days; el('mmH').textContent = pad(h); el('mmM').textContent = pad(m); el('mmS').textContent = pad(sec);
+    el('mmSr').textContent = `Next mastermind in ${days} days, ${h} hours and ${m} minutes.`;
+  };
+  tick(); setInterval(tick, 1000);
+  loadPosts(); setInterval(loadPosts, 5 * 60000);
+  addEventListener('visibilitychange', () => { if (!document.hidden) loadPosts(); });
+}
 /* Leaderboard strip on the dashboard: 1st, 2nd, 3rd… scroll sideways; your own card is outlined */
 {
   const LV = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
