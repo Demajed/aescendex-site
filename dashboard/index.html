@@ -160,7 +160,7 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .toast{position:fixed;z-index:9;right:24px;bottom:24px;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,var(--pink),var(--cyan));color:#050508;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(20px);opacity:0;transition:.4s}
 .toast.on{transform:none;opacity:1}
 
-@media(max-width:760px){.welcome{left:10px;right:10px;width:auto;height:auto;min-height:0;padding:14px 16px;top:calc(68px + env(safe-area-inset-top))}.welcome p{font-size:11px}.today,.today-h{display:none}}
+@media(max-width:760px){.welcome{left:10px;right:10px;width:auto;height:auto;min-height:0;padding:14px 16px;top:calc(68px + env(safe-area-inset-top))}.welcome p{font-size:11px}.today,.today-h,.today-sub{display:none}.dsc{margin-top:10px}.dsc.live{margin-top:10px}}
 </style>
 
 <style>
@@ -424,7 +424,8 @@ try {
         ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
-    window.__lbPlace && window.__lbPlace();
+    // phones: put the leaderboard, then the mastermind countdown, back at the top of the redrawn menu
+    const am = window.__afterMenu || {}; am.lb && am.lb();
   };
 
   render(false);
@@ -533,7 +534,7 @@ try {
   const mq2 = matchMedia('(max-width:760px)'), home2 = wrap.parentNode, next2 = wrap.nextSibling;
   const place2 = () => { if (mq2.matches) document.getElementById('opts').prepend(wrap); else home2.insertBefore(wrap, next2); };
   mq2.addEventListener ? mq2.addEventListener('change', place2) : mq2.addListener(place2);
-  const prevPlace = window.__lbPlace; window.__lbPlace = () => { prevPlace && prevPlace(); place2(); }; place2();
+  (window.__afterMenu = window.__afterMenu || {}).mm = place2; place2();
   const local = new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
   let lastStart = 0, posts = [];
   const GUILD = '1476095624024690721';
@@ -589,8 +590,8 @@ try {
     const h = Math.round(innerHeight - 20 - top);
     lb.style.height = h >= 150 && h <= 320 ? h + 'px' : '';
   };
-  const placeAll = () => { place(); align(); };
-  window.__lbPlace = placeAll;
+  const placeAll = () => { place(); align(); const am = window.__afterMenu || {}; am.mm && am.mm(); };  // countdown goes on top, above the leaderboard
+  (window.__afterMenu = window.__afterMenu || {}).lb = placeAll;
   mq.addEventListener ? mq.addEventListener('change', placeAll) : mq.addListener(placeAll); placeAll();
   addEventListener('resize', align); setTimeout(align, 300); document.fonts && document.fonts.ready.then(align);
   const PL = n => n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th';
