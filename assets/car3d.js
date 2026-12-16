@@ -120,8 +120,8 @@ export function mountCar(host, opts = {}) {
   const sceneEl = opts.scene || null;
   const HZ = opts.horizon || 488 / 720;        // grid horizon, as a fraction of the scene height
   const RPS = opts.rowsPerSec || 3;            // grid rows per second
-  const AT = opts.at || [0.72, 0.905];         // where the middle of the rear tyres touches the grid (scene fractions)
-  const CAM_H = 1.35, FOV = 62;                // camera height above the grid (car ≈ 1.2 tall), vertical field of view
+  const AT = opts.at || [0.695, 0.865];         // where the middle of the rear tyres touches the grid (scene fractions)
+  const CAM_H = 1.6, FOV = 62;                 // camera height above the grid (car ≈ 1.2 tall), vertical field of view
   let groundSpeed = 6;
   if (sceneEl) car.rotation.y = -Math.PI / 2 + (opts.yaw || 0.02);
   const size = () => {
