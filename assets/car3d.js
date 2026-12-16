@@ -116,15 +116,43 @@ export function mountCar(host, opts = {}) {
   // Car faces away from the viewer (driving toward the sun), slight angle so the side shows
   car.rotation.y = -Math.PI / 2 + 0.24;
 
-  const size = () => { const w = W(), h = H(); if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-  new ResizeObserver(size).observe(host); size();
+  // Grid mode: the camera shares the dashboard grid's horizon and perspective, so the car sits on the grid.
+  const sceneEl = opts.scene || null;
+  const HZ = opts.horizon || 488 / 720;        // grid horizon, as a fraction of the scene height
+  const RPS = opts.rowsPerSec || 3;            // grid rows per second
+  const AT = opts.at || [0.72, 0.905];         // where the middle of the rear tyres touches the grid (scene fractions)
+  const CAM_H = 1.35, FOV = 62;                // camera height above the grid (car ≈ 1.2 tall), vertical field of view
+  let groundSpeed = 6;
+  if (sceneEl) car.rotation.y = -Math.PI / 2 + (opts.yaw || 0.02);
+  const size = () => {
+    const w = W(), h = H(); if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    if (!sceneEl) { cam.aspect = w / h; cam.updateProjectionMatrix(); return; }
+    const sr = sceneEl.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    const SW = sr.width, SH = sr.height, hz = SH * HZ, fh = SH - hz;
+    const FH = 2 * hz;                                     // virtual frame tall enough to put the horizon at hz
+    const F = hz / Math.tan(FOV * Math.PI / 360);          // focal length in px
+    const yT = SH * AT[1], xT = SW * AT[0];
+    const d = F * CAM_H / (yT - hz);                       // distance from camera to the rear axle line
+    const rear = 1.45;                                     // rear axle, in the car's own units
+    cam.fov = FOV; cam.aspect = SW / FH;
+    cam.position.set(-(xT - SW / 2) * d / F, CAM_H, rear + d);
+    cam.rotation.set(0, 0, 0);
+    cam.setViewOffset(SW, FH, hr.left - sr.left, hr.top - sr.top, w, h);
+    cam.updateProjectionMatrix();
+    // Match wheel speed to the grid: rows at y = hz + fh*(1.15/u - .08), u = .9*row + .15, rows move RPS per second
+    const u = 1.15 / ((yT - hz) / fh + 0.08);
+    const pxPerSec = fh * 1.15 / (u * u) * 0.9 * RPS;      // grid speed on screen at the tyres
+    groundSpeed = pxPerSec * d * d / (F * CAM_H);          // the same speed in world units
+  };
+  new ResizeObserver(size).observe(host); if (sceneEl) new ResizeObserver(size).observe(sceneEl); size();
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now(), spin = 0;
   const frame = t => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (!still) {
-      spin += speed() * dt / 0.34;
+      spin += (sceneEl ? groundSpeed : speed()) * dt / 0.34;
       for (const w of wheels) w.rotation.z = spin;
       car.position.y = Math.sin(t / 1000 * Math.PI * 2 * 3) * 0.008;
       tailGlow.material.opacity = 0.18 + 0.06 * Math.sin(t / 240);

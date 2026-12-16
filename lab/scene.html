@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Scene preview</title><style>html,body{margin:0;height:100%;background:#050508}
+/* 16:9 scene that always covers the screen */
+.stage{position:fixed;inset:0;overflow:hidden;z-index:0}
+.scene{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%)}
+.scene>*{position:absolute;display:block}
+.bg{inset:0;width:100%;height:100%}
+.grid{inset:0;width:100%;height:100%}
+.car{left:58.5%;top:56.8%;width:27.5%;height:auto;overflow:visible;will-change:transform}
+.car3d{left:50%;top:56%;width:44%;height:44%;pointer-events:none}
+.car3d canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px rgba(255,63,176,.9)) drop-shadow(0 0 14px rgba(255,63,176,.45))}
+.has3d .car{display:none}
+</style></head><body>
+<div class="stage"><div class="scene" id="scene"><img class="bg" src="/assets/dash/dash-bg.webp?v=3" alt=""><canvas class="grid" id="grid"></canvas><div class="car3d" id="car3d"></div></div></div>
+<script>/* Grid floor rushing toward the viewer; same squares as the sign-in page, drawn in the scene's own 16:9 space. */
+{
+  const scene = document.getElementById('scene'), cv = document.getElementById('grid'), cx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SPEED = 3;                       // rows per second
+  let W = 0, H = 0, hz = 0, fh = 0, spread = 0, k = 1;
+  const size = () => {
+    const r = scene.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
+    W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hz = H * 488 / 720; fh = H - hz; spread = W * 0.20625; k = W / 1280;
+  };
+  const rowY = i => hz + fh * 1.15 / (i * 0.9 + 0.15) - fh * 0.08;
+  const line = (x1, y1, x2, y2, lw) => {
+    cx.strokeStyle = 'rgba(0,229,255,0.22)'; cx.lineWidth = lw * 4 * k;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+    cx.strokeStyle = 'rgba(120,240,255,0.9)'; cx.lineWidth = lw * k;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  };
+  const draw = t => {
+    cx.globalCompositeOperation = 'source-over';
+    cx.clearRect(0, 0, W, H);
+    const p = still ? 0 : (t / 1000 * SPEED) % 1, mid = W / 2;
+    for (let i = 0; i < 18; i++) {
+      const kk = i + 1 - p; if (kk <= 0.05) continue;
+      const y = rowY(kk); if (y > H + 10 || y < hz) continue;
+      line(0, y, W, y, 1 + (y - hz) / fh * 1.2);
+    }
+    const n = Math.ceil(W / spread) + 3;
+    for (let i = -n; i <= n; i++) line(mid + i * spread * 0.1, hz, mid + i * spread, H, 1.8);
+    cx.globalCompositeOperation = 'destination-out';
+    const g = cx.createLinearGradient(0, hz, 0, hz + fh * 0.32);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, hz - 2, W, fh * 0.32 + 2);
+    if (!still) requestAnimationFrame(draw);
+  };
+  size(); new ResizeObserver(size).observe(scene);
+  requestAnimationFrame(draw);
+}
+</script>
+<script type="module">import { mountCar } from '/assets/car3d.js?v=3'; window.__car = mountCar(document.getElementById('car3d'), { scene: document.getElementById('scene') });</script>
+</body></html>
