@@ -118,3 +118,86 @@ if (box && !standalone) {
     pull = 0;
   }, { passive: true });
 })();
+
+/* Background music: lo-fi synthwave, on every page with the header.
+   Browsers block sound until the visitor interacts, so it starts on their first tap/click/key.
+   If they turn it off, that choice is saved and it stays off on every page and on later visits.
+   The track resumes where it left off when they move to another page. */
+(function () {
+  var SRC = '/assets/music/lofi-synthwave.mp3';
+  var VOL = 0.22;
+  var KEY_ON = 'ax_music', KEY_POS = 'ax_music_pos';
+  var get = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  var set = function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} };
+  var bar = document.querySelector('.ax-bar');
+  if (!bar) return;
+  // Pages with live voice (mock calls, interview practice) never start the music by themselves.
+  var quietPage = /^\/(communications|interview)(\/|$)/.test(location.pathname);
+  var wantOn = get(KEY_ON) !== 'off';
+
+  var st = document.createElement('style');
+  st.textContent =
+    '.ax-music{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:999px;border:1px solid rgba(255,69,181,.45);background:rgba(255,69,181,.08);color:#ffd6ef;cursor:pointer;padding:0;transition:background .15s,border-color .15s,box-shadow .15s}' +
+    '.ax-music:hover{background:rgba(255,69,181,.16);border-color:#ff45b5}' +
+    '.ax-music:focus-visible{outline:2px solid #00e5ff;outline-offset:2px}' +
+    '.ax-music.on{border-color:#ff45b5;box-shadow:0 0 14px rgba(255,69,181,.45)}' +
+    '.ax-music svg{width:18px;height:18px}' +
+    '.ax-music .eq rect{transform-origin:bottom;transform-box:fill-box}' +
+    '.ax-music.on .eq rect{animation:axeq 1s ease-in-out infinite}' +
+    '.ax-music.on .eq rect:nth-child(2){animation-delay:-.35s}.ax-music.on .eq rect:nth-child(3){animation-delay:-.7s}' +
+    '@keyframes axeq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}' +
+    '@media (prefers-reduced-motion:reduce){.ax-music.on .eq rect{animation:none}}';
+  document.head.appendChild(st);
+
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'ax-music';
+  if (!bar.querySelector('.ax-back')) btn.style.marginLeft = 'auto';
+  var ICON_ON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g class="eq"><rect x="4" y="5" width="3.5" height="14" rx="1.5"/><rect x="10.25" y="5" width="3.5" height="14" rx="1.5"/><rect x="16.5" y="5" width="3.5" height="14" rx="1.5"/></g></svg>';
+  var ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  bar.appendChild(btn);
+
+  var audio = new Audio();
+  audio.src = SRC; audio.loop = true; audio.preload = 'auto'; audio.volume = VOL;
+  audio.addEventListener('error', function () { btn.remove(); }); // no track uploaded yet → hide the button
+
+  var saved = parseFloat(get(KEY_POS));
+  if (saved > 0) audio.addEventListener('loadedmetadata', function () {
+    if (saved < audio.duration) audio.currentTime = saved;
+  }, { once: true });
+
+  function paint() {
+    var on = !audio.paused;
+    btn.classList.toggle('on', on);
+    btn.innerHTML = on ? ICON_ON : ICON_OFF;
+    btn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'Music on' : 'Music off';
+  }
+  audio.addEventListener('play', paint); audio.addEventListener('pause', paint);
+  paint();
+
+  function start() { return audio.play().catch(function () {}); }
+  function waitForTap() {
+    var go = function (e) {
+      if (e.target.closest && e.target.closest('.ax-music')) return; // the button handles itself
+      off(); if (get(KEY_ON) !== 'off') start();
+    };
+    var off = function () { ['pointerdown', 'keydown'].forEach(function (t) { removeEventListener(t, go, true); }); };
+    ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, go, true); });
+  }
+
+  if (wantOn && !quietPage) {
+    // Some browsers allow it right away once the visitor has used the site; otherwise wait for a tap.
+    audio.play().catch(waitForTap);
+  }
+
+  btn.addEventListener('click', function () {
+    if (audio.paused) { set(KEY_ON, 'on'); start(); }
+    else { set(KEY_ON, 'off'); audio.pause(); }
+  });
+
+  // Remember the spot so the next page picks up where this one left off.
+  var savePos = function () { if (audio.currentTime > 0) set(KEY_POS, String(audio.currentTime)); };
+  addEventListener('pagehide', savePos);
+  setInterval(function () { if (!audio.paused) savePos(); }, 2000);
+})();
