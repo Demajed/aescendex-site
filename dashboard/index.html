@@ -55,9 +55,10 @@ html.hd-intro.hd-in .welcome{transition-delay:.12s}html.hd-intro.hd-in .mm-wrap{
 }
 </style>
 <script>
-/* Synthwave drive background; hyperdrive intro once per browser session (add ?intro to the URL to see it again). */
+/* Synthwave drive background. Hyperdrive intro after every sign-in, on a new browser session, or with ?intro in the URL. */
 (function(){document.documentElement.classList.add('hd-bg');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  if(/[?&]intro\b/.test(location.search)||!sessionStorage.getItem('ax-hd')){sessionStorage.setItem('ax-hd','1');document.documentElement.classList.add('hd-intro')}}catch(e){}})();
+  var signedIn=false;try{signedIn=localStorage.getItem('ax-hd-next')==='1';localStorage.removeItem('ax-hd-next')}catch(e){}
+  if(signedIn||/[?&]intro\b/.test(location.search)||!sessionStorage.getItem('ax-hd')){sessionStorage.setItem('ax-hd','1');document.documentElement.classList.add('hd-intro')}}catch(e){}})();
 </script>
 </head>
 <body>

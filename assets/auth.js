@@ -25,7 +25,9 @@
         catch (_) { email = toEmail(email); }
       }
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error; setCookie(data.session); return data.session;
+      if (error) throw error; setCookie(data.session);
+      try { localStorage.setItem('ax-hd-next', '1'); } catch (_) {}   // dashboard plays the hyperdrive intro after every sign-in
+      return data.session;
     },
     async googleReady() {
       try {
@@ -37,6 +39,7 @@
     async google(next) {
       if (!(await this.googleReady())) throw new Error('google-off');
       const redirectTo = location.origin + '/' + (next ? '?next=' + encodeURIComponent(next) : '');
+      try { localStorage.setItem('ax-hd-next', '1'); } catch (_) {}   // intro after Google sign-in too
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
       if (error) throw error;
     },
