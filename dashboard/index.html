@@ -118,6 +118,12 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .today li.done{color:var(--soft)}
 .today a{color:inherit;text-decoration:none}
 .today a:hover{color:var(--cyan)}
+.today li .side{display:flex;align-items:center;gap:8px}
+.today li .go{min-height:28px;padding:0 10px;border-radius:8px;border:1px solid rgba(0,229,255,.45);background:rgba(0,229,255,.1);color:#e9fdff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+.today li .go:hover{background:rgba(0,229,255,.2)}
+.today li .go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.today li .go:disabled{opacity:.5;cursor:default}
+.today-sub{margin:6px 0 0!important;font-size:11.5px!important;letter-spacing:0!important;text-transform:none!important;color:#8f88a3!important}
 .toast{position:fixed;z-index:9;right:24px;bottom:24px;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,var(--pink),var(--cyan));color:#050508;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(20px);opacity:0;transition:.4s}
 .toast.on{transform:none;opacity:1}
 
@@ -166,6 +172,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
   <div class="xpline"><span><b id="xp">0</b> XP</span><span id="next">100 XP to Dialer</span></div>
   <p class="today-h">Today’s XP</p>
   <ul class="today" id="today"></ul>
+  <p class="today-sub">3 new tasks every day. Tap Done when you’ve finished one.</p>
   <div class="dsc" id="dsc" hidden></div>
 </section>
 <div class="toast" id="toast" role="status"></div>
@@ -302,11 +309,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 /* Leveling: XP comes from the server (daily actions + coach awards); ranks are worked out here */
 {
   const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
-  const DAILY = [
-    { kind: 'checkin', label: 'Daily check-in', pts: 10 },
-    { kind: 'jobs', label: 'Browse the job board', pts: 15, href: '/jobs/' },
-    { kind: 'script', label: 'Study the script', pts: 20, href: '/scripts/' },
-  ];
+  let QUESTS = [];
   const $ = id => document.getElementById(id);
   const show = p => {
     const xp = p.xp || 0;
@@ -320,9 +323,14 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
     $('next').textContent = nxt ? `${(nxt[0] - xp).toLocaleString()} XP to ${nxt[1]}` : 'Max level reached';
     const st = p.streak || 0; $('streak').textContent = `🔥 ${st}-day streak`; $('streak').hidden = !st;
     const done = new Set(p.today || []);
-    $('today').innerHTML = DAILY.map(d => {
-      const txt = d.href && !done.has(d.kind) ? `<a href="${d.href}">${d.label}</a>` : d.label;
-      return `<li class="${done.has(d.kind) ? 'done' : ''}"><span class="ck"></span><span>${txt}</span><em>+${d.pts} XP</em></li>`;
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const rows = [{ kind: 'checkin', label: 'Daily check-in', pts: 10, auto: true }]
+      .concat(QUESTS.map(q => ({ kind: 'q' + q.id, id: q.id, label: q.label, pts: q.pts, href: q.href })));
+    $('today').innerHTML = rows.map(d => {
+      const isDone = done.has(d.kind);
+      const txt = d.href && !isDone ? `<a href="${d.href}">${esc(d.label)}</a>` : esc(d.label);
+      const btn = !isDone && !d.auto ? `<button type="button" class="go" data-q="${d.id}">Done</button>` : '';
+      return `<li class="${isDone ? 'done' : ''}"><span class="ck"></span><span>${txt}</span><span class="side"><em>+${d.pts} XP</em>${btn}</span></li>`;
     }).join('');
   };
   const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
@@ -341,11 +349,22 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
       } catch (_) { e.target.disabled = false; e.target.textContent = 'Try again'; }
     });
   };
+  $('today').addEventListener('click', async e => {
+    const b = e.target.closest('button.go'); if (!b) return;
+    b.disabled = true; b.textContent = '…';
+    try {
+      const before = +($('xp').textContent.replace(/,/g, '')) || 0;
+      const p = await AX.claimQuest(+b.dataset.q);
+      show(p); discordBox(p);
+      if ((p.xp || 0) > before) toast(`+${p.xp - before} XP · Nice work`);
+    } catch (_) { b.disabled = false; b.textContent = 'Done'; toast('Couldn’t save that. Try again.'); }
+  });
   show({ xp: 0, streak: 0, today: [] });
   (async () => {
     try {
       const before = await AX.progress();
       const after = await AX.claim('checkin');
+      try { QUESTS = await AX.quests(); } catch (_) {}
       show(after); discordBox(after);
       if ((after.xp || 0) > (before.xp || 0)) toast(`+${after.xp - before.xp} XP · Daily check-in`);
     } catch (_) {}
