@@ -5,13 +5,14 @@ export async function loadDeck(id) {
   const base = `/slides/decks/${id}/`;
   const [meta, css] = await Promise.all([fetch(base + 'deck.json').then(r => r.json()), fetch(base + 'deck.css').then(r => r.text())]);
   const slides = await Promise.all(meta.order.map(n => fetch(`${base}slides/${n}.html`).then(r => r.text())));
-  const parsed = slides.map(html => {
+  const LABEL = { statement: 'Key takeaway', close: 'Wrap-up', cover: 'Title', assignment: 'Your assignment' };
+  const parsed = slides.map((html, k) => {
     const t = document.createElement('template'); t.innerHTML = html.trim();
     const sec = t.content.querySelector('section');
     const aside = sec && sec.querySelector('aside');
     const notes = aside ? aside.textContent.trim() : '';
     if (aside) aside.remove();
-    const h = sec && (sec.querySelector('h1,h2') || {}).textContent || '';
+    const h = (sec && (sec.querySelector('h1,h2') || {}).textContent) || LABEL[meta.order[k]] || '';
     return { html: sec ? sec.outerHTML : html, notes, title: h.trim() };
   });
   return (cache[id] = { meta, css, slides: parsed });
