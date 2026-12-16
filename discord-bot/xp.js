@@ -2,18 +2,21 @@
 const { levelFor, LEVELS } = require('./levels');
 
 const RULES = {
-  chatPoints: 5,          // per message that counts
-  chatCooldownMs: 60_000, // at most one counted message per minute (stops spam)
+  // Balanced so an active student reaches Setter (500 XP) in about 3-4 weeks.
+  chatCooldownMs: 10_000, // a message counts at most once every 10 seconds (stops spam)
   chatMinChars: 4,        // ignore tiny messages like "ok"
-  voicePoints: 2,         // per minute in voice with at least one other person
-  winPoints: 25,          // first win posted with a screenshot each day
-  // Daily caps live in the database: chat 50/day, voice 60/day, /daily and wins once a day.
+  // Chat: the database gives 5 XP for every 200 counted messages.
+  voiceMinutes: 10,       // 1 XP for every 10 minutes in voice with at least one other person
+  voicePoints: 1,
+  winPoints: 10,          // first win posted with a screenshot each day
+  // Caps live in the database: voice 6/day, /daily and wins once a day.
 };
 
 const LEVEL_NAMES = LEVELS.map(l => `${l[2]} ${l[1]}`); // Discord role names, e.g. "👑 Prestige"
 
 function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '', onLevelUp = async () => {} }) {
   const lastChat = new Map();
+  const voiceMins = new Map();
 
   async function award(member, kind, points, channel) {
     const r = await db.addXp(member.id, member.displayName || member.user?.username || member.id, kind, points);
@@ -39,7 +42,9 @@ function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '
     const t = now();
     if (text.length >= RULES.chatMinChars && (!lastChat.has(member.id) || t - lastChat.get(member.id) >= RULES.chatCooldownMs)) {
       lastChat.set(member.id, t);
-      results.push(await award(member, 'chat', RULES.chatPoints, msg.channel));
+      const r = await db.countMessage(member.id, member.displayName || member.user?.username || member.id);
+      if (r && r.given > 0) await checkLevel(member, r.before, r.after, msg.channel);
+      results.push(r);
     }
     return results;
   }
@@ -54,6 +59,9 @@ function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '
       const active = humans.filter(m => m.voice && !m.voice.selfDeaf && !m.voice.serverDeaf);
       if (humans.length < 2) continue;
       for (const m of active) {
+        const mins = (voiceMins.get(m.id) || 0) + 1;
+        voiceMins.set(m.id, mins);
+        if (mins % RULES.voiceMinutes !== 0) continue;
         try { await award(m, 'voice', RULES.voicePoints, null); awarded.push(m.id); }
         catch (e) { log.error('voice xp', e.message); }
       }

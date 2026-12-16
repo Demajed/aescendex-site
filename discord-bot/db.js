@@ -14,6 +14,7 @@ async function rpc(fn, args) {
 module.exports = {
   rpc,
   addXp: (id, name, kind, points) => rpc('bot_add_xp', { p_discord: id, p_name: name, p_kind: kind, p_points: points }),
+  countMessage: (id, name) => rpc('bot_count_message', { p_discord: id, p_name: name }),
   daily: (id, name) => rpc('bot_daily', { p_discord: id, p_name: name }),
   profile: id => rpc('bot_profile', { p_discord: id }),
   leaderboard: n => rpc('bot_leaderboard', { p_limit: n }),

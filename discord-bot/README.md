@@ -6,11 +6,13 @@ Members earn XP in Discord, and it's the same XP and level as the aescendexco.co
 
 | Activity | XP | Limit |
 |---|---|---|
-| Chatting (messages of 4+ characters) | 5 | once a minute, 50 a day |
-| Voice chat with at least one other person (not deafened) | 2 a minute | 60 a day |
-| `/daily` check-in | 10, plus 2 per streak day (up to +20) | once a day |
-| Posting a win with a screenshot in the wins channel | 25 | once a day |
+| Chatting (messages of 4+ characters, one every 10 seconds counts) | 5 for every 200 messages | none |
+| Voice chat with at least one other person (not deafened) | 1 per 10 minutes | 6 a day |
+| `/daily` check-in | 2, plus 1 per streak day (up to +3) | once a day |
+| Posting a win with a screenshot in #share-wins | 10 | once a day |
 | `/award` from an admin | 1 to 500 | none |
+
+On the website: check-in 3 XP, daily tasks 2 to 6 XP each. An active student earns about 20 XP a day, so Setter (500) takes about 3 to 4 weeks.
 
 Website check-ins and Discord `/daily` both count toward the same streak.
 Levels: 🌱 Beginner (0), ⚡ Initiate (100), 📞 Dialer (250), 🎯 Setter (500), 🗣️ Conversationalist (900), 💰 Closer (1400), ♟️ Strategist (2000), 🛡️ Mentor (2800), 💎 Expert (3800), 👑 Prestige (5000).

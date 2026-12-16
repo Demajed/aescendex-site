@@ -325,7 +325,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
     const st = p.streak || 0; $('streak').textContent = `🔥 ${st}-day streak`; $('streak').hidden = !st;
     const done = new Set(p.today || []);
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const rows = [{ kind: 'checkin', label: 'Daily check-in', pts: 10, auto: true }]
+    const rows = [{ kind: 'checkin', label: 'Daily check-in', pts: 3, auto: true }]
       .concat(QUESTS.map(q => ({ kind: 'q' + q.id, id: q.id, label: q.label, pts: q.pts, href: q.href })));
     $('today').innerHTML = rows.map(d => {
       const isDone = done.has(d.kind);
