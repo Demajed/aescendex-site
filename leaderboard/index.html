@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leaderboard · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+h1{font-size:clamp(32px,5vw,52px)}
+.lead{color:var(--soft);margin:10px 0 28px;max-width:62ch}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:end;margin-bottom:22px}
+.pod{text-align:center;padding:20px 14px 18px;border-radius:18px;border:1px solid var(--line);background:var(--card);position:relative}
+.pod.p1{padding-top:30px;border-color:rgba(243,201,105,.6);box-shadow:0 0 40px rgba(243,201,105,.18)}
+.pod .medal{font-size:30px;line-height:1}
+.pod .nm{display:block;margin:10px 0 4px;font:700 19px/1.2 Cinzel,Georgia,serif;overflow-wrap:anywhere}
+.pod .rk{font-weight:700;font-size:14px}
+.pod .xp{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.row.me{border-color:rgba(0,229,255,.55);background:rgba(0,229,255,.07)}
+.row .n{font:700 18px/1 Cinzel,Georgia,serif;color:var(--soft);text-align:center}
+.row .who b{display:block;font-weight:700;overflow-wrap:anywhere}
+.row .who span{font-size:13px;font-weight:600}
+.row .x{font-weight:700;white-space:nowrap}
+.row .x small{color:var(--soft);font-weight:500}
+.you{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--cyan);color:#04252a;vertical-align:2px}
+.empty{color:var(--soft);text-align:center;padding:30px}
+@media(max-width:560px){.podium{grid-template-columns:1fr;}.pod.p1{order:-1}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Leaderboard</h1>
+  <p class="lead">The most active members in Aescendex. XP comes from the portal and from Discord, so every rep counts.</p>
+  <div class="podium" id="podium"></div>
+  <ol class="list" id="list"><li class="empty">Loading…</li></ol>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
+  const rankOf = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return LEVELS[i]; };
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const list = document.getElementById('list'), pod = document.getElementById('podium');
+  try {
+    const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 50 });
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
+    const medals = ['🥇', '🥈', '🥉'];
+    const top = rows.slice(0, 3);
+    pod.innerHTML = [top[1], top[0], top[2]].map((r, k) => {
+      if (!r) return '<div></div>';
+      const rk = rankOf(r.xp);
+      return `<div class="pod p${r.pos}" style="border-color:${r.pos === 1 ? '' : rk[2] + '55'}"><div class="medal">${medals[r.pos - 1]}</div><span class="nm">${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</span><span class="rk" style="color:${rk[2]}">${rk[1]}</span><span class="xp">${r.xp.toLocaleString()} XP</span></div>`;
+    }).join('');
+    const rest = rows.slice(3);
+    list.innerHTML = rest.map(r => {
+      const rk = rankOf(r.xp);
+      return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span><span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
+    }).join('');
+  } catch (_) {
+    list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>';
+  }
+})();
+</script>
+</body>
+</html>

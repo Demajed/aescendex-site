@@ -21,6 +21,7 @@ const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID') || '1571740508995325952'; /
 const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID') || '1546227370615251066'; // #🍾・share-wins
 const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
 const GOLD = 0xF3C969, PINK = 0xFF45B5, CYAN = 0x00E5FF;
+const STAFF_ROLE = /executive|coach/i; // left off the leaderboard
 
 for (const k of ['DISCORD_TOKEN', 'GUILD_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) {
   if (!env(k)) { console.error(`Missing ${k}. Add it to the bot's environment variables.`); process.exit(1); }
@@ -108,9 +109,14 @@ client.on(Events.InteractionCreate, async i => {
       return applyLevelRole(target, levelFor(p.xp)); // keeps their level role in sync
     }
     if (i.commandName === 'leaderboard') {
-      const rows = await db.leaderboard(10);
+      const all = await db.leaderboard(25);
+      // Staff (anyone with the Executive/Coach role) stay off the board.
+      const ids = all.map(r => r.discord_id);
+      const got = ids.length ? await i.guild.members.fetch({ user: ids }).catch(() => null) : null;
+      const staff = id => { const m = got && got.get(id); return !!(m && m.roles.cache.some(r => STAFF_ROLE.test(r.name))); };
+      const rows = all.filter(r => r.xp > 0 && !staff(r.discord_id)).slice(0, 10);
       const medal = n => ['🥇', '🥈', '🥉'][n] || `**${n + 1}.**`;
-      const lines = rows.filter(r => r.xp > 0).map((r, n) => `${medal(n)} <@${r.discord_id}> · ${levelFor(r.xp).role} · ${r.xp} XP`);
+      const lines = rows.map((r, n) => `${medal(n)} <@${r.discord_id}> · ${levelFor(r.xp).role} · ${r.xp} XP`);
       const embed = new EmbedBuilder().setColor(CYAN).setTitle('🏆 Aescendex leaderboard')
         .setDescription(lines.join('\n') || 'No XP yet. Start chatting to get on the board.');
       return i.reply({ embeds: [embed], allowedMentions: { parse: [] } });
