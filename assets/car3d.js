@@ -139,7 +139,8 @@ export function mountCar(host, opts = {}) {
   const AT = opts.at || [0.695, 0.865];         // where the middle of the rear tyres touches the grid (scene fractions)
   const CAM_H = 1.6, FOV = 62;                 // camera height above the grid (car ≈ 1.2 tall), vertical field of view
   let groundSpeed = 6;
-  if (sceneEl) car.rotation.y = -Math.PI / 2 + (opts.yaw || 0.02);
+  const SC = sceneEl ? (opts.scale || 1) : 1;
+  if (sceneEl) { car.rotation.y = -Math.PI / 2 + (opts.yaw || 0.02); car.scale.setScalar(SC); }
   const size = () => {
     const w = W(), h = H(); if (!w || !h) return;
     renderer.setSize(w, h, false);
@@ -150,7 +151,7 @@ export function mountCar(host, opts = {}) {
     const F = hz / Math.tan(FOV * Math.PI / 360);          // focal length in px
     const yT = SH * AT[1], xT = SW * AT[0];
     const d = F * CAM_H / (yT - hz);                       // distance from camera to the rear axle line
-    const rear = 1.45;                                     // rear axle, in the car's own units
+    const rear = 1.45 * SC;                                   // rear axle, in the car's own units
     cam.fov = FOV; cam.aspect = SW / FH;
     cam.position.set(-(xT - SW / 2) * d / F, CAM_H, rear + d);
     cam.rotation.set(0, 0, 0);
@@ -168,7 +169,7 @@ export function mountCar(host, opts = {}) {
   const frame = t => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (!still) {
-      spin += (sceneEl ? groundSpeed : speed()) * dt / 0.34;
+      spin += (sceneEl ? groundSpeed / SC : speed()) * dt / 0.34;
       for (const w of wheels) w.rotation.z = spin;
       car.position.y = Math.sin(t / 1000 * Math.PI * 2 * 3) * 0.008;
       tailGlow.material.opacity = 0.18 + 0.06 * Math.sin(t / 240);
