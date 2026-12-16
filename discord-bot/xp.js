@@ -1,0 +1,67 @@
+// XP rules for Discord activity. Kept separate from the Discord connection so it can be tested.
+const { levelFor, LEVELS } = require('./levels');
+
+const RULES = {
+  chatPoints: 5,          // per message that counts
+  chatCooldownMs: 60_000, // at most one counted message per minute (stops spam)
+  chatMinChars: 4,        // ignore tiny messages like "ok"
+  voicePoints: 2,         // per minute in voice with at least one other person
+  winPoints: 25,          // first win posted with a screenshot each day
+  // Daily caps live in the database: chat 50/day, voice 60/day, /daily and wins once a day.
+};
+
+const LEVEL_NAMES = LEVELS.map(l => l[1]);
+
+function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '', onLevelUp = async () => {} }) {
+  const lastChat = new Map();
+
+  async function award(member, kind, points, channel) {
+    const r = await db.addXp(member.id, member.displayName || member.user?.username || member.id, kind, points);
+    if (r && r.given > 0) await checkLevel(member, r.before, r.after, channel);
+    return r;
+  }
+
+  async function checkLevel(member, before, after, channel) {
+    const a = levelFor(before || 0), b = levelFor(after || 0);
+    if (b.level > a.level) await onLevelUp(member, b, after, channel);
+  }
+
+  async function handleMessage(msg) {
+    if (!msg.guild || msg.author.bot || msg.system) return null;
+    const member = msg.member;
+    if (!member) return null;
+    const results = [];
+    // Student wins: a post with an image in the wins channel, once a day.
+    if (winsChannelId && msg.channelId === winsChannelId && msg.attachments && msg.attachments.size > 0) {
+      results.push(await award(member, 'win', RULES.winPoints, msg.channel));
+    }
+    const text = (msg.content || '').trim();
+    const t = now();
+    if (text.length >= RULES.chatMinChars && t - (lastChat.get(member.id) || 0) >= RULES.chatCooldownMs) {
+      lastChat.set(member.id, t);
+      results.push(await award(member, 'chat', RULES.chatPoints, msg.channel));
+    }
+    return results;
+  }
+
+  // Called once a minute. People earn voice XP when they're actually talking with others.
+  async function voiceTick(guild) {
+    const awarded = [];
+    for (const channel of guild.channels.cache.values()) {
+      if (!channel.isVoiceBased || !channel.isVoiceBased()) continue;
+      if (guild.afkChannelId && channel.id === guild.afkChannelId) continue;
+      const humans = [...channel.members.values()].filter(m => !m.user.bot);
+      const active = humans.filter(m => m.voice && !m.voice.selfDeaf && !m.voice.serverDeaf);
+      if (humans.length < 2) continue;
+      for (const m of active) {
+        try { await award(m, 'voice', RULES.voicePoints, null); awarded.push(m.id); }
+        catch (e) { log.error('voice xp', e.message); }
+      }
+    }
+    return awarded;
+  }
+
+  return { award, checkLevel, handleMessage, voiceTick, RULES };
+}
+
+module.exports = { createXp, RULES, LEVEL_NAMES };

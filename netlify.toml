@@ -1,2 +1,9 @@
 [build]
   publish = "."
+
+# The Discord bot's code lives in the repo but isn't part of the website.
+[[redirects]]
+  from = "/discord-bot/*"
+  to = "/"
+  status = 404
+  force = true

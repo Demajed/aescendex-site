@@ -88,7 +88,7 @@ h1{font-size:clamp(28px,5vw,38px);margin:8px 0 8px}
   };
   const back = location.pathname + location.search;
   $('google').addEventListener('click', async () => {
-    try { await AX.google(back); } catch (_) { alert0('Google sign-in isn’t available right now. Try again in a little while.'); }
+    try { await AX.google(back); } catch (e) { alert0(e && e.message === 'google-off' ? 'Google sign-in is being switched on right now. Try again a little later.' : 'Google sign-in isn’t available right now. Try again in a little while.'); }
   });
   const alert0 = t => { const p = document.createElement('p'); p.className = 'msg err'; p.textContent = t; $('step1').append(p); };
   $('other').addEventListener('click', async () => { await AX.signOut(); step(1); $('step1').hidden = false; });

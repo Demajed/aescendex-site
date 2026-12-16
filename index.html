@@ -407,24 +407,46 @@ input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,22
     const b = openBtn.cloneNode(true); b.textContent = 'Enter the portal'; b.addEventListener('click', () => { location.href = next || '/dashboard/'; }); openBtn.replaceWith(b);
     document.querySelector('.ax-bar')?.classList.remove('out');
   };
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const authErr = params.get('error_description') || hash.get('error_description') || params.get('error') || hash.get('error');
+  const showErr = t => { if (!dlg.open) dlg.showModal(); msg.textContent = t; };
   (async () => {
     try {
+      if (authErr) {
+        history.replaceState(null, '', location.pathname + (next ? '?next=' + encodeURIComponent(next) : ''));
+        showErr(/not.*(member|allowed|added)|signup|hook/i.test(authErr)
+          ? 'That Google account hasn’t been added to Aescendex yet. Ask your coach to add your Gmail, then try again.'
+          : 'Google sign-in didn’t work. Try again, or use your username and password.');
+        return;
+      }
       const session = await AX.session();
-      if (session) { if (next) { location.replace(next); return; } signedInView(); }
+      if (session) {
+        let me = null; try { me = await AX.me(); } catch (_) {}
+        if (!me || !me.role) {
+          await AX.signOut();
+          showErr('That account isn’t on the Aescendex members list yet. Ask your coach to add you.');
+          return;
+        }
+        // Don't bounce back and forth if a page keeps sending people here.
+        const tries = +(sessionStorage.getItem('ax_hop') || 0);
+        if (next && tries < 2) { sessionStorage.setItem('ax_hop', tries + 1); location.replace(next); return; }
+        sessionStorage.removeItem('ax_hop');
+        signedInView();
+      }
       else if (params.get('signin')) { dlg.showModal(); msg.textContent = 'Sign in to open that page.'; }
     } catch (_) {}
   })();
   document.getElementById('google').addEventListener('click', async () => {
     msg.textContent = '';
     try { await AX.google(next); }
-    catch (_) { msg.textContent = 'Google sign-in isn’t switched on yet. Use your username and password for now.'; }
+    catch (e) { msg.textContent = e && e.message === 'google-off' ? 'Google sign-in is being switched on. Use your username and password for now, or try Google again later.' : 'Google sign-in didn’t work. Try again in a moment.'; }
   });
   document.getElementById('signin').addEventListener('submit', async e => {
     e.preventDefault();
     const u = document.getElementById('user').value, p = document.getElementById('pass').value;
     if (!u.trim() || !p) { msg.textContent = 'Enter your username and password.'; return; }
     const btn = e.target.querySelector('.go'); btn.disabled = true; btn.textContent = 'Signing in…'; msg.textContent = '';
-    try { await AX.signIn(u, p); location.href = next || '/dashboard/'; }
+    try { await AX.signIn(u, p); sessionStorage.removeItem('ax_hop'); location.href = next || '/dashboard/'; }
     catch (err) {
       msg.textContent = /invalid/i.test(err.message || '') ? 'That username or password isn’t right. If you don’t have an account yet, message Aescendex.' : 'Couldn’t sign in right now. Try again in a moment.';
       btn.disabled = false; btn.textContent = 'Sign in';

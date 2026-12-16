@@ -27,7 +27,15 @@
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error; setCookie(data.session); return data.session;
     },
+    async googleReady() {
+      try {
+        const r = await fetch(C.url + '/auth/v1/settings', { headers: { apikey: C.key } });
+        const j = await r.json();
+        return !!(j && j.external && j.external.google);
+      } catch (_) { return false; }
+    },
     async google(next) {
+      if (!(await this.googleReady())) throw new Error('google-off');
       const redirectTo = location.origin + '/' + (next ? '?next=' + encodeURIComponent(next) : '');
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
       if (error) throw error;
