@@ -29,6 +29,9 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .bg{inset:0;width:100%;height:100%}
 .grid{inset:0;width:100%;height:100%}
 .car{left:58.5%;top:56.8%;width:27.5%;height:auto;overflow:visible;will-change:transform}
+.car3d{left:54%;top:50%;width:36%;height:44%;pointer-events:none}
+.car3d canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px rgba(255,63,176,.9)) drop-shadow(0 0 14px rgba(255,63,176,.45))}
+.has3d .car{display:none}
 </style>
 </head>
 <body>
@@ -36,6 +39,7 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
   <div class="scene" id="scene">
     <img class="bg" src="/assets/dash/dash-bg.webp?v=3" alt="">
     <canvas class="grid" id="grid"></canvas>
+<div class="car3d" id="car3d"></div>
 <svg class="car" id="car" viewBox="0 0 400 236" aria-hidden="true">
       <defs>
         <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4ff"/><stop offset=".35" stop-color="#b7a8f2"/><stop offset=".75" stop-color="#6b55c9"/><stop offset="1" stop-color="#2c1f6e"/></linearGradient>
@@ -269,6 +273,18 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
   };
   requestAnimationFrame(tick);
 }
+</script>
+<script type="module">
+// 3D car (falls back to the drawn car if WebGL or three.js can't load)
+try {
+  const t = document.createElement('canvas');
+  if (!(t.getContext('webgl2') || t.getContext('webgl'))) throw new Error('no webgl');
+  const { mountCar } = await import('/assets/car3d.js?v=2');
+  mountCar(document.getElementById('car3d'));
+  document.getElementById('scene').classList.add('has3d');
+} catch (e) { console.warn('3D car unavailable:', e.message); }
+</script>
+<script>
 /* Dashboard options. Add one line to OPTIONS to add a section; set href when it goes live. */
 {
   const I = {

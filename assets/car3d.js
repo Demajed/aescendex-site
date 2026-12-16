@@ -106,12 +106,12 @@ export function mountCar(host, opts = {}) {
   const scv = document.createElement('canvas'); scv.width = scv.height = 128; const sx = scv.getContext('2d');
   const sgr = sx.createRadialGradient(64, 64, 8, 64, 64, 64); sgr.addColorStop(0, 'rgba(0,0,0,.75)'); sgr.addColorStop(.6, 'rgba(0,0,0,.35)'); sgr.addColorStop(1, 'rgba(0,0,0,0)');
   sx.fillStyle = sgr; sx.fillRect(0, 0, 128, 128);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false }));
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.005; car.add(sh);
   const gcv = document.createElement('canvas'); gcv.width = gcv.height = 128; const gx = gcv.getContext('2d');
   const ggr = gx.createRadialGradient(64, 64, 4, 64, 64, 64); ggr.addColorStop(0, 'rgba(255,69,181,.55)'); ggr.addColorStop(1, 'rgba(255,69,181,0)'); gx.fillStyle = ggr; gx.fillRect(0, 0, 128, 128);
   const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gcv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  gl.rotation.x = -Math.PI / 2; gl.scale.set(1.4, 1, 1); gl.position.set(L + 0.3, 0.01, 0); gl.material.opacity = 0.5; car.add(gl);
+  gl.rotation.x = -Math.PI / 2; gl.scale.set(1.25, 0.85, 1); gl.position.set(L * 0.35, 0.01, 0); gl.material.opacity = 0.45; car.add(gl);
 
   // Car faces away from the viewer (driving toward the sun), slight angle so the side shows
   car.rotation.y = -Math.PI / 2 + 0.24;
