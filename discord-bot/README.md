@@ -13,7 +13,7 @@ Members earn XP in Discord, and it's the same XP and level as the aescendexco.co
 | `/award` from an admin | 1 to 500 | none |
 
 Website check-ins and Discord `/daily` both count toward the same streak.
-Levels: Rookie, Dialer (100), Setter (250), Senior Setter (500), Closer (900), Senior Closer (1400), Top Closer (2000), Sales Leader (2800), Elite (3800), Ascended (5000).
+Levels: 🌱 Beginner (0), ⚡ Initiate (100), 📞 Dialer (250), 🎯 Setter (500), 🗣️ Conversationalist (900), 💰 Closer (1400), ♟️ Strategist (2000), 🛡️ Mentor (2800), 💎 Expert (3800), 👑 Prestige (5000).
 On level-up the bot posts in the level-up channel and gives the member a role with the level's name. It creates those roles if they don't exist.
 
 ## Commands

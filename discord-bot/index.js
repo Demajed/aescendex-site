@@ -47,12 +47,12 @@ async function applyLevelRole(member, levelName) {
 }
 
 async function onLevelUp(member, lvl, xp, channel) {
-  await applyLevelRole(member, lvl.name);
+  await applyLevelRole(member, lvl.role);
   const embed = new EmbedBuilder()
     .setColor(GOLD)
-    .setTitle(`⬆️ Level ${lvl.level}: ${lvl.name}`)
+    .setTitle(`${lvl.symbol} Level ${lvl.level}: ${lvl.name}`)
     .setDescription(`${member} just leveled up. Keep stacking.\n\`${bar(xp)}\` ${xp} XP` +
-      (lvl.next !== null ? `\nNext: **${lvl.nextName}** at ${lvl.next} XP` : '\n**Max level reached. Ascended.**'))
+      (lvl.next !== null ? `\nNext: **${lvl.nextName}** at ${lvl.next} XP` : '\n**Max level reached. 👑 Prestige.**'))
     .setThumbnail(member.displayAvatarURL());
   const target = (LEVELUP_CHANNEL_ID && member.guild.channels.cache.get(LEVELUP_CHANNEL_ID)) || channel;
   if (target && target.isTextBased()) await target.send({ embeds: [embed] }).catch(() => {});
@@ -79,9 +79,9 @@ function rankEmbed(member, p) {
   return new EmbedBuilder()
     .setColor(PINK)
     .setAuthor({ name: member.displayName, iconURL: member.displayAvatarURL() })
-    .setTitle(`Level ${l.level} · ${l.name}`)
+    .setTitle(`${l.symbol} Level ${l.level} · ${l.name}`)
     .setDescription(`\`${bar(p.xp)}\` **${p.xp} XP**` +
-      (l.next !== null ? `\n${l.next - p.xp} XP to **${l.nextName}**` : '\nMax level: Ascended'))
+      (l.next !== null ? `\n${l.next - p.xp} XP to **${l.nextName}**` : '\nMax level: 👑 Prestige'))
     .addFields(
       { name: 'Rank', value: `#${p.rank}`, inline: true },
       { name: 'Streak', value: `🔥 ${p.streak} day${p.streak === 1 ? '' : 's'}`, inline: true },
@@ -101,7 +101,7 @@ client.on(Events.InteractionCreate, async i => {
     if (i.commandName === 'leaderboard') {
       const rows = await db.leaderboard(10);
       const medal = n => ['🥇', '🥈', '🥉'][n] || `**${n + 1}.**`;
-      const lines = rows.filter(r => r.xp > 0).map((r, n) => `${medal(n)} <@${r.discord_id}> · ${levelFor(r.xp).name} · ${r.xp} XP`);
+      const lines = rows.filter(r => r.xp > 0).map((r, n) => `${medal(n)} <@${r.discord_id}> · ${levelFor(r.xp).role} · ${r.xp} XP`);
       const embed = new EmbedBuilder().setColor(CYAN).setTitle('🏆 Aescendex leaderboard')
         .setDescription(lines.join('\n') || 'No XP yet. Start chatting to get on the board.');
       return i.reply({ embeds: [embed], allowedMentions: { parse: [] } });

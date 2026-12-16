@@ -23,9 +23,9 @@ const member = id => ({ id, displayName: 'u' + id, user: { bot: false }, voice: 
 const msg = (id, content, channelId = 'gen', files = 0) => ({ guild: {}, author: { bot: false }, member: member(id), content, channelId, channel: {}, attachments: { size: files } });
 
 (async () => {
-  assert.strictEqual(levelFor(0).name, 'Rookie');
-  assert.strictEqual(levelFor(100).name, 'Dialer');
-  assert.strictEqual(levelFor(99999).name, 'Ascended');
+  assert.strictEqual(levelFor(0).name, 'Beginner');
+  assert.strictEqual(levelFor(100).name, 'Initiate');
+  assert.strictEqual(levelFor(99999).name, 'Prestige');
   assert.strictEqual(bar(50).length, 12);
 
   await xp.handleMessage(msg('a', 'hello team'));
@@ -58,6 +58,6 @@ const msg = (id, content, channelId = 'gen', files = 0) => ({ guild: {}, author:
   // Level-up fires when crossing 100 XP.
   store.g = 98;
   await xp.handleMessage(msg('g', 'one more message'));
-  assert.deepStrictEqual(ups.pop(), ['g', 'Dialer']);
+  assert.deepStrictEqual(ups.pop(), ['g', 'Initiate']);
   console.log('All XP tests passed');
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });

@@ -161,7 +161,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 <section class="welcome" aria-live="polite">
   <p>Welcome back</p>
   <h1 id="who"></h1>
-  <div class="lvl"><div class="badge"><span id="lvn">1</span></div><div class="rank"><b id="rank">Rookie</b><small id="lvof">Level 1 of 10</small></div><span class="streak" id="streak">🔥 1-day streak</span></div>
+  <div class="lvl"><div class="badge"><span id="lvn">1</span></div><div class="rank"><b id="rank">🌱 Beginner</b><small id="lvof">Level 1 of 10</small></div><span class="streak" id="streak">🔥 1-day streak</span></div>
   <div class="bar" role="progressbar" aria-label="XP to next level" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="fill"></i></div>
   <div class="xpline"><span><b id="xp">0</b> XP</span><span id="next">100 XP to Dialer</span></div>
   <p class="today-h">Today’s XP</p>
@@ -301,7 +301,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 }
 /* Leveling: XP comes from the server (daily actions + coach awards); ranks are worked out here */
 {
-  const LEVELS = [[0,'Rookie'],[100,'Dialer'],[250,'Setter'],[500,'Senior Setter'],[900,'Closer'],[1400,'Senior Closer'],[2000,'Top Closer'],[2800,'Sales Leader'],[3800,'Elite'],[5000,'Ascended']];
+  const LEVELS = [[0,'🌱 Beginner'],[100,'⚡ Initiate'],[250,'📞 Dialer'],[500,'🎯 Setter'],[900,'🗣️ Conversationalist'],[1400,'💰 Closer'],[2000,'♟️ Strategist'],[2800,'🛡️ Mentor'],[3800,'💎 Expert'],[5000,'👑 Prestige']];
   const DAILY = [
     { kind: 'checkin', label: 'Daily check-in', pts: 10 },
     { kind: 'jobs', label: 'Browse the job board', pts: 15, href: '/jobs/' },

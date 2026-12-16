@@ -10,7 +10,7 @@ const RULES = {
   // Daily caps live in the database: chat 50/day, voice 60/day, /daily and wins once a day.
 };
 
-const LEVEL_NAMES = LEVELS.map(l => l[1]);
+const LEVEL_NAMES = LEVELS.map(l => `${l[2]} ${l[1]}`); // Discord role names, e.g. "👑 Prestige"
 
 function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '', onLevelUp = async () => {} }) {
   const lastChat = new Map();
