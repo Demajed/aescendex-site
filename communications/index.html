@@ -11,40 +11,53 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/page.css">
 <style>
-.back{color:var(--cyan);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
-h1{font-size:clamp(32px,5vw,52px)}
-.lead{color:var(--soft);margin:10px 0 28px;max-width:62ch}
-.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:860px){.grid{grid-template-columns:1fr}}
-.group{margin:0 0 20px}
+h1{font-size:clamp(30px,4vw,46px)}
+.lead{color:var(--soft);margin:8px 0 22px;max-width:56ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.stage{order:-1;position:static;min-height:0}}
+.left{display:grid;gap:16px}
+.group{margin:0 0 18px}
 .group>p{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{margin:0;cursor:pointer}
 .chips input{position:absolute;opacity:0;width:1px;height:1px}
-.chips span{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid #3a3346;background:#120f19;font-weight:600;font-size:14.5px;color:#e6e1ef;transition:border-color .15s,background .15s}
+.chips span{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid #3a3346;background:#120f19;font-weight:600;font-size:14px;color:#e6e1ef;transition:border-color .15s,background .15s}
 .chips input:checked+span{border-color:var(--cyan);background:rgba(0,229,255,.12);color:#fff}
 .chips input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
-.start{width:100%;margin-top:6px}
-.call{display:none;margin-top:18px;padding:18px;border-radius:14px;border:1px solid rgba(0,229,255,.35);background:rgba(0,229,255,.06)}
-.call.on{display:block}
-.call h3{margin:0 0 6px;font-size:17px}
-.call p{margin:0;color:var(--soft);font-size:14.5px}
-.wait{display:none;margin-top:18px;padding:18px;border-radius:14px;border:1px dashed rgba(243,201,105,.5);color:#f3dca0;font-size:14.5px}
-.wait.on{display:block}
-.side h2{font-size:22px;color:var(--pink);margin-bottom:12px}
+.chips input:disabled+span{opacity:.5;cursor:default}
+.side h2{font-size:20px;color:var(--pink);margin-bottom:10px}
 .side ol{margin:0;padding-left:20px;color:#e6e1ef}
-.side li{margin:0 0 10px}
+.side li{margin:0 0 8px}
 .side li b{color:#fff}
 .side .say{display:inline-block;margin-top:2px;color:var(--cyan);font-weight:600}
+/* The stage: Demajed in a circle, with a live sound ring */
+.stage{position:sticky;top:84px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(20px,3vw,34px) 20px 26px;min-height:min(78vh,720px);justify-content:center}
+.orb{position:relative;width:min(100%,440px);aspect-ratio:1}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%}
+.face{position:absolute;inset:22%;border-radius:50%;overflow:hidden;background:#120f19;border:3px solid rgba(255,255,255,.12);box-shadow:0 0 0 6px rgba(5,5,8,.8),0 0 60px rgba(255,69,181,.25);transition:transform .12s ease-out}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face .ph{width:100%;height:100%;display:grid;place-items:center}
+.face .ph img{width:55%;height:auto;object-fit:contain}
+.who{margin:6px 0 2px;font:700 24px/1.2 Cinzel,Georgia,serif}
+.status{margin:0 0 18px;color:var(--soft);font-size:14.5px;min-height:1.4em}
+.status.live{color:var(--cyan)}
+.status.err{color:#ffb3dd}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ctrls .btn{min-width:200px}
+.btn.end{background:#ff4d6d;color:#fff}
+.btn.mic{background:#fff;color:#111}
+.micok{display:none;align-items:center;gap:8px;color:#9ff3ff;font-size:13.5px;font-weight:600;margin-top:12px}
+.micok.on{display:inline-flex}
+.tip{margin-top:14px;font-size:13px;color:var(--soft);max-width:40ch}
 </style>
 </head>
 <body>
-<main class="wrap">
-  <a class="back" href="/dashboard/">← Back to dashboard</a>
+<main class="wrap" style="max-width:1240px">
   <h1>Mock calls</h1>
-  <p class="lead">Practice live, out loud, any time. The AI plays a real prospect, in Demajed’s voice, and pushes back like one. When you’re done, ask for feedback and it coaches you on the call.</p>
-  <div class="grid">
-    <section class="card">
+  <p class="lead">Practice live, out loud, any time. The AI plays a real prospect in Demajed’s voice and pushes back like one. When you’re done, ask for feedback and it coaches you on the call.</p>
+  <div class="layout">
+    <div class="left">
+      <section class="card">
       <form id="setup">
         <div class="group"><p>Call type</p><div class="chips">
           <label><input type="radio" name="type" value="setting call" checked><span>Setting call</span></label>
@@ -65,21 +78,34 @@ h1{font-size:clamp(32px,5vw,52px)}
           <label><input type="radio" name="obj" value="I've been burned before"><span>Burned before</span></label>
           <label><input type="radio" name="obj" value="I'm not ready to commit"><span>Not committed</span></label>
         </div></div>
-        <button class="btn start" type="submit">Start mock call</button>
-      </form>
-      <div class="call" id="call"><h3>Your prospect is ready</h3><p>Tap the call button, allow your microphone, and open the call like you would a real one.</p><div id="widget"></div></div>
-      <div class="wait" id="wait">Mock calls are being set up and will be ready soon.</div>
-    </section>
-    <aside class="card side">
+      </section>
+      <aside class="card side">
       <h2>How to use it</h2>
       <ol>
+        <li><b>Allow your microphone.</b> The call can’t start without it.</li>
         <li><b>Pick your call.</b> Setting or closing, how tough the prospect is, and the objection you want to drill.</li>
         <li><b>Run it like it’s real.</b> Use your script, your tonality and your energy. Use headphones in a quiet spot.</li>
         <li><b>Ask for feedback.</b> When you’re done, say:<br><span class="say">“End call, give me feedback.”</span></li>
         <li><b>Run it back.</b> Fix one thing at a time. Reps build confidence.</li>
       </ol>
       <p class="hint" style="margin:14px 0 0">This is an AI practice partner, not a real person. Book a mock call with a coach whenever one is free.</p>
-    </aside>
+      </aside>
+    </div>
+    <section class="card stage" aria-label="Mock call">
+      <div class="orb">
+        <canvas id="ring" aria-hidden="true"></canvas>
+        <div class="face" id="face"><div class="ph"><img src="/assets/mark-sm.webp" alt="Aescendex"></div></div>
+      </div>
+      <p class="who">Demajed</p>
+      <p class="status" id="status" role="status">Allow your microphone to get started.</p>
+      <div class="ctrls">
+        <button class="btn mic" type="button" id="mic">Allow microphone</button>
+        <button class="btn" type="button" id="start" hidden>Start mock call</button>
+        <button class="btn end" type="button" id="end" hidden>End call</button>
+      </div>
+      <span class="micok" id="micok">🎙️ Microphone ready</span>
+      <p class="tip">Use headphones in a quiet spot. Say <b>“End call, give me feedback”</b> when you’re done.</p>
+    </section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -87,30 +113,6 @@ h1{font-size:clamp(32px,5vw,52px)}
 <script src="/assets/auth.js"></script>
 <script src="/assets/portal.js"></script>
 <script src="/assets/mock-config.js"></script>
-<script>
-(() => {
-  const form = document.getElementById('setup');
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const id = (window.AX_MOCK || {}).agentId;
-    if (!id) { document.getElementById('wait').classList.add('on'); return; }
-    const f = new FormData(form);
-    let name = 'there';
-    try { const me = await AX.me(); if (me && me.username) name = me.username; } catch (_) {}
-    const vars = { call_type: f.get('type'), difficulty: f.get('level'), objection: f.get('obj'), student_name: name };
-    const box = document.getElementById('widget'); box.innerHTML = '';
-    const w = document.createElement('elevenlabs-convai');
-    w.setAttribute('agent-id', id);
-    w.setAttribute('dynamic-variables', JSON.stringify(vars));
-    box.appendChild(w);
-    if (!document.getElementById('el-widget')) {
-      const s = document.createElement('script'); s.id = 'el-widget'; s.async = true;
-      s.src = 'https://unpkg.com/@elevenlabs/convai-widget-embed'; document.body.appendChild(s);
-    }
-    document.getElementById('call').classList.add('on');
-    document.getElementById('call').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-})();
-</script>
+<script type="module" src="/communications/call.js"></script>
 </body>
 </html>
