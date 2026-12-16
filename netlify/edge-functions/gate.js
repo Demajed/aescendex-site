@@ -29,4 +29,4 @@ export default async (request, context) => {
   return new Response(res.body, { status: res.status, headers });
 };
 
-export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*'] };
+export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*'] };

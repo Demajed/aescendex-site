@@ -17,11 +17,13 @@ h1{font-size:clamp(32px,5vw,52px)}
 .pod{text-align:center;padding:20px 14px 18px;border-radius:18px;border:1px solid var(--line);background:var(--card);position:relative}
 .pod.p1{padding-top:30px;border-color:rgba(243,201,105,.6);box-shadow:0 0 40px rgba(243,201,105,.18)}
 .pod .medal{font-size:30px;line-height:1}
+.pa{width:64px;height:64px;margin:10px auto 0;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#120f19;border:3px solid var(--c,#333);font:700 24px/1 Cinzel,Georgia,serif;color:var(--c,#fff)}
+.ra{width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#120f19;border:2px solid var(--c,#333);font:700 16px/1 Cinzel,Georgia,serif;color:var(--c,#fff)}
 .pod .nm{display:block;margin:10px 0 4px;font:700 19px/1.2 Cinzel,Georgia,serif;overflow-wrap:anywhere}
 .pod .rk{font-weight:700;font-size:14px}
 .pod .xp{display:block;color:var(--soft);font-size:13px;margin-top:4px}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:36px 40px 1fr auto;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .row.me{border-color:rgba(0,229,255,.55);background:rgba(0,229,255,.07)}
 .row .n{font:700 18px/1 Cinzel,Georgia,serif;color:var(--soft);text-align:center}
 .row .who b{display:block;font-weight:700;overflow-wrap:anywhere}
@@ -50,6 +52,7 @@ h1{font-size:clamp(32px,5vw,52px)}
   const rankOf = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return LEVELS[i]; };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const av = (r, cls, c) => r.avatar_url ? `<img class="${cls}" src="${esc(r.avatar_url)}" alt="" style="--c:${c}">` : `<span class="${cls}" style="--c:${c}">${esc(cap(r.name).charAt(0))}</span>`;
   const list = document.getElementById('list'), pod = document.getElementById('podium');
   try {
     const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 50 });
@@ -61,12 +64,12 @@ h1{font-size:clamp(32px,5vw,52px)}
     pod.innerHTML = [top[1], top[0], top[2]].map((r, k) => {
       if (!r) return '<div></div>';
       const rk = rankOf(r.xp);
-      return `<div class="pod p${r.pos}" style="border-color:${r.pos === 1 ? '' : rk[2] + '55'}"><div class="medal">${medals[r.pos - 1]}</div><span class="nm">${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</span><span class="rk" style="color:${rk[2]}">${rk[1]}</span><span class="xp">${r.xp.toLocaleString()} XP</span></div>`;
+      return `<div class="pod p${r.pos}" style="border-color:${r.pos === 1 ? '' : rk[2] + '55'}"><div class="medal">${medals[r.pos - 1]}</div>${av(r, 'pa', rk[2])}<span class="nm">${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</span><span class="rk" style="color:${rk[2]}">${rk[1]}</span><span class="xp">${r.xp.toLocaleString()} XP</span></div>`;
     }).join('');
     const rest = rows.slice(3);
     list.innerHTML = rest.map(r => {
       const rk = rankOf(r.xp);
-      return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span><span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
+      return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span>${av(r, 'ra', rk[2])}<span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
     }).join('');
   } catch (_) {
     list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>';

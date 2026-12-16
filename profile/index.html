@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your profile · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.me{text-align:center}
+.av{position:relative;width:132px;height:132px;margin:4px auto 14px;border-radius:50%;padding:4px;background:conic-gradient(var(--rk,var(--gold)),color-mix(in srgb,var(--rk,var(--gold)) 30%,transparent),var(--rk,var(--gold)));box-shadow:0 0 30px color-mix(in srgb,var(--rk,var(--gold)) 40%,transparent)}
+.av img,.av .ph{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#120f19;display:grid;place-items:center;font:700 46px/1 Cinzel,Georgia,serif;color:var(--rk,var(--gold))}
+.av [hidden]{display:none!important}
+.av label{position:absolute;right:2px;bottom:2px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--cyan);color:#04252a;cursor:pointer;border:3px solid #0b0814;margin:0}
+.av label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.av label svg{width:18px;height:18px}
+.av input{position:absolute;opacity:0;width:1px;height:1px}
+.nm{font:700 28px/1.1 Cinzel,Georgia,serif;margin:0;overflow-wrap:anywhere}
+.rank{display:inline-block;margin-top:8px;font-weight:700;font-size:16px;color:var(--rk,var(--gold))}
+.lvof{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.bar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:16px 0 6px}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--rk,var(--cyan));transition:width .9s}
+.xpl{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.xpl b{color:#fff}
+.facts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px;text-align:left}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line);font-size:14px}
+.facts li span{color:var(--soft)}
+.facts li b{text-align:right;overflow-wrap:anywhere}
+.small{margin-top:12px;font-size:13px}
+.small button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:inherit;min-height:32px}
+.goals h2{font-size:24px;color:var(--pink);margin-bottom:4px}
+.goals .hint{margin:0 0 18px}
+.f{margin-bottom:16px}
+textarea{width:100%;min-height:84px;padding:12px 14px;border-radius:12px;border:1px solid #3a3346;background:#120f19;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif;resize:vertical}
+textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.18)}
+.three{display:grid;gap:8px}
+.three input{min-height:46px}
+.save{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.save .msg{margin:0}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Your profile</h1>
+  <div class="grid">
+    <section class="card me" id="me">
+      <div class="av"><div class="ph" id="ph">A</div><img id="img" alt="Your profile picture" hidden>
+        <label title="Change photo"><input type="file" id="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a profile picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></label>
+      </div>
+      <p class="nm" id="nm">&nbsp;</p>
+      <span class="rank" id="rank">🌱 Beginner</span><span class="lvof" id="lvof">Level 1 of 10</span>
+      <div class="bar" role="progressbar" aria-label="XP to next level" id="bar"><i id="fill"></i></div>
+      <div class="xpl"><span><b id="xp">0</b> XP</span><span id="next"></span></div>
+      <ul class="facts">
+        <li><span>Member for</span><b id="since">–</b></li>
+        <li><span>Streak</span><b id="streak">–</b></li>
+        <li><span>Access</span><b id="role">–</b></li>
+        <li><span>Discord</span><b id="dsc">–</b></li>
+        <li><span>Email</span><b id="email">–</b></li>
+      </ul>
+      <p class="small"><button type="button" id="rmphoto" hidden>Remove photo</button></p>
+      <p class="msg" id="pmsg" role="status"></p>
+    </section>
+    <section class="card goals">
+      <h2>Your 6-month goals</h2>
+      <p class="hint">Write down where you want to be 6 months from now. Only you can see this. Come back and update it as you grow.</p>
+      <form id="gform">
+        <div class="f"><label for="g_income">Monthly income goal</label><input id="g_income" maxlength="80" placeholder="e.g. $10,000 a month"></div>
+        <div class="f"><label for="g_where">Where do you want to be in 6 months?</label><textarea id="g_where" maxlength="1200" placeholder="Your role, your offer, your life. Be specific."></textarea></div>
+        <div class="f"><label>Top 3 goals</label><div class="three"><input id="g_1" maxlength="160" placeholder="Goal 1" aria-label="Goal 1"><input id="g_2" maxlength="160" placeholder="Goal 2" aria-label="Goal 2"><input id="g_3" maxlength="160" placeholder="Goal 3" aria-label="Goal 3"></div></div>
+        <div class="f"><label for="g_why">Why does this matter to you?</label><textarea id="g_why" maxlength="1200" placeholder="Who are you doing this for?"></textarea></div>
+        <div class="f"><label for="g_daily">What will you do every day to get there?</label><textarea id="g_daily" maxlength="1200" placeholder="Your daily non-negotiables."></textarea></div>
+        <div class="save"><button class="btn" type="submit" id="gsave">Save goals</button><p class="msg" id="gmsg" role="status"></p></div>
+      </form>
+    </section>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
+  const $ = id => document.getElementById(id);
+  const db = AX.client;
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const since = d => {
+    if (!d) return '–';
+    const days = Math.max(0, Math.floor((Date.now() - new Date(d)) / 864e5));
+    const when = new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const span = days < 1 ? 'Joined today' : days < 31 ? `${days} day${days === 1 ? '' : 's'}` : days < 365 ? `${Math.floor(days / 30)} month${days < 60 ? '' : 's'}` : `${(days / 365).toFixed(1)} years`;
+    return `${span} · since ${when}`;
+  };
+  const showAvatar = url => {
+    if (url) { $('img').src = url; $('img').hidden = false; $('ph').hidden = true; $('rmphoto').hidden = false; }
+    else { $('img').hidden = true; $('ph').hidden = false; $('rmphoto').hidden = true; }
+  };
+  let session = null;
+  try {
+    session = await AX.session();
+    const [prof, prog] = await Promise.all([db.rpc('my_profile'), AX.progress()]);
+    const p = prof.data || {};
+    const name = cap(p.username || (session.user.user_metadata && (session.user.user_metadata.full_name || '').split(' ')[0]) || (p.email || '').split('@')[0] || 'Member');
+    $('nm').textContent = name; $('ph').textContent = name.charAt(0).toUpperCase();
+    const xp = (prog && prog.xp) || 0;
+    let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++;
+    const [cur, rk, col] = LEVELS[i], nxt = LEVELS[i + 1];
+    document.documentElement.style.setProperty('--rk', col);
+    $('rank').textContent = rk; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
+    $('xp').textContent = xp.toLocaleString();
+    $('fill').style.width = (nxt ? Math.round((xp - cur) / (nxt[0] - cur) * 100) : 100) + '%';
+    $('next').textContent = nxt ? `${(nxt[0] - xp).toLocaleString()} XP to ${nxt[1]}` : 'Max level reached';
+    $('since').textContent = since(p.joined || p.added_at);
+    const st = (prog && prog.streak) || 0; $('streak').textContent = st ? `🔥 ${st} day${st === 1 ? '' : 's'}` : 'Check in to start one';
+    $('role').textContent = p.role === 'admin' ? 'Admin' : 'Member';
+    $('dsc').textContent = p.discord_linked_at ? `Linked · ${p.discord_name || ''}` : 'Not linked';
+    $('email').textContent = (p.email || '').endsWith('@' + AX_AUTH.usernameDomain) ? 'Username account' : (p.email || '–');
+    showAvatar(p.avatar_url);
+    const g = (await db.rpc('my_goals')).data || {};
+    ['income', 'where', 'why', 'daily'].forEach(k => { $('g_' + k).value = g[k] || ''; });
+    (g.top || []).forEach((t, n) => { if ($('g_' + (n + 1))) $('g_' + (n + 1)).value = t || ''; });
+    if (g.updated_at) $('gmsg').textContent = 'Last saved ' + new Date(g.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch (_) { $('pmsg').className = 'msg err'; $('pmsg').textContent = 'Couldn’t load your profile. Refresh to try again.'; }
+
+  // Photo: shrink to a 400px square in the browser, then upload to your own folder.
+  const square = file => new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 400;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 400, 400);
+      c.toBlob(b => b ? res(b) : rej(new Error('convert')), 'image/webp', 0.88);
+    }; img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f || !session) return;
+    const m = $('pmsg'); m.className = 'msg'; m.textContent = 'Uploading…';
+    try {
+      if (f.size > 15e6) throw new Error('big');
+      const blob = await square(f);
+      const path = `${session.user.id}/avatar-${Date.now()}.webp`;
+      const up = await db.storage.from('avatars').upload(path, blob, { contentType: 'image/webp', upsert: true });
+      if (up.error) throw up.error;
+      const url = db.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const r = await db.rpc('set_my_avatar', { p_url: url }); if (r.error) throw r.error;
+      showAvatar(url); m.className = 'msg ok'; m.textContent = 'Photo updated.';
+    } catch (err) { m.className = 'msg err'; m.textContent = err && err.message === 'big' ? 'That file is too big. Try a smaller photo.' : 'Couldn’t upload that photo. Try a JPG or PNG.'; }
+  });
+  $('rmphoto').addEventListener('click', async () => {
+    const r = await db.rpc('set_my_avatar', { p_url: null });
+    if (!r.error) { showAvatar(null); $('pmsg').className = 'msg ok'; $('pmsg').textContent = 'Photo removed.'; }
+  });
+
+  $('gform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = id => $(id).value.trim();
+    const goals = { income: v('g_income'), where: v('g_where'), top: [v('g_1'), v('g_2'), v('g_3')], why: v('g_why'), daily: v('g_daily') };
+    $('gsave').disabled = true; $('gmsg').className = 'msg'; $('gmsg').textContent = 'Saving…';
+    const r = await db.rpc('set_my_goals', { p_goals: goals });
+    $('gsave').disabled = false;
+    if (r.error) { $('gmsg').className = 'msg err'; $('gmsg').textContent = 'Couldn’t save. Try again.'; }
+    else { $('gmsg').className = 'msg ok'; $('gmsg').textContent = 'Saved. Now go get it.'; }
+  });
+})();
+</script>
+</body>
+</html>
