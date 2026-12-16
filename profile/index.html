@@ -22,6 +22,11 @@ h1{font-size:clamp(32px,5vw,52px);margin-bottom:22px}
 .av label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
 .av label svg{width:18px;height:18px}
 .av input{position:absolute;opacity:0;width:1px;height:1px}
+.av img,.av .ph{cursor:pointer}
+.av.busy::after{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(5,5,8,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='18' fill='none' stroke='%2300E5FF' stroke-width='4' stroke-dasharray='80 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/46px no-repeat}
+.pick{display:flex;margin:0 auto 12px;min-height:46px;padding:0 22px;border-radius:12px;border:1px solid rgba(0,229,255,.5);background:rgba(0,229,255,.1);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;align-items:center;justify-content:center}
+.pick:hover{background:rgba(0,229,255,.18)}.pick:disabled{opacity:.6;cursor:default}
+.pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nm{font:700 28px/1.1 Cinzel,Georgia,serif;margin:0;overflow-wrap:anywhere}
 .rank{display:inline-block;margin-top:8px;font-weight:700;font-size:16px;color:var(--rk,var(--gold))}
 .lvof{display:block;color:var(--soft);font-size:13px;margin-top:2px}
@@ -52,8 +57,10 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
   <div class="grid">
     <section class="card me" id="me">
       <div class="av"><div class="ph" id="ph">A</div><img id="img" alt="Your profile picture" hidden>
-        <label title="Change photo"><input type="file" id="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a profile picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></label>
+        <label title="Change photo"><input type="file" id="file" accept="image/*" aria-label="Upload a profile picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></label>
       </div>
+      <button type="button" class="pick" id="pickphoto">Add a photo</button>
+      <p style="text-align:center;margin:0 0 10px" class="msg" id="pmsg" role="status"></p>
       <p class="nm" id="nm">&nbsp;</p>
       <span class="rank" id="rank">🌱 Beginner</span><span class="lvof" id="lvof">Level 1 of 10</span>
       <div class="bar" role="progressbar" aria-label="XP to next level" id="bar"><i id="fill"></i></div>
@@ -66,7 +73,6 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
         <li><span>Email</span><b id="email">–</b></li>
       </ul>
       <p class="small"><button type="button" id="rmphoto" hidden>Remove photo</button></p>
-      <p class="msg" id="pmsg" role="status"></p>
     </section>
     <section class="card goals">
       <h2>Your 6-month goals</h2>
@@ -101,6 +107,7 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
   };
   const showAvatar = url => {
     if (url) { $('img').src = url; $('img').hidden = false; $('ph').hidden = true; $('rmphoto').hidden = false; }
+    if ($('pickphoto')) $('pickphoto').textContent = url ? 'Change photo' : 'Add a photo';
     else { $('img').hidden = true; $('ph').hidden = false; $('rmphoto').hidden = true; }
   };
   let session = null;
@@ -130,27 +137,53 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     if (g.updated_at) $('gmsg').textContent = 'Last saved ' + new Date(g.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   } catch (_) { $('pmsg').className = 'msg err'; $('pmsg').textContent = 'Couldn’t load your profile. Refresh to try again.'; }
 
-  // Photo: shrink to a 400px square in the browser, then upload to your own folder.
-  const square = file => new Promise((res, rej) => {
-    const img = new Image(); img.onload = () => {
-      const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 400;
-      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 400, 400);
-      c.toBlob(b => b ? res(b) : rej(new Error('convert')), 'image/webp', 0.88);
-    }; img.onerror = rej; img.src = URL.createObjectURL(file);
-  });
+  // Photo: shrink to a 400px square in the browser (works with iPhone photos), then upload to your own folder.
+  const loadImg = async file => {
+    if (window.createImageBitmap) { try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (_) {} }
+    return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('read')); i.src = URL.createObjectURL(file); });
+  };
+  const square = async file => {
+    const img = await loadImg(file);
+    const w = img.width, h = img.height, sz = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 400;
+    const g = c.getContext('2d'); g.fillStyle = '#120f19'; g.fillRect(0, 0, 400, 400);
+    g.drawImage(img, (w - sz) / 2, (h - sz) / 2, sz, sz, 0, 0, 400, 400);
+    const enc = t => new Promise(r => c.toBlob(r, t, 0.88));
+    let blob = await enc('image/webp');
+    if (!blob || blob.type !== 'image/webp') blob = await enc('image/jpeg');   // iPhones can't make WebP, so use JPG
+    if (!blob) throw new Error('convert');
+    return blob;
+  };
+  const avBox = document.querySelector('.av');
+  const busy = on => { avBox.classList.toggle('busy', on); $('pickphoto').disabled = on; $('pickphoto').textContent = on ? 'Uploading…' : ($('img').hidden ? 'Add a photo' : 'Change photo'); };
+  $('pickphoto').addEventListener('click', () => $('file').click());
+  $('ph').addEventListener('click', () => $('file').click());
+  $('img').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f || !session) return;
-    const m = $('pmsg'); m.className = 'msg'; m.textContent = 'Uploading…';
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const m = $('pmsg'); m.className = 'msg'; m.textContent = 'Uploading your photo…';
+    busy(true);
     try {
-      if (f.size > 15e6) throw new Error('big');
-      const blob = await square(f);
-      const path = `${session.user.id}/avatar-${Date.now()}.webp`;
-      const up = await db.storage.from('avatars').upload(path, blob, { contentType: 'image/webp', upsert: true });
+      if (f.size > 60e6) throw new Error('big');
+      const sess = (await AX.session()) || session; if (!sess) throw new Error('signin');
+      session = sess;
+      const blob = await Promise.race([square(f), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 30000))]);
+      const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = `${sess.user.id}/avatar-${Date.now()}.${ext}`;
+      const up = await db.storage.from('avatars').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' });
       if (up.error) throw up.error;
       const url = db.storage.from('avatars').getPublicUrl(path).data.publicUrl;
       const r = await db.rpc('set_my_avatar', { p_url: url }); if (r.error) throw r.error;
       showAvatar(url); m.className = 'msg ok'; m.textContent = 'Photo updated.';
-    } catch (err) { m.className = 'msg err'; m.textContent = err && err.message === 'big' ? 'That file is too big. Try a smaller photo.' : 'Couldn’t upload that photo. Try a JPG or PNG.'; }
+    } catch (err) {
+      const k = err && err.message;
+      m.className = 'msg err';
+      m.textContent = k === 'big' ? 'That file is too big. Try a different photo.'
+        : k === 'signin' ? 'Your sign-in expired. Refresh the page and try again.'
+        : k === 'read' || k === 'convert' ? 'Couldn’t open that photo. Try a different one, or take a screenshot of it and upload that.'
+        : k === 'slow' ? 'That took too long. Check your connection and try again.'
+        : 'Couldn’t upload that photo. Try again in a moment.';
+      console.error('avatar upload', err);
+    } finally { e.target.value = ''; busy(false); }
   });
   $('rmphoto').addEventListener('click', async () => {
     const r = await db.rpc('set_my_avatar', { p_url: null });
