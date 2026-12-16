@@ -22,6 +22,9 @@ On level-up the bot posts in the level-up channel and gives the member a role wi
 
 ## Setup
 
+Already done: the **Aescendex** app (ID 1582682141286989876) is created with your logo, both intents are on, and it's in the Aescendex Co. server.
+
+
 1. **Discord app.** At discord.com/developers/applications: New Application → "Aescendex". In **Bot**, turn on **Server Members Intent** and **Message Content Intent**, then **Reset Token** and copy it (keep it secret).
 2. **Invite it.** In **OAuth2 → URL Generator**, tick `bot` and `applications.commands`, then permissions: View Channels, Send Messages, Embed Links, Read Message History, Manage Roles. Open the link and pick the Aescendex server. In Server Settings → Roles, drag the bot's role above the level roles.
 3. **IDs.** In Discord, Settings → Advanced → Developer Mode on. Right-click the server → Copy Server ID. Right-click the level-up channel and the wins channel → Copy Channel ID.
@@ -30,7 +33,7 @@ On level-up the bot posts in the level-up channel and gives the member a role wi
 
 ```
 DISCORD_TOKEN=...
-GUILD_ID=...
+GUILD_ID=1476095624024690721
 SUPABASE_URL=https://ifzntpcbubwajolloord.supabase.co
 SUPABASE_SERVICE_KEY=...
 LEVELUP_CHANNEL_ID=...   (optional)
