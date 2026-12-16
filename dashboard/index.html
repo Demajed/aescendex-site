@@ -128,6 +128,13 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .dsc button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .dsc code{font:700 16px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#fff;background:rgba(0,0,0,.35);padding:6px 9px;border-radius:7px}
 .dsc.ok{border-color:rgba(0,229,255,.35);background:rgba(0,229,255,.08);color:#c9f7ff}
+.dsc.live{display:inline-flex;width:fit-content;max-width:100%;flex-wrap:nowrap;gap:8px;margin-top:12px;padding:6px 12px 6px 10px;border-radius:999px;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1);color:#d9fbe9;font-size:12.5px}
+.dsc.live i{width:8px;height:8px;border-radius:50%;background:#34D399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:dsclive 1.6s infinite}
+.dsc.live b{font-weight:600}
+.dsc.live em{font-style:normal;font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#34D399}
+.dsc.live .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes dsclive{70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@media(prefers-reduced-motion:reduce){.dsc.live i{animation:none}}
 .xpline{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:12.5px;color:var(--soft)}
 .xpline b{color:#fff;font-weight:600}
 .streak{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;font-weight:600;color:#ffd6a3;background:rgba(255,140,60,.12);border:1px solid rgba(255,160,80,.25);padding:4px 10px;border-radius:999px;align-self:flex-start}
@@ -183,11 +190,11 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 }
 </style>
 <style>
-.mm-wrap{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));left:calc(max(20px,env(safe-area-inset-left)) + clamp(300px,30vw,400px) + 16px);right:calc(max(24px,env(safe-area-inset-right)) + clamp(280px,30vw,420px) + 16px);display:flex;justify-content:center;pointer-events:none}
-.mm{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 20px 13px;border-radius:18px;background:rgba(8,6,14,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,63,176,.45);box-shadow:0 0 30px rgba(255,63,176,.18),0 14px 40px rgba(0,0,0,.45);text-align:center;max-width:100%}
+.mm-wrap{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));left:calc(max(20px,env(safe-area-inset-left)) + clamp(300px,30vw,400px) + 14px);right:calc(max(24px,env(safe-area-inset-right)) + clamp(280px,30vw,420px) + 14px);display:flex;justify-content:stretch;pointer-events:none}
+.mm{pointer-events:auto;flex:1;width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 20px 14px;border-radius:18px;background:rgba(8,6,14,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,63,176,.45);box-shadow:0 0 30px rgba(255,63,176,.18),0 14px 40px rgba(0,0,0,.45);text-align:center;max-width:100%}
 .mm-t{font:700 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#ff7ccc;margin:0}
 .mm-when{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#e9e4f2;margin:0}
-.mm-clock{display:flex;gap:8px;margin:2px 0 0}
+.mm-clock{display:flex;gap:clamp(8px,1.6vw,22px);margin:2px 0 0}
 .mm-u{display:flex;flex-direction:column;align-items:center;min-width:48px}
 .mm-u b{font:700 26px/1 Cinzel,Georgia,serif;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(243,201,105,.35)}
 .mm-u small{margin-top:4px;font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a49cb8}
@@ -447,7 +454,8 @@ try {
   const DSC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.8-3.6-13.7ZM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
   const discordBox = p => {
     const box = $('dsc'); box.hidden = false;
-    if (p.discord) { box.className = 'dsc ok'; box.innerHTML = DSC_ICON + '<span>Discord linked. XP you earn in the server counts here too.</span>'; return; }
+    if (p.discord) { box.className = 'dsc live'; box.title = 'Discord linked. XP you earn in the server counts here too.'; box.innerHTML = '<i aria-hidden="true"></i><b>Discord</b><em>Live</em><span class="sr-only"> (linked: XP you earn in the server counts here too)</span>'; return; }
+    box.removeAttribute('title');
     box.className = 'dsc';
     box.innerHTML = DSC_ICON + '<span>Level up in Discord too. Link your account to combine your XP.</span><button type="button" id="dscgo">Connect Discord</button>';
     $('dscgo').addEventListener('click', async e => {

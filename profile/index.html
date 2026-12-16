@@ -25,6 +25,22 @@ h1{font-size:clamp(32px,5vw,52px);margin-bottom:22px}
 .av img,.av .ph{cursor:pointer}
 .av.busy::after{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(5,5,8,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='18' fill='none' stroke='%2300E5FF' stroke-width='4' stroke-dasharray='80 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/46px no-repeat}
 .pick{display:flex;margin:0 auto 12px;min-height:46px;padding:0 22px;border-radius:12px;border:1px solid rgba(0,229,255,.5);background:rgba(0,229,255,.1);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;align-items:center;justify-content:center}
+.crop{width:min(420px,calc(100vw - 24px));padding:20px 18px 18px;border-radius:20px;border:1px solid rgba(243,201,105,.4);background:#0d0a16;color:#fff;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.crop::backdrop{background:rgba(3,2,8,.78);backdrop-filter:blur(4px)}
+.crop h2{margin:0;text-align:center;font:700 22px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
+.crop-sub{margin:6px 0 14px;text-align:center;color:var(--soft);font-size:13.5px}
+.crop-stage{position:relative;width:min(320px,100%);aspect-ratio:1;margin:0 auto;border-radius:16px;overflow:hidden;background:#120f19}
+.crop-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.crop-stage canvas:active{cursor:grabbing}
+.crop-stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;background:radial-gradient(circle closest-side,transparent 99%,rgba(5,3,10,.62) 100%)}
+.crop-stage::before{content:"";position:absolute;inset:0;margin:auto;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 2px rgba(0,229,255,.75);pointer-events:none;z-index:1}
+.crop-stage:focus-within::before{box-shadow:0 0 0 3px var(--gold)}
+.crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 6px 4px;color:var(--soft);font-size:20px}
+.crop-zoom input{flex:1;accent-color:var(--cyan);min-height:32px}
+.crop-btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.crop-btns .pick{margin:0}
+.crop-cancel{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#ddd6ea;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.crop-cancel:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .pick:hover{background:rgba(0,229,255,.18)}.pick:disabled{opacity:.6;cursor:default}
 .pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .nm{font:700 28px/1.1 Cinzel,Georgia,serif;margin:0;overflow-wrap:anywhere}
@@ -88,6 +104,13 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     </section>
   </div>
 </main>
+<dialog class="crop" id="crop" aria-labelledby="cropT">
+  <h2 id="cropT">Adjust your photo</h2>
+  <p class="crop-sub">Drag to move it. Pinch, scroll or use the slider to zoom.</p>
+  <div class="crop-stage"><canvas id="cropCv" width="400" height="400" tabindex="0" aria-label="Photo preview. Use arrow keys to move and plus or minus to zoom."></canvas></div>
+  <label class="crop-zoom"><span aria-hidden="true">−</span><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></label>
+  <div class="crop-btns"><button type="button" class="crop-cancel" id="cropCancel">Cancel</button><button type="button" class="pick" id="cropSave">Save photo</button></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/assets/auth-config.js"></script>
 <script src="/assets/auth.js"></script>
@@ -142,17 +165,44 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     if (window.createImageBitmap) { try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (_) {} }
     return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('read')); i.src = URL.createObjectURL(file); });
   };
-  const square = async file => {
-    const img = await loadImg(file);
-    const w = img.width, h = img.height, sz = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 400;
-    const g = c.getContext('2d'); g.fillStyle = '#120f19'; g.fillRect(0, 0, 400, 400);
-    g.drawImage(img, (w - sz) / 2, (h - sz) / 2, sz, sz, 0, 0, 400, 400);
-    const enc = t => new Promise(r => c.toBlob(r, t, 0.88));
-    let blob = await enc('image/webp');
-    if (!blob || blob.type !== 'image/webp') blob = await enc('image/jpeg');   // iPhones can't make WebP, so use JPG
-    if (!blob) throw new Error('convert');
-    return blob;
-  };
+  // Adjust step: drag to move, pinch / scroll / slider to zoom. Resolves with a 400px square blob, or null if cancelled.
+  const adjust = img => new Promise(resolve => {
+    const dlg = $('crop'), cv = $('cropCv'), zoom = $('cropZoom'), g = cv.getContext('2d');
+    const W = img.width, H = img.height, base = Math.max(400 / W, 400 / H);   // smallest scale that fills the circle
+    let z = 1, x = 0, y = 0;                                                      // zoom and offset (in 400px canvas units)
+    const clamp = () => { const s = base * z, mx = Math.max(0, (W * s - 400) / 2), my = Math.max(0, (H * s - 400) / 2); x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y)); };
+    const draw = (ctx = g) => { const s = base * z; ctx.fillStyle = '#120f19'; ctx.fillRect(0, 0, 400, 400); ctx.drawImage(img, 200 - W * s / 2 + x, 200 - H * s / 2 + y, W * s, H * s); };
+    const setZoom = (nz, cx = 200, cy = 200) => { nz = Math.min(4, Math.max(1, nz)); const k = nz / z; x = (x - (cx - 200)) * k + (cx - 200); y = (y - (cy - 200)) * k + (cy - 200); z = nz; zoom.value = z; clamp(); draw(); };
+    const toCv = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) * 400 / r.width, (cy - r.top) * 400 / r.height]; };
+    const pts = new Map(); let pinch = null;
+    const down = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z }; } };
+    const move = e => {
+      if (!pts.has(e.pointerId)) return; e.preventDefault();
+      const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const [mx, my] = toCv((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); setZoom(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, mx, my); return; }
+      const r = cv.getBoundingClientRect(); x += (e.clientX - prev[0]) * 400 / r.width; y += (e.clientY - prev[1]) * 400 / r.height; clamp(); draw();
+    };
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+    const wheel = e => { e.preventDefault(); const [mx, my] = toCv(e.clientX, e.clientY); setZoom(z * Math.exp(-e.deltaY * 0.0015), mx, my); };
+    const key = e => { const st = 12; if (e.key === 'ArrowLeft') x += st; else if (e.key === 'ArrowRight') x -= st; else if (e.key === 'ArrowUp') y += st; else if (e.key === 'ArrowDown') y -= st; else if (e.key === '+' || e.key === '=') return setZoom(z + .1); else if (e.key === '-') return setZoom(z - .1); else return; e.preventDefault(); clamp(); draw(); };
+    const onZoom = () => setZoom(+zoom.value);
+    const finish = async ok => {
+      cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
+      cv.removeEventListener('wheel', wheel); cv.removeEventListener('keydown', key); zoom.removeEventListener('input', onZoom);
+      $('cropSave').onclick = $('cropCancel').onclick = null; dlg.onclose = null; if (dlg.open) dlg.close();
+      if (!ok) return resolve(null);
+      const out = document.createElement('canvas'); out.width = out.height = 400; draw(out.getContext('2d'));
+      const enc = t => new Promise(r => out.toBlob(r, t, 0.9));
+      let blob = await enc('image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await enc('image/jpeg');   // iPhones can't make WebP, so use JPG
+      resolve(blob);
+    };
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('keydown', key); zoom.addEventListener('input', onZoom);
+    $('cropSave').onclick = () => finish(true); $('cropCancel').onclick = () => finish(false); dlg.onclose = () => finish(false);
+    zoom.value = 1; clamp(); draw();
+    dlg.showModal(); cv.focus();
+  });
   const avBox = document.querySelector('.av');
   const busy = on => { avBox.classList.toggle('busy', on); $('pickphoto').disabled = on; $('pickphoto').textContent = on ? 'Uploading…' : ($('img').hidden ? 'Add a photo' : 'Change photo'); };
   $('pickphoto').addEventListener('click', () => $('file').click());
@@ -160,13 +210,17 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
   $('img').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    const m = $('pmsg'); m.className = 'msg'; m.textContent = 'Uploading your photo…';
+    const m = $('pmsg'); m.className = 'msg'; m.textContent = 'Opening your photo…';
     busy(true);
     try {
       if (f.size > 60e6) throw new Error('big');
+      const img = await Promise.race([loadImg(f), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 30000))]);
+      m.textContent = 'Drag to position it, pinch or use the slider to zoom.';
+      const blob = await adjust(img);
+      if (!blob) { m.className = 'msg'; m.textContent = ''; return; }
+      m.textContent = 'Uploading your photo…';
       const sess = (await AX.session()) || session; if (!sess) throw new Error('signin');
       session = sess;
-      const blob = await Promise.race([square(f), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 30000))]);
       const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
       const path = `${sess.user.id}/avatar-${Date.now()}.${ext}`;
       const up = await db.storage.from('avatars').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' });
