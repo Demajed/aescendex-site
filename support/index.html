@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Support · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.wrap{max-width:860px}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:8px}
+.lead{color:var(--soft);margin:0 0 26px;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,26px)}
+.step{display:flex;align-items:baseline;gap:10px;margin:0 0 14px;font:700 13px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.step span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(243,201,105,.15);letter-spacing:0}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin:0 0 26px;padding:0;border:0}
+.topics legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.topic{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .15s,background .15s}
+.topic:hover{border-color:rgba(0,229,255,.45)}
+.topic input{position:absolute;opacity:0;pointer-events:none}
+.topic .ic{font-size:20px;flex:none;width:28px;text-align:center}
+.topic b{font-weight:600;font-size:14.5px;line-height:1.3}
+.topic:has(input:checked){border-color:var(--cyan);background:rgba(0,229,255,.1);box-shadow:0 0 0 1px var(--cyan) inset}
+.topic:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+label.f{display:block;font-weight:600;font-size:14px;margin:0 0 8px}
+textarea{width:100%;min-height:170px;resize:vertical;padding:14px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:#0d0a16;color:#fff;font:400 16px/1.55 Inter,system-ui,sans-serif;box-sizing:border-box}
+textarea:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:transparent}
+.meta{display:flex;justify-content:space-between;gap:10px;margin:8px 2px 0;font-size:13px;color:var(--soft)}
+.from{margin:18px 0 0;font-size:13.5px;color:var(--soft)}
+.from b{color:#fff}
+.send{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;min-height:50px;padding:0 28px;border:0;border-radius:13px;background:linear-gradient(90deg,var(--pink),var(--cyan));color:#08060f;font:800 15px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.send:disabled{opacity:.55;cursor:default}
+.send:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.msg{margin:14px 0 0;font-size:14.5px}
+.msg.err{color:#ff8a9b}
+.done{text-align:center;padding:30px 10px}
+.done .big{font-size:46px}
+.done h2{font:700 26px/1.2 Cinzel,Georgia,serif;color:var(--gold);margin:10px 0 8px}
+.done p{color:var(--soft);margin:0 auto 18px;max-width:46ch}
+.alt{margin:18px 2px 0;font-size:13.5px;color:var(--soft)}
+.alt a{color:var(--cyan)}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Support</h1>
+  <p class="lead">Questions, problems or feedback? Pick what it’s about, write your message, and it goes straight to the Aescendex team.</p>
+
+  <!-- Netlify Forms: the form below is what Netlify reads when the site deploys. -->
+  <form class="card" id="sform" name="support" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+    <input type="hidden" name="form-name" value="support">
+    <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <input type="hidden" name="member_email" id="f_email">
+    <input type="hidden" name="member_name" id="f_name">
+    <input type="hidden" name="subject" id="f_subject">
+
+    <p class="step"><span>1</span>What do you need help with?</p>
+    <fieldset class="topics" id="topics"><legend>Topic</legend></fieldset>
+
+    <p class="step"><span>2</span>Your message</p>
+    <label class="f" for="message">Tell us what’s going on</label>
+    <textarea id="message" name="message" maxlength="3000" placeholder="Give us as much detail as you can, e.g. what you tried and what happened."></textarea>
+    <div class="meta"><span id="tip">Pick a topic above first.</span><span id="count">0 / 3000</span></div>
+    <p class="from" id="from"></p>
+    <button class="send" id="send" type="submit">Send message</button>
+    <p class="msg" id="smsg" role="status" aria-live="polite"></p>
+    <p class="alt">Prefer email? Write to <a href="mailto:aescendexcollc@gmail.com">aescendexcollc@gmail.com</a>.</p>
+  </form>
+
+  <section class="card done" id="done" hidden tabindex="-1">
+    <div class="big" aria-hidden="true">✅</div>
+    <h2>Message sent</h2>
+    <p>Thanks. The team will get back to you by email at <b id="doneEmail"></b>.</p>
+    <button class="send" type="button" id="again">Send another</button>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const TOPICS = [
+    ['🔐', 'I can’t sign in to my account'],
+    ['🔑', 'Username or password help'],
+    ['⚡', 'My XP, rank or streak isn’t updating'],
+    ['💬', 'Linking my Discord account'],
+    ['💼', 'Job board or applying to offers'],
+    ['📜', 'Scripts, frameworks or objection handling'],
+    ['🎙️', 'AI mock calls'],
+    ['🗓️', 'Masterminds and the schedule'],
+    ['💳', 'Billing or my membership'],
+    ['✍️', 'Something else, or feedback'],
+  ];
+  $('topics').insertAdjacentHTML('beforeend', TOPICS.map(([ic, t], k) =>
+    `<label class="topic"><input type="radio" name="topic" value="${t}"${k === 0 ? ' required' : ''}><span class="ic" aria-hidden="true">${ic}</span><b>${t}</b></label>`).join(''));
+
+  let who = { email: '', name: '' };
+  try {
+    const s = await AX.session();
+    if (s) {
+      who.email = s.user.email || '';
+      let me = {}; try { me = await AX.me(); } catch (_) {}
+      who.name = me.username || (s.user.user_metadata && (s.user.user_metadata.full_name || s.user.user_metadata.name)) || who.email.split('@')[0];
+    }
+  } catch (_) {}
+  const fakeMail = /@members\.aescendexco\.com$/i.test(who.email);
+  $('from').innerHTML = who.email && !fakeMail ? `Sending as <b>${who.name.replace(/[<>&]/g, '')}</b>. We’ll reply to <b>${who.email.replace(/[<>&]/g, '')}</b>.` : `Sending as <b>${(who.name || 'Member').replace(/[<>&]/g, '')}</b>. Add the best email to reach you in your message.`;
+
+  const ta = $('message');
+  ta.addEventListener('input', () => { $('count').textContent = `${ta.value.length} / 3000`; });
+  $('topics').addEventListener('change', () => { $('tip').textContent = 'Got it. Now write your message.'; ta.focus(); });
+
+  const enc = d => Object.keys(d).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(d[k])).join('&');
+  $('sform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const m = $('smsg'); m.className = 'msg';
+    const topic = (document.querySelector('input[name="topic"]:checked') || {}).value;
+    const text = ta.value.trim();
+    if (!topic) { m.className = 'msg err'; m.textContent = 'Pick what your message is about first.'; document.querySelector('input[name="topic"]').focus(); return; }
+    if (text.length < 5) { m.className = 'msg err'; m.textContent = 'Write a short message so we know how to help.'; ta.focus(); return; }
+    $('f_email').value = who.email; $('f_name').value = who.name;
+    $('f_subject').value = `Aescendex support: ${topic} (from ${who.name || 'a member'})`;
+    $('send').disabled = true; $('send').textContent = 'Sending…';
+    const data = { 'form-name': 'support', 'bot-field': '', member_email: who.email, member_name: who.name, subject: $('f_subject').value, topic, message: text };
+    try {
+      // Saved in the database too, so nothing is lost even if email is slow
+      AX.client.rpc('send_support_message', { p_topic: topic, p_message: text }).then(() => {}, () => {});
+      const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: enc(data) });
+      if (!r.ok) throw new Error('send ' + r.status);
+      $('doneEmail').textContent = who.email && !fakeMail ? who.email : 'the email in your message';
+      $('sform').hidden = true; $('done').hidden = false; $('done').focus();
+    } catch (err) {
+      m.className = 'msg err'; m.textContent = 'Couldn’t send that. Check your connection and try again, or email aescendexcollc@gmail.com.';
+    } finally { $('send').disabled = false; $('send').textContent = 'Send message'; }
+  });
+  $('again').addEventListener('click', () => { ta.value = ''; $('count').textContent = '0 / 3000'; document.querySelectorAll('input[name="topic"]').forEach(i => i.checked = false); $('done').hidden = true; $('sform').hidden = false; ta.focus(); });
+})();
+</script>
+</body>
+</html>
