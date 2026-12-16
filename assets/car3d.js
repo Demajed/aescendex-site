@@ -114,16 +114,16 @@ export function mountCar(host, opts = {}) {
   gl.rotation.x = -Math.PI / 2; gl.scale.set(1.25, 0.85, 1); gl.position.set(L * 0.35, 0.01, 0); gl.material.opacity = 0.45; car.add(gl);
 
   // Pink light trail streaming back along the grid from behind the car
-  const tcv = document.createElement('canvas'); tcv.width = 256; tcv.height = 16; const tx = tcv.getContext('2d');
-  const tgr = tx.createLinearGradient(0, 0, 256, 0);
-  tgr.addColorStop(0, 'rgba(255,90,200,1)'); tgr.addColorStop(.25, 'rgba(255,63,176,.75)'); tgr.addColorStop(1, 'rgba(255,63,176,0)');
-  tx.fillStyle = tgr; tx.fillRect(0, 0, 256, 16);
-  const vgr = tx.createLinearGradient(0, 0, 0, 16); vgr.addColorStop(0, 'rgba(0,0,0,1)'); vgr.addColorStop(.5, 'rgba(0,0,0,0)'); vgr.addColorStop(1, 'rgba(0,0,0,1)');
-  tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = vgr; tx.fillRect(0, 0, 256, 16);
-  const trailTex = new THREE.CanvasTexture(tcv);
+  const tr_tcv = document.createElement('canvas'); tr_tcv.width = 256; tr_tcv.height = 16; const tr_tx = tr_tcv.getContext('2d');
+  const tr_tgr = tr_tx.createLinearGradient(0, 0, 256, 0);
+  tr_tgr.addColorStop(0, 'rgba(255,90,200,1)'); tr_tgr.addColorStop(.25, 'rgba(255,63,176,.75)'); tr_tgr.addColorStop(1, 'rgba(255,63,176,0)');
+  tr_tx.fillStyle = tr_tgr; tr_tx.fillRect(0, 0, 256, 16);
+  const tr_vgr = tr_tx.createLinearGradient(0, 0, 0, 16); tr_vgr.addColorStop(0, 'rgba(0,0,0,1)'); tr_vgr.addColorStop(.5, 'rgba(0,0,0,0)'); tr_vgr.addColorStop(1, 'rgba(0,0,0,1)');
+  tr_tx.globalCompositeOperation = 'destination-out'; tr_tx.fillStyle = tr_vgr; tr_tx.fillRect(0, 0, 256, 16);
+  const tr_trailTex = new THREE.CanvasTexture(tr_tcv);
   const trails = [];
   const ribbon = (z, width, len, opacity, y) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, width), new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, width), new THREE.MeshBasicMaterial({ map: tr_trailTex, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     m.rotation.x = -Math.PI / 2; m.position.set(L - 0.05 + len / 2, y, z); car.add(m); trails.push(m); return m;
   };
   for (const z of [-0.62, 0.62]) { ribbon(z, 0.16, 9, 1, 0.03); ribbon(z, 0.6, 7, 0.35, 0.025); }
