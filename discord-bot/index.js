@@ -33,17 +33,19 @@ const client = new Client({
 });
 
 // ----- Level-up: announce and give the level's role -----
-async function ensureLevelRole(guild, name) {
+async function ensureLevelRole(guild, name, color) {
   let role = guild.roles.cache.find(r => r.name === name);
   if (!role) {
-    role = await guild.roles.create({ name, color: GOLD, hoist: false, mentionable: false, reason: 'Aescendex level role' });
+    role = await guild.roles.create({ name, color, hoist: false, mentionable: false, reason: 'Aescendex level role' });
+  } else if (role.color !== color) {
+    await role.setColor(color, 'Aescendex rank colour').catch(() => {});
   }
   return role;
 }
 
-async function applyLevelRole(member, levelName) {
+async function applyLevelRole(member, lvl) {
   try {
-    const keep = await ensureLevelRole(member.guild, levelName);
+    const keep = await ensureLevelRole(member.guild, lvl.role, lvl.color);
     const remove = member.roles.cache.filter(r => LEVEL_NAMES.includes(r.name) && r.id !== keep.id);
     if (remove.size) await member.roles.remove(remove, 'Level changed');
     if (!member.roles.cache.has(keep.id)) await member.roles.add(keep, 'Reached a new level');
@@ -53,9 +55,9 @@ async function applyLevelRole(member, levelName) {
 }
 
 async function onLevelUp(member, lvl, xp, channel) {
-  await applyLevelRole(member, lvl.role);
+  await applyLevelRole(member, lvl);
   const embed = new EmbedBuilder()
-    .setColor(GOLD)
+    .setColor(lvl.color)
     .setTitle(`${lvl.symbol} Level ${lvl.level}: ${lvl.name}`)
     .setDescription(`${member} just leveled up. Keep stacking.\n\`${bar(xp)}\` ${xp} XP` +
       (lvl.next !== null ? `\nNext: **${lvl.nextName}** at ${lvl.next} XP` : '\n**Max level reached. 👑 Prestige.**'))
@@ -83,7 +85,7 @@ const commands = [
 function rankEmbed(member, p) {
   const l = levelFor(p.xp);
   return new EmbedBuilder()
-    .setColor(PINK)
+    .setColor(l.color)
     .setAuthor({ name: member.displayName, iconURL: member.displayAvatarURL() })
     .setTitle(`${l.symbol} Level ${l.level} · ${l.name}`)
     .setDescription(`\`${bar(p.xp)}\` **${p.xp} XP**` +
