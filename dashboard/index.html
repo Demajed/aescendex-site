@@ -558,10 +558,10 @@ try {
   // On phones the board sits at the top of the menu so it's the first thing students see
   const mq = matchMedia('(max-width:760px)'), home = lb.parentNode, homeNext = lb.nextSibling;
   const place = () => { if (mq.matches) document.getElementById('opts').prepend(lb); else home.insertBefore(lb, homeNext); };
-  // On a computer, the top of the strip lines up with the menu's "Grow" heading
+  // On a computer, the top of the strip lines up with the menu's "Call reviews" item
   const align = () => {
     if (mq.matches) { lb.style.height = ''; return; }
-    const g = [...document.querySelectorAll('#opts .grp')].find(e => /grow/i.test(e.textContent));
+    const g = [...document.querySelectorAll('#opts .opt')].find(e => /call reviews/i.test(e.textContent)) || [...document.querySelectorAll('#opts .grp')].find(e => /grow/i.test(e.textContent));
     const opts = document.getElementById('opts');
     if (!g || !opts) return;
     const top = g.getBoundingClientRect().top + opts.scrollTop;   // where Grow sits with the menu scrolled to the top
