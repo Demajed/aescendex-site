@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hiring roadmap · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.wrap{max-width:980px}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:8px}
+h2{font:700 clamp(24px,3.4vw,32px)/1.15 Cinzel,Georgia,serif;margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 22px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,24px)}
+/* progress */
+.prog{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center;margin-bottom:28px}
+.prog .bar{grid-column:1/-1;height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .4s}
+.prog b{font-size:15px}.prog .xp{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.next{grid-column:1/-1;margin:2px 0 0;color:var(--soft);font-size:14.5px}.next b{color:#fff}
+/* road */
+.road{position:relative;display:grid;gap:18px;margin:0 0 40px;padding-left:34px}
+.road::before{content:"";position:absolute;left:13px;top:8px;bottom:8px;width:4px;border-radius:4px;background:linear-gradient(var(--pink),var(--cyan),var(--gold))}
+.stage{position:relative;scroll-margin-top:90px}
+.stage .dot{position:absolute;left:-34px;top:20px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 14px Inter,system-ui,sans-serif;background:#0b0814;border:3px solid var(--c);color:var(--c)}
+.stage.done .dot{background:var(--c);color:#0b0814}
+.stage h3{font:700 22px/1.2 Cinzel,Georgia,serif;margin:0}
+.stage .sum{color:var(--soft);margin:6px 0 14px}
+.cps{display:grid;gap:8px;margin:0 0 14px}
+.cp{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.025);cursor:pointer}
+.cp:hover{border-color:rgba(0,229,255,.4)}
+.cp input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--cyan);cursor:pointer}
+.cp span{flex:1;font-weight:500}
+.cp em{font-style:normal;font-weight:700;font-size:13px;color:var(--gold);white-space:nowrap}
+.cp:has(input:checked){border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+.cp:has(input:checked) span{color:#c9f7e3}
+.cp:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.act{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(0,229,255,.45);color:#fff;text-decoration:none;font-weight:600;font-size:14px;background:rgba(0,229,255,.07)}
+.act:hover{background:rgba(0,229,255,.15)}
+.act:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+details.more{margin-top:12px;border-top:1px solid rgba(255,255,255,.07);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--cyan);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+.cols h4{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.cols ul{margin:0;padding-left:18px;color:var(--soft);font-size:14.5px}.cols li{margin-bottom:5px}
+.cols .w h4{color:var(--pink)}.cols .p h4{color:var(--cyan)}.cols .e h4{color:#fff}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+/* extras */
+section.x{margin:0 0 36px}
+.flags{display:grid;gap:8px;margin-top:14px}
+.flag{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.flag div{padding:12px 14px;border-radius:12px;font-size:14.5px}
+.flag .g{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3)}
+.flag .r{background:rgba(255,63,176,.07);border:1px solid rgba(255,63,176,.3)}
+.flag-h{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.flag-h span:first-child{color:#34D399}.flag-h span:last-child{color:var(--pink)}
+@media(max-width:560px){.flag,.flag-h{grid-template-columns:1fr}.flag-h{display:none}.flag .g::before{content:"✓ ";color:#34D399}.flag .r::before{content:"✕ ";color:var(--pink)}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.tiles div{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.tiles b{display:block;margin-bottom:4px;color:var(--gold)}.tiles p{margin:0;color:var(--soft);font-size:14.5px}
+@media(max-width:640px){.tiles{grid-template-columns:1fr}}
+.note{margin:12px 0 0;padding:12px 16px;border-radius:12px;border:1px solid rgba(243,201,105,.4);font-size:14.5px}
+.qs{display:grid;gap:8px;margin-top:14px}
+.q{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px}
+.q b{color:var(--gold)}
+@media(max-width:520px){.q{grid-template-columns:1fr;gap:2px}}
+.copy{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:11px;background:var(--gold);color:#120d04;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:50;padding:12px 18px;border-radius:12px;background:#0f2a22;border:1px solid #34D399;color:#d9fbe9;font-weight:700;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.msg.err{color:#ff8a9b}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Hiring roadmap</h1>
+  <p class="lead">Six stops between you and your next setter or closer seat. Tick off each checkpoint as you hit it to earn XP, and jump straight to the tools for each step.</p>
+
+  <div class="card prog" aria-live="polite">
+    <b id="pcount">0 of 14 checkpoints</b><span class="xp" id="pxp">0 / 175 XP</span>
+    <div class="bar"><i id="pbar"></i></div>
+    <p class="next" id="pnext"></p>
+  </div>
+  <p class="msg" id="rmsg" role="status"></p>
+
+  <div class="road" id="road"></div>
+
+  <section class="x" id="flags"><h2>Green flags and red flags</h2><p class="lead" style="margin:0">One red flag isn’t always a deal-breaker. Several together usually are. Talking to a current or past rep is the fastest way to know.</p><div class="flag-h" style="margin-top:14px"><span>Green flag</span><span>Red flag</span></div><div class="flags" id="flaglist"></div></section>
+  <section class="x" id="pay"><h2>Understand the pay before you say yes</h2><p class="lead" style="margin:0">The number in the post is the start of the conversation, not the answer.</p><div class="tiles" id="paytiles"></div><p class="note">Tie every pay plan back to lead flow. A big OTE on weak leads can pay less than a modest one on strong, steady leads.</p></section>
+  <section class="x" id="ask"><h2>Questions to ask before you join</h2><p class="lead" style="margin:0">Good offers are happy to answer these. If an owner dodges questions about leads or pay, that tells you what working for them will be like.</p><div class="qs" id="qlist"></div><button class="copy" id="copyq" type="button">Copy the questions</button></section>
+  <section class="x" id="mistakes"><h2>Mistakes that cost the job</h2><div class="tiles" id="mist"></div></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const C = ['#FF3FB0', '#FF3FB0', '#00E5FF', '#00E5FF', '#F3C969', '#F3C969'];
+  // checkpoints match the database (id, label, XP)
+  const CP = {
+    1: [['tracker', 'Set up my application tracker', 5], ['shortlist', 'Shortlisted 3 offers that fit me', 10]],
+    2: [['loom', 'Recorded my Loom template', 10], ['calls', 'Picked my 2–3 best calls to share', 5], ['numbers', 'Built my numbers sheet', 5], ['applied5', 'Applied to 5 offers', 15]],
+    3: [['intro', 'Wrote my 60-second intro', 5], ['screening', 'Booked my first screening call', 15]],
+    4: [['mock', 'Did a mock role-play', 10], ['roleplay', 'Passed a role-play interview', 20]],
+    5: [['questions', 'Asked the key questions before joining', 10], ['payplan', 'Got the pay plan in writing', 15]],
+    6: [['signed', 'Signed with an offer', 30], ['week1', 'Finished my first week', 20]],
+  };
+  const ACT = {
+    1: [['/jobs/', '💼 Browse live offers']],
+    2: [['/jobs/', '💼 Apply on the job board'], ['/scripts/', '📜 Scripts & frameworks']],
+    3: [['/scripts/setting-framework/', '🧭 Setting framework'], ['#ask', '❓ Questions to ask']],
+    4: [['/communications/', '🎙️ Practice a mock call'], ['/objections/', '🛡️ Objection handling']],
+    5: [['#ask', '❓ Questions to ask'], ['#pay', '💳 Understand the pay']],
+    6: [['/scripts/closing-script/', '📞 Closing script'], ['/slides/', '🖥️ Communications lessons']],
+  };
+  const S = [
+    { t: 'Find the offer', s: 'Spot offers worth your time, and that fit your experience.',
+      e: ['Offers on the Aescendex job board, sales Discord communities, Instagram and LinkedIn posts, and referrals', 'Many posts are thin: a role, an OTE and a “DM me”', 'Good offers fill fast, sometimes within days'],
+      w: ['No pay structure, ticket size or revenue mentioned', 'Huge OTE claims with no details behind them', 'Offers outside your experience (B2B vs B2C, setter vs closer)'],
+      p: ['Keep a tracker: offer, date, contact, stage and next follow-up', 'Shortlist offers where your niche and role fit', 'Quality over quantity: ten tailored applications beat fifty generic ones'] },
+    { t: 'Apply', s: 'Loom, call recording and numbers, exactly the way the post asks for them.',
+      e: ['A personalized Loom is the norm, often with a call recording and a short form', 'Instructions are specific: “DM the word B2B”, “email a Loom and a call”', 'Many owners filter out anyone who doesn’t follow them'],
+      w: ['Being asked to pay to apply or to get the job', 'Long unpaid “test” work beyond a normal role-play', 'Forms asking for private details they don’t need yet'],
+      p: ['A Loom under two minutes: hook, experience, real numbers, why this offer, next step', 'Two or three of your best calls, cleared to share, with private client details removed', 'A numbers sheet with cash collected, close and show rates, and the offers behind them'] },
+    { t: 'Screening call', s: 'A short call to check your experience, fit and availability.',
+      e: ['Usually 15–30 minutes with the owner or sales manager', '“Walk me through your experience”, “What are your numbers?”, “Why this offer?”', 'Sometimes skipped, going straight to a role-play'],
+      w: ['They can’t clearly explain the offer, the audience or where leads come from', 'Pressure to commit on the spot before you’ve seen the pay plan', 'Talk about recruiting others more than about selling'],
+      p: ['Research their content, offer and audience beforehand', 'Prepare a 60-second, numbers-first summary of your experience', 'Treat it like discovery: ask your questions too'] },
+    { t: 'Role-play interview', s: 'They play the prospect. You show how you actually sell.',
+      e: ['A mock sales call, often a deliberately tough prospect', 'They grade discovery, tonality, objection handling, asking for the close and coachability', 'Feedback at the end, sometimes a second round'],
+      w: ['A “role-play” that turns into them selling you a course', 'No clear brief on the offer before you start', 'Feedback that’s only about buying more training'],
+      p: ['Ask for a few minutes to learn the offer before you begin', 'Run your full process: frame, discovery, pitch, close', 'Take feedback calmly and apply it right away if they let you go again'] },
+    { t: 'Offer & questions', s: 'Now you qualify them: leads, pay, support and fit.',
+      e: ['A verbal or written offer with a pay plan', 'Commission-only is common, especially for new offers', 'Some offers ask you to sign an agreement before starting'],
+      w: ['Vague pay: “we’ll figure it out later”', 'No lead source, or “find your own leads” with no pay for it', 'Dodging questions about past reps or why the seat is open'],
+      p: ['Ask the questions below and write the answers down', 'Get the pay plan, targets and trial terms in writing', 'If you can, talk to a current or past rep'] },
+    { t: 'Trial & onboarding', s: 'Ramp up, learn the offer and prove yourself early.',
+      e: ['Shadowing calls, learning the script and a ramp-up period before full lead flow', 'A trial or probation period, sometimes with activity targets', 'Call reviews and team meetings'],
+      w: ['A trial with no defined length, pay or outcome', 'No onboarding at all: “just jump on calls”', 'Payment dates slipping in your first weeks'],
+      p: ['Learn the offer fast: content, testimonials, objections', 'Ask for call reviews early and act on them', 'Hit your activity targets from day one'] },
+  ];
+  const ALL = Object.values(CP).flat(), TOTAL_XP = ALL.reduce((a, c) => a + c[2], 0);
+  let done = new Set();
+
+  $('road').innerHTML = S.map((x, i) => {
+    const n = i + 1;
+    return `<article class="stage card" id="s${n}" style="--c:${C[i]}"><span class="dot" aria-hidden="true">${n}</span>
+      <h3>${n}. ${esc(x.t)}</h3><p class="sum">${esc(x.s)}</p>
+      <div class="cps">${CP[n].map(([id, label, pts]) => `<label class="cp"><input type="checkbox" data-id="${id}"><span>${esc(label)}</span><em>+${pts} XP</em></label>`).join('')}</div>
+      <div class="acts">${ACT[n].map(([h, l]) => `<a class="act" href="${h}">${esc(l)}</a>`).join('')}</div>
+      <details class="more"><summary>What to expect, watch for and prepare</summary><div class="cols">
+        <div class="e"><h4>What to expect</h4><ul>${x.e.map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>
+        <div class="w"><h4>Look out for</h4><ul>${x.w.map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>
+        <div class="p"><h4>How to prepare</h4><ul>${x.p.map(v => `<li>${esc(v)}</li>`).join('')}</ul></div></div></details></article>`;
+  }).join('');
+
+  const paint = () => {
+    document.querySelectorAll('.cp input').forEach(b => { b.checked = done.has(b.dataset.id); });
+    const xp = ALL.filter(c => done.has(c[0])).reduce((a, c) => a + c[2], 0);
+    $('pcount').textContent = `${done.size} of ${ALL.length} checkpoints`;
+    $('pxp').textContent = `${xp} / ${TOTAL_XP} XP`;
+    $('pbar').style.width = (done.size / ALL.length * 100) + '%';
+    for (let n = 1; n <= 6; n++) $('s' + n).classList.toggle('done', CP[n].every(c => done.has(c[0])));
+    const nx = ALL.find(c => !done.has(c[0]));
+    const stageOf = id => +Object.keys(CP).find(k => CP[k].some(c => c[0] === id));
+    $('pnext').innerHTML = nx ? `Next up: <b>${esc(nx[1])}</b> · <a href="#s${stageOf(nx[0])}" style="color:var(--cyan)">Stage ${stageOf(nx[0])}</a>` : '<b>Roadmap complete.</b> You’re hired. Go set, close and ascend.';
+  };
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); };
+
+  try { const r = await AX.client.rpc('my_roadmap'); if (r.error) throw r.error; done = new Set(r.data || []); }
+  catch (_) { $('rmsg').className = 'msg err'; $('rmsg').textContent = 'Couldn’t load your progress. Refresh to try again.'; }
+  paint();
+
+  $('road').addEventListener('change', async e => {
+    const b = e.target.closest('input[data-id]'); if (!b) return;
+    const id = b.dataset.id, on = b.checked, pts = ALL.find(c => c[0] === id)[2];
+    b.disabled = true; $('rmsg').textContent = '';
+    try {
+      const r = await AX.client.rpc('roadmap_toggle', { p_id: id, p_done: on });
+      if (r.error) throw r.error;
+      done = new Set((r.data && r.data.done) || []);
+      paint();
+      if (on) toast(`+${pts} XP · Nice work`);
+    } catch (_) { b.checked = !on; $('rmsg').className = 'msg err'; $('rmsg').textContent = 'Couldn’t save that. Try again.'; }
+    finally { b.disabled = false; }
+  });
+
+  const FL = [['A clear, written pay plan', 'Vague pay: “we’ll figure it out later”'], ['Real lead flow they’ll tell you about', 'No lead source, or unpaid “find your own leads”'], ['Proof of results and happy clients', 'Pressure to buy their course to get the job'], ['Training, scripts and call reviews', 'No onboarding, just “jump on calls”'], ['Pays on time; past reps vouch for them', 'Asks you to pay to work, or avoids questions about past reps'], ['Answers your questions openly', 'Pushes you to decide on the spot']];
+  $('flaglist').innerHTML = FL.map(r => `<div class="flag"><div class="g">${esc(r[0])}</div><div class="r">${esc(r[1])}</div></div>`).join('');
+  const PT = [['OTE vs. reality', 'OTE is what a strong rep can earn. Ask what the average rep on the team actually earns.'], ['Base vs. commission', 'Commission-only is common. Know how you’ll cover your bills while you ramp up.'], ['Cash collected vs. deal value', 'Is your percentage on cash collected? How are payment plans paid out to you?'], ['Clawbacks and timing', 'Ask what happens on refunds, how often you’re paid, and whether you’re a contractor or employee.']];
+  $('paytiles').innerHTML = PT.map(t => `<div><b>${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('');
+  const Q = [['Leads', 'Where do leads come from, and how many calls a day can I expect?'], ['Rates', 'What are your current show and close rates?'], ['Pay', 'How exactly is commission calculated, and when is it paid?'], ['Refunds', 'What happens to my commission if a client refunds?'], ['Support', 'What training, scripts and call reviews do you provide?'], ['Team', 'How many reps are on the team, and why is this role open?'], ['Trial', 'How long is the trial, what are the targets, and what happens after it?']];
+  $('qlist').innerHTML = Q.map(q => `<div class="q"><b>${esc(q[0])}</b><span>“${esc(q[1])}”</span></div>`).join('');
+  $('copyq').addEventListener('click', async () => { const b = $('copyq'); try { await navigator.clipboard.writeText(Q.map(q => `${q[0]}: ${q[1]}`).join('\n')); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Copy blocked: select the text instead'; } setTimeout(() => b.textContent = 'Copy the questions', 2200); });
+  const M = [['Copy-paste applications', 'A generic Loom tells the owner you’ll run generic calls too.'], ['Inflating your numbers', 'Owners check, and word travels fast in small sales communities.'], ['Not asking about leads and pay', 'You find out weeks in that the offer was never going to pay.'], ['Going quiet after the interview', 'Send a thank-you and follow up within a day. Follow-up is a sales skill they’re watching.']];
+  $('mist').innerHTML = M.map(m => `<div><b>${esc(m[0])}</b><p>${esc(m[1])}</p></div>`).join('');
+})();
+</script>
+</body>
+</html>

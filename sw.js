@@ -1,5 +1,5 @@
 /* Aescendex app: pages load fresh when online and fall back to the saved copy offline. */
-const CACHE = 'aescendex-v12';
+const CACHE = 'aescendex-v13';
 const CORE = ['/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!same && !fonts) return;
   // Member pages are locked on the server: always go to the network, never keep a copy.
-  if (same && /^\/(dashboard|jobs|scripts|admin|setup|objections|communications|leaderboard|profile|slides|support)(\/|$)/.test(url.pathname)) return;
+  if (same && /^\/(dashboard|jobs|scripts|admin|setup|objections|communications|leaderboard|profile|slides|support|roadmap)(\/|$)/.test(url.pathname)) return;
   if (req.mode === 'navigate' || (same && /\.(html|js|webmanifest)$|\/$/.test(url.pathname))) {
     // Network first so new offers show up right away; saved copy when offline.
     e.respondWith(fetch(req).then(res => {
