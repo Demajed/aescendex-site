@@ -130,10 +130,12 @@ textarea:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:tra
     $('send').disabled = true; $('send').textContent = 'Sending…';
     const data = { 'form-name': 'support', 'bot-field': '', member_email: who.email, member_name: who.name, subject: $('f_subject').value, topic, message: text };
     try {
-      // Saved in the database too, so nothing is lost even if email is slow
-      AX.client.rpc('send_support_message', { p_topic: topic, p_message: text }).then(() => {}, () => {});
-      const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: enc(data) });
-      if (!r.ok) throw new Error('send ' + r.status);
+      // Two routes: a copy saved in the database, and the email (Netlify Forms). Either one counts as sent.
+      const [saved, mailed] = await Promise.all([
+        AX.client.rpc('send_support_message', { p_topic: topic, p_message: text }).then(r => !r.error, () => false),
+        fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: enc(data) }).then(r => r.ok, () => false),
+      ]);
+      if (!saved && !mailed) throw new Error('send');
       $('doneEmail').textContent = who.email && !fakeMail ? who.email : 'the email in your message';
       $('sform').hidden = true; $('done').hidden = false; $('done').focus();
     } catch (err) {
