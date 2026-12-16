@@ -32,7 +32,32 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .car3d{left:50%;top:56%;width:44%;height:44%;pointer-events:none}
 .car3d canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 4px rgba(255,63,176,.9)) drop-shadow(0 0 14px rgba(255,63,176,.45))}
 .has3d .car{display:none}
+/* Hyperdrive intro (assets/hyperdrive.js). Panels keep their places; each slides in from its own edge. */
+.hd-ov{position:fixed;inset:0;z-index:60;background:#000;transition:opacity .8s ease}
+.hd-ov canvas{width:100%;height:100%;display:block}
+.hd-ov.out{opacity:0;pointer-events:none}
+.hd-tag{position:fixed;left:0;right:0;top:16%;z-index:61;display:grid;justify-items:center;text-align:center;padding:0 16px;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .9s ease,transform .9s ease}
+.hd-tag.on{opacity:1;transform:none}
+.hd-tag.gone{opacity:0;transform:translateY(-70px) scale(.92);transition:opacity .6s ease-in,transform .6s ease-in}
+.hd-tag b{font:700 clamp(26px,6vw,64px)/1.05 Cinzel,Georgia,serif;color:#fff;text-shadow:0 0 22px #ff45b5,0 0 2px #fff}
+.hd-tag span{font:600 clamp(11px,1.4vw,15px)/1.4 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ffd6ef;margin-top:12px}
+html.hd-intro .mm-wrap{transform:translateY(calc(-100% - 120px));opacity:0}
+html.hd-intro .panel{transform:translateX(calc(-100% - 40px));opacity:0}
+html.hd-intro .welcome{transform:translateX(calc(100% + 40px));opacity:0}
+html.hd-intro .lb{transform:translateY(calc(100% + 40px));opacity:0}
+html.hd-intro.hd-in .mm-wrap,html.hd-intro.hd-in .panel,html.hd-intro.hd-in .welcome,html.hd-intro.hd-in .lb{transform:none;opacity:1;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s ease}
+html.hd-intro.hd-in .welcome{transition-delay:.12s}html.hd-intro.hd-in .mm-wrap{transition-delay:.24s}html.hd-intro.hd-in .lb{transition-delay:.36s}
+@media(max-width:760px){
+  html.hd-intro .welcome{transform:translateY(calc(-100% - 90px))}
+  html.hd-intro .panel{transform:translateY(calc(100% + 20px))}
+  html.hd-intro .mm-wrap,html.hd-intro .lb{transform:none;opacity:1}
+}
 </style>
+<script>
+/* Play the hyperdrive intro once per browser session (add ?intro to the URL to see it again). */
+(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(/[?&]intro\b/.test(location.search)||!sessionStorage.getItem('ax-hd')){sessionStorage.setItem('ax-hd','1');document.documentElement.classList.add('hd-intro')}}catch(e){}})();
+</script>
 </head>
 <body>
 <div class="stage" aria-hidden="true">
@@ -661,5 +686,6 @@ try {
   })();
 }
 </script>
+<script src="/assets/hyperdrive.js?v=1"></script>
 </body>
 </html>
