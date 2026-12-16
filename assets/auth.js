@@ -44,6 +44,7 @@
     async setUsername(u) { const { data, error } = await sb.rpc('set_my_username', { p_username: u }); if (error) throw error; return data; },
     async setPassword(pw) { const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; },
     async claim(kind) { const { data, error } = await sb.rpc('claim_xp', { p_kind: kind }); if (error) throw error; return data; },
+    async discordCode() { const { data, error } = await sb.rpc('create_discord_link_code'); if (error) throw error; return data; },
     async progress() { const { data, error } = await sb.rpc('my_progress'); if (error) throw error; return data; },
     async signOut() { try { await sb.auth.signOut(); } catch (_) {} setCookie(null); },
   };

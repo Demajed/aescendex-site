@@ -1,0 +1,152 @@
+// Aescendex leveling bot. Members earn XP for chatting, hanging out in voice, daily check-ins
+// and posting wins. XP and levels are shared with the aescendexco.com portal.
+const {
+  Client, GatewayIntentBits, Partials, Events, EmbedBuilder, PermissionFlagsBits,
+  SlashCommandBuilder, REST, Routes, MessageFlags,
+} = require('discord.js');
+const db = require('./db');
+const { levelFor, bar } = require('./levels');
+const { createXp, LEVEL_NAMES } = require('./xp');
+
+const env = k => (process.env[k] || '').trim();
+const TOKEN = env('DISCORD_TOKEN');
+const GUILD_ID = env('GUILD_ID');
+const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID');
+const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID');
+const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
+const GOLD = 0xF3C969, PINK = 0xFF45B5, CYAN = 0x00E5FF;
+
+for (const k of ['DISCORD_TOKEN', 'GUILD_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) {
+  if (!env(k)) { console.error(`Missing ${k}. Add it to the bot's environment variables.`); process.exit(1); }
+}
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers],
+  partials: [Partials.GuildMember],
+});
+
+// ----- Level-up: announce and give the level's role -----
+async function ensureLevelRole(guild, name) {
+  let role = guild.roles.cache.find(r => r.name === name);
+  if (!role) {
+    role = await guild.roles.create({ name, color: GOLD, hoist: false, mentionable: false, reason: 'Aescendex level role' });
+  }
+  return role;
+}
+
+async function applyLevelRole(member, levelName) {
+  try {
+    const keep = await ensureLevelRole(member.guild, levelName);
+    const remove = member.roles.cache.filter(r => LEVEL_NAMES.includes(r.name) && r.id !== keep.id);
+    if (remove.size) await member.roles.remove(remove, 'Level changed');
+    if (!member.roles.cache.has(keep.id)) await member.roles.add(keep, 'Reached a new level');
+  } catch (e) {
+    console.error('Level role:', e.message, '(the bot needs Manage Roles, and its role must sit above the level roles)');
+  }
+}
+
+async function onLevelUp(member, lvl, xp, channel) {
+  await applyLevelRole(member, lvl.name);
+  const embed = new EmbedBuilder()
+    .setColor(GOLD)
+    .setTitle(`⬆️ Level ${lvl.level}: ${lvl.name}`)
+    .setDescription(`${member} just leveled up. Keep stacking.\n\`${bar(xp)}\` ${xp} XP` +
+      (lvl.next !== null ? `\nNext: **${lvl.nextName}** at ${lvl.next} XP` : '\n**Max level reached. Ascended.**'))
+    .setThumbnail(member.displayAvatarURL());
+  const target = (LEVELUP_CHANNEL_ID && member.guild.channels.cache.get(LEVELUP_CHANNEL_ID)) || channel;
+  if (target && target.isTextBased()) await target.send({ embeds: [embed] }).catch(() => {});
+}
+
+const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
+
+// ----- Slash commands -----
+const commands = [
+  new SlashCommandBuilder().setName('rank').setDescription('See your level and XP')
+    .addUserOption(o => o.setName('member').setDescription('Someone else (optional)')),
+  new SlashCommandBuilder().setName('leaderboard').setDescription('Top members by XP'),
+  new SlashCommandBuilder().setName('daily').setDescription('Daily check-in: XP plus a streak bonus'),
+  new SlashCommandBuilder().setName('link').setDescription('Connect your Discord to your Aescendex portal account')
+    .addStringOption(o => o.setName('code').setDescription('The 6-character code from your dashboard').setRequired(true)),
+  new SlashCommandBuilder().setName('award').setDescription('Give a member bonus XP (admins)')
+    .addUserOption(o => o.setName('member').setDescription('Who').setRequired(true))
+    .addIntegerOption(o => o.setName('points').setDescription('How much XP (1 to 500)').setRequired(true).setMinValue(1).setMaxValue(500))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+].map(c => c.toJSON());
+
+function rankEmbed(member, p) {
+  const l = levelFor(p.xp);
+  return new EmbedBuilder()
+    .setColor(PINK)
+    .setAuthor({ name: member.displayName, iconURL: member.displayAvatarURL() })
+    .setTitle(`Level ${l.level} · ${l.name}`)
+    .setDescription(`\`${bar(p.xp)}\` **${p.xp} XP**` +
+      (l.next !== null ? `\n${l.next - p.xp} XP to **${l.nextName}**` : '\nMax level: Ascended'))
+    .addFields(
+      { name: 'Rank', value: `#${p.rank}`, inline: true },
+      { name: 'Streak', value: `🔥 ${p.streak} day${p.streak === 1 ? '' : 's'}`, inline: true },
+      { name: 'Portal', value: p.linked ? 'Linked ✅' : `Not linked: get a code on your [dashboard](${PORTAL}/dashboard/)`, inline: true },
+    );
+}
+
+client.on(Events.InteractionCreate, async i => {
+  if (!i.isChatInputCommand() || !i.inGuild()) return;
+  const name = i.member.displayName || i.user.username;
+  try {
+    if (i.commandName === 'rank') {
+      const target = i.options.getMember('member') || i.member;
+      const p = await db.profile(target.id);
+      return i.reply({ embeds: [rankEmbed(target, p)] });
+    }
+    if (i.commandName === 'leaderboard') {
+      const rows = await db.leaderboard(10);
+      const medal = n => ['🥇', '🥈', '🥉'][n] || `**${n + 1}.**`;
+      const lines = rows.filter(r => r.xp > 0).map((r, n) => `${medal(n)} <@${r.discord_id}> · ${levelFor(r.xp).name} · ${r.xp} XP`);
+      const embed = new EmbedBuilder().setColor(CYAN).setTitle('🏆 Aescendex leaderboard')
+        .setDescription(lines.join('\n') || 'No XP yet. Start chatting to get on the board.');
+      return i.reply({ embeds: [embed], allowedMentions: { parse: [] } });
+    }
+    if (i.commandName === 'daily') {
+      const r = await db.daily(i.user.id, name);
+      if (r.already) {
+        return i.reply({ content: `You already checked in today. 🔥 Streak: **${r.streak}**. Come back tomorrow.`, flags: MessageFlags.Ephemeral });
+      }
+      await i.reply(`✅ ${i.member} checked in: **+${r.given} XP** · 🔥 ${r.streak}-day streak`);
+      return xp.checkLevel(i.member, r.before, r.after, i.channel);
+    }
+    if (i.commandName === 'link') {
+      const r = await db.link(i.user.id, name, i.options.getString('code'));
+      if (!r.ok) return i.reply({ content: r.error, flags: MessageFlags.Ephemeral });
+      await i.reply({ content: `🔗 Linked to your Aescendex portal. Your website and Discord XP are now one level: **${r.after} XP**.`, flags: MessageFlags.Ephemeral });
+      return xp.checkLevel(i.member, r.before, r.after, i.channel);
+    }
+    if (i.commandName === 'award') {
+      const target = i.options.getMember('member');
+      const pts = i.options.getInteger('points');
+      if (!target || target.user.bot) return i.reply({ content: 'Pick a member.', flags: MessageFlags.Ephemeral });
+      const r = await xp.award(target, 'award', pts, i.channel);
+      return i.reply(`🎁 ${target} got **+${r.given} XP** from ${i.member}. Total: ${r.after} XP`);
+    }
+  } catch (e) {
+    console.error(i.commandName, e.message);
+    const reply = { content: 'Something went wrong. Try again in a minute.', flags: MessageFlags.Ephemeral };
+    if (i.replied || i.deferred) i.followUp(reply).catch(() => {}); else i.reply(reply).catch(() => {});
+  }
+});
+
+client.on(Events.MessageCreate, msg => {
+  if (msg.guildId !== GUILD_ID) return;
+  xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));
+});
+
+client.once(Events.ClientReady, async c => {
+  console.log(`Aescendex bot online as ${c.user.tag}`);
+  await new REST().setToken(TOKEN).put(Routes.applicationGuildCommands(c.user.id, GUILD_ID), { body: commands });
+  console.log('Slash commands ready: /rank /leaderboard /daily /link /award');
+  setInterval(() => {
+    const g = c.guilds.cache.get(GUILD_ID);
+    if (g) xp.voiceTick(g).catch(e => console.error('voice tick', e.message));
+  }, 60_000);
+});
+
+client.login(TOKEN);

@@ -37,7 +37,7 @@ function createXp({ db, log = console, now = () => Date.now(), winsChannelId = '
     }
     const text = (msg.content || '').trim();
     const t = now();
-    if (text.length >= RULES.chatMinChars && t - (lastChat.get(member.id) || 0) >= RULES.chatCooldownMs) {
+    if (text.length >= RULES.chatMinChars && (!lastChat.has(member.id) || t - lastChat.get(member.id) >= RULES.chatCooldownMs)) {
       lastChat.set(member.id, t);
       results.push(await award(member, 'chat', RULES.chatPoints, msg.channel));
     }
