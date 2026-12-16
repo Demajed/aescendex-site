@@ -19,9 +19,9 @@ export function mountCar(host, opts = {}) {
   // Lighting: warm sun ahead, pink rim from the horizon, cyan bounce from the grid
   scene.add(new THREE.HemisphereLight(0xb9a8ff, 0x0a1a2a, 0.9));
   const sun = new THREE.DirectionalLight(0xffd58a, 1.4); sun.position.set(1, 4, -10); scene.add(sun);
-  const rimL = new THREE.PointLight(0xff45b5, 18, 12, 1.6); rimL.position.set(-2.6, 1.6, -2.2); scene.add(rimL);
-  const rimR = new THREE.PointLight(0xff45b5, 14, 12, 1.6); rimR.position.set(2.8, 1.4, -1.5); scene.add(rimR);
-  const fill = new THREE.DirectionalLight(0xcfc4ff, 1.1); fill.position.set(-4, 3, 6); scene.add(fill);
+  const rimL = new THREE.PointLight(0xff45b5, 9, 12, 1.6); rimL.position.set(-2.6, 1.6, -2.2); scene.add(rimL);
+  const rimR = new THREE.PointLight(0xff45b5, 7, 12, 1.6); rimR.position.set(2.8, 1.4, -1.5); scene.add(rimR);
+  const fill = new THREE.DirectionalLight(0xe4e0ff, 1.5); fill.position.set(-4, 3, 6); scene.add(fill);
   const floor = new THREE.PointLight(0x00e5ff, 6, 6, 1.4); floor.position.set(0, -0.6, 1.5); scene.add(floor);
 
   // Fake chrome environment: a tiny gradient sky for reflections
@@ -33,10 +33,10 @@ export function mountCar(host, opts = {}) {
   scene.environment = env;
 
   const car = new THREE.Group(); scene.add(car);
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0xc9bdf5, metalness: 0.55, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: 0xd9d4ff, metalness: 0.35, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15, envMapIntensity: 0.6 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x120c26, metalness: 0.4, roughness: 0.6 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0820, metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 });
-  const edge = new THREE.LineBasicMaterial({ color: 0xff7ad0, transparent: true, opacity: 0.85 });
+  const edge = new THREE.LineBasicMaterial({ color: 0xff3fb0, transparent: true, opacity: 1, toneMapped: false });
 
   // Body: side profile (x = length, front at -x) extruded across the width, with bevelled edges
   const L = 2.25, HW = 0.98;
@@ -103,13 +103,18 @@ export function mountCar(host, opts = {}) {
   }
 
   // Shadow + pink road glow under the car
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.6), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
+  const scv = document.createElement('canvas'); scv.width = scv.height = 128; const sx = scv.getContext('2d');
+  const sgr = sx.createRadialGradient(64, 64, 8, 64, 64, 64); sgr.addColorStop(0, 'rgba(0,0,0,.75)'); sgr.addColorStop(.6, 'rgba(0,0,0,.35)'); sgr.addColorStop(1, 'rgba(0,0,0,0)');
+  sx.fillStyle = sgr; sx.fillRect(0, 0, 128, 128);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.005; car.add(sh);
-  const gl = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: 0xff45b5, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const gcv = document.createElement('canvas'); gcv.width = gcv.height = 128; const gx = gcv.getContext('2d');
+  const ggr = gx.createRadialGradient(64, 64, 4, 64, 64, 64); ggr.addColorStop(0, 'rgba(255,69,181,.55)'); ggr.addColorStop(1, 'rgba(255,69,181,0)'); gx.fillStyle = ggr; gx.fillRect(0, 0, 128, 128);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gcv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   gl.rotation.x = -Math.PI / 2; gl.scale.set(2.2, 1, 1); gl.position.set(L + 0.6, 0.01, 0); car.add(gl);
 
   // Car faces away from the viewer (driving toward the sun), slight angle so the side shows
-  car.rotation.y = -Math.PI / 2 + 0.32;
+  car.rotation.y = -Math.PI / 2 + 0.24;
 
   const size = () => { const w = W(), h = H(); if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   new ResizeObserver(size).observe(host); size();
