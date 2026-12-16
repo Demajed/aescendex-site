@@ -37,7 +37,7 @@ GUILD_ID=1476095624024690721
 SUPABASE_URL=https://ifzntpcbubwajolloord.supabase.co
 SUPABASE_SERVICE_KEY=...
 LEVELUP_CHANNEL_ID=1571740508995325952   (#system-data, the default)
-WINS_CHANNEL_ID=...      (optional)
+WINS_CHANNEL_ID=1546227370615251066   (#🍾・share-wins, the default)
 ```
 
 The logs should say "Aescendex bot online" and "Slash commands ready".
