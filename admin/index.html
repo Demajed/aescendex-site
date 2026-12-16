@@ -55,6 +55,16 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
 .un{display:inline-flex;align-items:center;gap:10px}
 .uav{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:2px solid rgba(243,201,105,.5);background:#1a1426}
 .uav.ph{display:inline-grid;place-items:center;font:700 13px Inter,system-ui,sans-serif;color:var(--gold)}
+.inbox{margin-top:34px}
+.inbox h2{font:700 24px/1.2 Cinzel,Georgia,serif;color:var(--gold);margin:0 0 6px}
+.msgs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.msgs li{padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.msgs .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:13px;color:var(--soft)}
+.msgs .top b{color:#fff;font-size:14px}
+.msgs .tp{display:inline-block;margin:8px 0 6px;padding:3px 10px;border-radius:999px;background:rgba(0,229,255,.1);color:var(--cyan);font-size:12.5px;font-weight:600}
+.msgs p{margin:0;white-space:pre-wrap;line-height:1.55}
+.msgs a{color:var(--cyan)}
+.msgs .mt{color:var(--soft)}
 </style>
 </head>
 <body>
@@ -80,6 +90,11 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
       <p class="msg" id="listMsg" role="status"></p>
     </section>
   </div>
+  <section class="inbox" aria-labelledby="inboxT">
+    <h2 id="inboxT">Support messages</h2>
+    <p class="hint">Sent from the Support page. Newest first. Each one is also emailed to aescendexcollc@gmail.com once email delivery is on.</p>
+    <ol class="msgs" id="msgs"><li class="mt">Loading…</li></ol>
+  </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/assets/auth-config.js"></script>
@@ -90,6 +105,20 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = AX.client;
+  // Support inbox
+  (async () => {
+    const box = document.getElementById('msgs'); if (!box) return;
+    try {
+      const { data, error } = await db.rpc('admin_support_messages', { p_limit: 100 });
+      if (error) throw error;
+      const e2 = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      box.innerHTML = (data || []).length ? data.map(m => {
+        const real = m.email && !/@members\.aescendexco\.com$/i.test(m.email);
+        const when = new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        return `<li><div class="top"><b>${e2(m.username || (m.email || '').split('@')[0] || 'Member')}</b><span>${real ? `<a href="mailto:${e2(m.email)}?subject=${encodeURIComponent('Re: ' + m.topic)}">Reply to ${e2(m.email)}</a> · ` : ''}${e2(when)}</span></div><span class="tp">${e2(m.topic)}</span><p>${e2(m.message)}</p></li>`;
+      }).join('') : '<li class="mt">No messages yet.</li>';
+    } catch (_) { box.innerHTML = '<li class="mt">Couldn’t load messages. Refresh to try again.</li>'; }
+  })();
   let all = [], me = '', links = {};
   const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
   const rankOf = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return LEVELS[i]; };
