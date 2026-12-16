@@ -113,6 +113,22 @@ export function mountCar(host, opts = {}) {
   const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gcv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   gl.rotation.x = -Math.PI / 2; gl.scale.set(1.25, 0.85, 1); gl.position.set(L * 0.35, 0.01, 0); gl.material.opacity = 0.45; car.add(gl);
 
+  // Pink light trail streaming back along the grid from behind the car
+  const tcv = document.createElement('canvas'); tcv.width = 256; tcv.height = 16; const tx = tcv.getContext('2d');
+  const tgr = tx.createLinearGradient(0, 0, 256, 0);
+  tgr.addColorStop(0, 'rgba(255,90,200,1)'); tgr.addColorStop(.25, 'rgba(255,63,176,.75)'); tgr.addColorStop(1, 'rgba(255,63,176,0)');
+  tx.fillStyle = tgr; tx.fillRect(0, 0, 256, 16);
+  const vgr = tx.createLinearGradient(0, 0, 0, 16); vgr.addColorStop(0, 'rgba(0,0,0,1)'); vgr.addColorStop(.5, 'rgba(0,0,0,0)'); vgr.addColorStop(1, 'rgba(0,0,0,1)');
+  tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = vgr; tx.fillRect(0, 0, 256, 16);
+  const trailTex = new THREE.CanvasTexture(tcv);
+  const trails = [];
+  const ribbon = (z, width, len, opacity, y) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, width), new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(L - 0.05 + len / 2, y, z); car.add(m); trails.push(m); return m;
+  };
+  for (const z of [-0.62, 0.62]) { ribbon(z, 0.16, 9, 1, 0.03); ribbon(z, 0.6, 7, 0.35, 0.025); }
+  ribbon(0, 2.1, 6, 0.22, 0.02);
+
   // Car faces away from the viewer (driving toward the sun), slight angle so the side shows
   car.rotation.y = -Math.PI / 2 + 0.24;
 
@@ -156,6 +172,8 @@ export function mountCar(host, opts = {}) {
       for (const w of wheels) w.rotation.z = spin;
       car.position.y = Math.sin(t / 1000 * Math.PI * 2 * 3) * 0.008;
       tailGlow.material.opacity = 0.18 + 0.06 * Math.sin(t / 240);
+      const fl = 0.9 + 0.1 * Math.sin(t / 70) * Math.sin(t / 130);
+      for (const m of trails) m.material.color.setScalar(fl);
     }
     renderer.render(scene, cam);
     if (!still) requestAnimationFrame(frame);
