@@ -36,45 +36,64 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
   <div class="scene" id="scene">
     <img class="bg" src="/assets/dash/dash-bg.webp?v=3" alt="">
     <canvas class="grid" id="grid"></canvas>
-    <svg class="car" id="car" viewBox="0 0 400 236" aria-hidden="true">
+<svg class="car" id="car" viewBox="0 0 400 236" aria-hidden="true">
       <defs>
-        <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5cff"/><stop offset=".55" stop-color="#6a2ee0"/><stop offset="1" stop-color="#3b1594"/></linearGradient>
-        <linearGradient id="cRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a4dff"/><stop offset="1" stop-color="#5222c4"/></linearGradient>
-        <linearGradient id="cGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1458"/><stop offset="1" stop-color="#120826"/></linearGradient>
-        <linearGradient id="cLight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff45b5"/><stop offset=".5" stop-color="#ff7ad0"/><stop offset="1" stop-color="#ff45b5"/></linearGradient>
-        <filter id="cGlow" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
-        <clipPath id="tL"><rect x="38" y="160" width="66" height="70" rx="14"/></clipPath>
-        <clipPath id="tR"><rect x="296" y="160" width="66" height="70" rx="14"/></clipPath>
+        <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e4ff"/><stop offset=".35" stop-color="#b7a8f2"/><stop offset=".75" stop-color="#6b55c9"/><stop offset="1" stop-color="#2c1f6e"/></linearGradient>
+        <linearGradient id="cDeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f0ff"/><stop offset="1" stop-color="#a796ea"/></linearGradient>
+        <linearGradient id="cSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a8f" stop-opacity=".65"/><stop offset=".18" stop-color="#3a2a8f" stop-opacity="0"/><stop offset=".82" stop-color="#3a2a8f" stop-opacity="0"/><stop offset="1" stop-color="#3a2a8f" stop-opacity=".65"/></linearGradient>
+        <linearGradient id="cGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1240"/><stop offset="1" stop-color="#07051a"/></linearGradient>
+        <linearGradient id="cTail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff2e9a"/><stop offset=".5" stop-color="#ff8fd6"/><stop offset="1" stop-color="#ff2e9a"/></linearGradient>
+        <filter id="cGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+        <filter id="cSoft" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
+        <clipPath id="tL"><rect x="30" y="164" width="68" height="62" rx="9"/></clipPath>
+        <clipPath id="tR"><rect x="302" y="164" width="68" height="62" rx="9"/></clipPath>
+        <clipPath id="cWin"><path d="M128 104 L152 74 Q156 70 162 70 L238 70 Q244 70 248 74 L272 104 Z"/></clipPath>
       </defs>
-      <ellipse cx="200" cy="228" rx="190" ry="11" fill="#000" opacity=".55"/>
+      <!-- ground shadow and road glow -->
+      <ellipse cx="200" cy="226" rx="196" ry="12" fill="#000" opacity=".6"/>
+      <ellipse cx="200" cy="222" rx="150" ry="7" fill="#ff45b5" opacity=".28" filter="url(#cGlow)"/>
       <!-- tyres: tread rolls at the floor's pace -->
-      <g clip-path="url(#tL)"><rect x="38" y="160" width="66" height="70" fill="#141018"/><g class="tread" fill="#2c2536"></g></g>
-      <g clip-path="url(#tR)"><rect x="296" y="160" width="66" height="70" fill="#141018"/><g class="tread" fill="#2c2536"></g></g>
-      <rect x="38" y="160" width="66" height="70" rx="14" fill="none" stroke="#0b0614" stroke-width="5"/>
-      <rect x="296" y="160" width="66" height="70" rx="14" fill="none" stroke="#0b0614" stroke-width="5"/>
-      <!-- cabin -->
-      <path d="M104 118 L138 52 Q142 44 152 44 L248 44 Q258 44 262 52 L296 118 Z" fill="url(#cRoof)" stroke="#170a33" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M120 112 L148 60 L252 60 L280 112 Z" fill="url(#cGlass)" stroke="#170a33" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M156 66 L170 66 L150 106 L136 106 Z" fill="#00e5ff" opacity=".35"/>
-      <path d="M176 66 L184 66 L164 106 L156 106 Z" fill="#00e5ff" opacity=".22"/>
-      <!-- body -->
-      <path d="M22 186 Q14 186 16 172 L26 132 Q30 116 48 114 L352 114 Q370 116 374 132 L384 172 Q386 186 378 186 Z" fill="url(#cBody)" stroke="#170a33" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M44 122 L356 122" stroke="#c9a4ff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
-      <!-- spoiler -->
-      <path d="M40 112 L360 112 L366 100 L34 100 Z" fill="#4a1db3" stroke="#170a33" stroke-width="4" stroke-linejoin="round"/>
-      <!-- neon tail-light bar with strakes -->
-      <rect x="44" y="134" width="312" height="26" rx="10" fill="#ff45b5" filter="url(#cGlow)" opacity=".85"/>
-      <rect x="44" y="134" width="312" height="26" rx="10" fill="url(#cLight)" stroke="#170a33" stroke-width="4"/>
-      <g stroke="#a3237a" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M58 142 H342"/><path d="M58 151 H342"/></g>
-      <!-- plate -->
-      <rect x="162" y="164" width="76" height="20" rx="4" fill="#F3C969" stroke="#170a33" stroke-width="3"/>
-      <text x="200" y="179" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="14" fill="#2a1a06" letter-spacing="1.5">ASCEND</text>
-      <!-- bumper -->
-      <path d="M28 186 L372 186 L364 200 L36 200 Z" fill="#2c1170" stroke="#170a33" stroke-width="4" stroke-linejoin="round"/>
-      <!-- exhausts + flames -->
-      <g class="flame"><ellipse cx="128" cy="205" rx="16" ry="8" fill="#00e5ff" opacity=".75" filter="url(#cGlow)"/><ellipse cx="272" cy="205" rx="16" ry="8" fill="#00e5ff" opacity=".75" filter="url(#cGlow)"/></g>
-      <circle cx="128" cy="196" r="9" fill="#2a1a3d" stroke="#170a33" stroke-width="4"/><circle cx="128" cy="196" r="4" fill="#00e5ff"/>
-      <circle cx="272" cy="196" r="9" fill="#2a1a3d" stroke="#170a33" stroke-width="4"/><circle cx="272" cy="196" r="4" fill="#00e5ff"/>
+      <g clip-path="url(#tL)"><rect x="30" y="164" width="68" height="62" fill="#0c0a12"/><g class="tread" fill="#1d1a26"></g></g>
+      <g clip-path="url(#tR)"><rect x="302" y="164" width="68" height="62" fill="#0c0a12"/><g class="tread" fill="#1d1a26"></g></g>
+      <rect x="30" y="164" width="68" height="62" rx="9" fill="none" stroke="#05040a" stroke-width="3"/>
+      <rect x="302" y="164" width="68" height="62" rx="9" fill="none" stroke="#05040a" stroke-width="3"/>
+      <!-- neon rim glow behind the body -->
+      <path d="M18 196 Q14 196 15 186 L20 150 Q24 128 52 124 L120 106 Q130 102 142 102 L258 102 Q270 102 280 106 L348 124 Q376 128 380 150 L385 186 Q386 196 382 196 Z" fill="none" stroke="#ff45b5" stroke-width="7" opacity=".55" filter="url(#cGlow)"/>
+      <!-- lower body -->
+      <path d="M18 196 Q14 196 15 186 L20 150 Q24 128 52 124 L348 124 Q376 128 380 150 L385 186 Q386 196 382 196 Z" fill="url(#cBody)"/>
+      <path d="M18 196 Q14 196 15 186 L20 150 Q24 128 52 124 L348 124 Q376 128 380 150 L385 186 Q386 196 382 196 Z" fill="url(#cSide)"/>
+      <!-- engine deck sloping up to the cabin -->
+      <path d="M52 124 L120 106 Q130 102 142 102 L258 102 Q270 102 280 106 L348 124 Z" fill="url(#cDeck)"/>
+      <path d="M60 123 L124 107 L276 107 L340 123" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/>
+      <!-- cabin: low, wide rear window -->
+      <path d="M124 106 L150 72 Q155 66 163 66 L237 66 Q245 66 250 72 L276 106 Z" fill="#cfc4ff" stroke="#8c7ae0" stroke-width="1.5"/>
+      <path d="M128 104 L152 74 Q156 70 162 70 L238 70 Q244 70 248 74 L272 104 Z" fill="url(#cGlass)"/>
+      <g clip-path="url(#cWin)" opacity=".55"><path d="M170 66 L186 66 L150 110 L134 110 Z" fill="#00e5ff" opacity=".35"/><path d="M194 66 L200 66 L164 110 L158 110 Z" fill="#00e5ff" opacity=".22"/></g>
+      <path d="M152 73 L248 73" stroke="#ff8fd6" stroke-width="1.2" opacity=".7"/>
+      <!-- side mirrors -->
+      <path d="M108 104 L124 100 L124 108 L106 110 Z" fill="#b7a8f2" stroke="#5a46b8" stroke-width="1"/>
+      <path d="M292 104 L276 100 L276 108 L294 110 Z" fill="#b7a8f2" stroke="#5a46b8" stroke-width="1"/>
+      <!-- full-width louvered tail panel -->
+      <rect x="34" y="136" width="332" height="38" rx="5" fill="#0d0820" stroke="#5a46b8" stroke-width="1.5"/>
+      <rect x="40" y="139" width="320" height="32" rx="4" fill="url(#cTail)" opacity=".9" filter="url(#cGlow)"/>
+      <rect x="40" y="139" width="320" height="32" rx="4" fill="url(#cTail)" opacity=".85"/>
+      <g stroke="#140a24" stroke-width="3.2">
+        <path d="M40 144.5 H360"/><path d="M40 150 H360"/><path d="M40 155.5 H360"/><path d="M40 161 H360"/><path d="M40 166.5 H360"/>
+      </g>
+      <g stroke="#ffd1ee" stroke-width=".8" opacity=".8">
+        <path d="M44 142 H356"/><path d="M44 147.5 H356"/><path d="M44 153 H356"/><path d="M44 158.5 H356"/><path d="M44 164 H356"/>
+      </g>
+      <!-- body crease highlight -->
+      <path d="M24 132 Q30 127 52 125 L348 125 Q370 127 376 132" fill="none" stroke="#fff" stroke-width="1.4" opacity=".75"/>
+      <!-- rear diffuser + plate -->
+      <path d="M22 180 L378 180 L370 198 L30 198 Z" fill="#120c26" stroke="#3a2a8f" stroke-width="1.5"/>
+      <g stroke="#2b1f5c" stroke-width="2"><path d="M120 184 V196"/><path d="M150 184 V196"/><path d="M250 184 V196"/><path d="M280 184 V196"/></g>
+      <rect x="170" y="182" width="60" height="13" rx="2" fill="#F3C969" stroke="#7a5a14" stroke-width="1"/>
+      <text x="200" y="192.2" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="700" font-size="9.5" fill="#2a1a06" letter-spacing="1.6">ASCEND</text>
+      <!-- twin exhausts with a soft cyan glow -->
+      <g class="flame"><ellipse cx="96" cy="196" rx="12" ry="5" fill="#00e5ff" opacity=".7" filter="url(#cGlow)"/><ellipse cx="304" cy="196" rx="12" ry="5" fill="#00e5ff" opacity=".7" filter="url(#cGlow)"/></g>
+      <rect x="86" y="191" width="20" height="8" rx="4" fill="#2a2340" stroke="#0b0716" stroke-width="1.5"/><rect x="90" y="193" width="12" height="4" rx="2" fill="#00e5ff" opacity=".85"/>
+      <rect x="294" y="191" width="20" height="8" rx="4" fill="#2a2340" stroke="#0b0716" stroke-width="1.5"/><rect x="298" y="193" width="12" height="4" rx="2" fill="#00e5ff" opacity=".85"/>
     </svg>
   </div>
 </div>
@@ -221,16 +240,16 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
   size(); new ResizeObserver(size).observe(scene);
   requestAnimationFrame(draw);
 }
-/* Cartoon car: tyre tread rolls at the same speed as the floor under it; small bounce and flame flicker */
+/* Car: tyre tread rolls at the same speed as the floor under it; small bounce and flame flicker */
 {
   const car = document.getElementById('car'), scene = document.getElementById('scene');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SPEED = 3;                         // must match the grid's rows per second
   const STEP = 12;                         // tread spacing in the car drawing
   for (const g of car.querySelectorAll('.tread')) {
-    const x = g.parentNode.querySelector('rect').getAttribute('x');
+    const r = g.parentNode.querySelector('rect'), x = r.getAttribute('x'), w = r.getAttribute('width');
     let h = '';
-    for (let y = 130; y < 260; y += STEP) h += `<rect x="${x}" y="${y}" width="66" height="5" rx="2"/>`;
+    for (let y = 130; y < 260; y += STEP) h += `<rect x="${x}" y="${y}" width="${w}" height="4" rx="2"/>`;
     g.innerHTML = h;
   }
   const treads = car.querySelectorAll('.tread'), flame = car.querySelector('.flame');
