@@ -50,7 +50,7 @@ async function applyLevelRole(member, lvl) {
     if (remove.size) await member.roles.remove(remove, 'Level changed');
     if (!member.roles.cache.has(keep.id)) await member.roles.add(keep, 'Reached a new level');
   } catch (e) {
-    console.error('Level role:', e.message, '(the bot needs Manage Roles, and its role must sit above the level roles)');
+    console.error('Level role:', member.user?.tag, e.message, '(the bot needs Manage Roles, and its role must sit above the level roles)');
   }
 }
 
@@ -104,7 +104,8 @@ client.on(Events.InteractionCreate, async i => {
     if (i.commandName === 'rank') {
       const target = i.options.getMember('member') || i.member;
       const p = await db.profile(target.id);
-      return i.reply({ embeds: [rankEmbed(target, p)] });
+      await i.reply({ embeds: [rankEmbed(target, p)] });
+      return applyLevelRole(target, levelFor(p.xp)); // keeps their level role in sync
     }
     if (i.commandName === 'leaderboard') {
       const rows = await db.leaderboard(10);
@@ -126,7 +127,8 @@ client.on(Events.InteractionCreate, async i => {
       const r = await db.link(i.user.id, name, i.options.getString('code'));
       if (!r.ok) return i.reply({ content: r.error, flags: MessageFlags.Ephemeral });
       await i.reply({ content: `🔗 Linked to your Aescendex portal. Your website and Discord XP are now one level: **${r.after} XP**.`, flags: MessageFlags.Ephemeral });
-      return xp.checkLevel(i.member, r.before, r.after, i.channel);
+      await xp.checkLevel(i.member, r.before, r.after, i.channel);
+      return applyLevelRole(i.member, levelFor(r.after));
     }
     if (i.commandName === 'award') {
       const target = i.options.getMember('member');

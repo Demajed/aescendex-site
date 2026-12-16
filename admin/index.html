@@ -40,6 +40,11 @@ td.em{overflow-wrap:anywhere}
 .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px}
 .pill.admin{background:var(--gold);color:#241805}.pill.member{background:rgba(255,255,255,.08);color:#d9d3e6}
 .pill.wait{background:rgba(255,255,255,.04);color:#9b94ad;border:1px solid var(--line)}
+.pill.dsc{background:rgba(88,101,242,.18);color:#dfe2ff;border:1px solid rgba(88,101,242,.5)}
+.sub{display:block;font-size:11.5px;color:var(--soft);margin-top:3px}
+.rk{font-weight:600;white-space:nowrap}
+.pill{white-space:nowrap}
+@media(min-width:761px){table.stack{min-width:980px}td.em{word-break:normal;overflow-wrap:anywhere;min-width:220px}}
 td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
 .rm{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:#e6e1ef;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
 .rm:hover,.rm:focus-visible{border-color:var(--pink);color:#fff;outline:none}
@@ -53,7 +58,7 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
 <main class="wrap">
   <div class="top">
     <div><a class="back" href="/dashboard/">← Back to dashboard</a><h1>Members</h1><p>Invite people, make admins and remove access.</p></div>
-    <div class="stats"><div class="stat"><b id="nAll">–</b>members</div><div class="stat"><b id="nAdmin">–</b>admins</div><div class="stat"><b id="nWait">–</b>not set up yet</div></div>
+    <div class="stats"><div class="stat"><b id="nAll">–</b>members</div><div class="stat"><b id="nAdmin">–</b>admins</div><div class="stat"><b id="nWait">–</b>not set up yet</div><div class="stat"><b id="nLinked">–</b>Discord linked</div></div>
   </div>
   <div class="grid">
     <form class="card add" id="add" novalidate>
@@ -68,7 +73,7 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
     <section class="card list">
       <h2>Everyone with access</h2>
       <div class="tools"><input id="q" type="search" placeholder="Search email or username" aria-label="Search members"><select id="f" aria-label="Filter by role"><option value="">All roles</option><option value="admin">Admins</option><option value="member">Members</option></select></div>
-      <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Email</th><th>Username</th><th>Access</th><th>Added</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+      <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Email</th><th>Username</th><th>Rank</th><th>Discord</th><th>Access</th><th>Added</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
       <p class="msg" id="listMsg" role="status"></p>
     </section>
   </div>
@@ -82,26 +87,32 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = AX.client;
-  let all = [], me = '';
+  let all = [], me = '', links = {};
+  const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969']];
+  const rankOf = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return LEVELS[i]; };
   const fmt = d => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const render = () => {
     const q = $('q').value.trim().toLowerCase(), f = $('f').value;
     const rows = all.filter(m => (!f || m.role === f) && (!q || m.email.includes(q) || (m.username || '').includes(q)));
-    $('nAll').textContent = all.length; $('nAdmin').textContent = all.filter(m => m.role === 'admin').length; $('nWait').textContent = all.filter(m => !m.username).length;
+    $('nAll').textContent = all.length; $('nAdmin').textContent = all.filter(m => m.role === 'admin').length; $('nWait').textContent = all.filter(m => !m.username).length; if ($('nLinked')) $('nLinked').textContent = all.filter(m => (links[m.email.toLowerCase()] || {}).linked_at).length;
     $('rows').innerHTML = rows.length ? rows.map(m => {
       const self = m.email === me;
       return `<tr data-e="${esc(m.email)}">
         <td class="em" data-l="Email">${esc(m.email)}${self ? '<span class="you">You</span>' : ''}</td>
         <td data-l="Username">${m.username ? esc(m.username) : '<span class="pill wait">Not set up yet</span>'}</td>
+        <td data-l="Rank">${(() => { const l = links[m.email.toLowerCase()]; if (!l) return '<span class="pill wait">No account yet</span>'; const r = rankOf(l.xp || 0); return `<span class="rk" style="color:${r[2]}">${r[1]}</span><span class="sub">${(l.xp || 0).toLocaleString()} XP</span>`; })()}</td>
+        <td data-l="Discord">${(() => { const l = links[m.email.toLowerCase()]; return l && l.linked_at ? `<span class="pill dsc">Linked</span><span class="sub">${esc(l.discord_name || '')} · ${esc(fmt(l.linked_at))}</span>` : '<span class="pill wait">Not linked</span>'; })()}</td>
         <td data-l="Access">${self ? `<span class="pill ${m.role}">${m.role === 'admin' ? 'Admin' : 'Member'}</span>` : `<select class="role" aria-label="Access for ${esc(m.email)}"><option value="member"${m.role === 'member' ? ' selected' : ''}>Member</option><option value="admin"${m.role === 'admin' ? ' selected' : ''}>Admin</option></select>`}</td>
         <td data-l="Added">${esc(fmt(m.added_at))}</td>
         <td data-l="">${self ? '' : '<button type="button" class="rm">Remove</button>'}</td></tr>`;
-    }).join('') : `<tr><td colspan="5" class="empty">${all.length ? 'No one matches that search.' : 'No members yet.'}</td></tr>`;
+    }).join('') : `<tr><td colspan="7" class="empty">${all.length ? 'No one matches that search.' : 'No members yet.'}</td></tr>`;
   };
   const load = async () => {
     const { data, error } = await db.from('members').select('email, role, username, added_at').order('role').order('email');
     if (error) { $('listMsg').className = 'msg err'; $('listMsg').textContent = 'Couldn’t load members. Refresh to try again.'; return; }
-    all = data || []; render();
+    all = data || [];
+    try { const r = await db.rpc('admin_discord_links'); links = {}; (r.data || []).forEach(x => { links[x.email] = x; }); } catch (_) {}
+    render();
   };
   (async () => {
     try { const s = await AX.session(); me = (s && s.user.email || '').toLowerCase(); } catch (_) {}
