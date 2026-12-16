@@ -35,7 +35,7 @@ export function mountCar(host, opts = {}) {
   const car = new THREE.Group(); scene.add(car);
   const paint = new THREE.MeshPhysicalMaterial({ color: 0xd9d4ff, metalness: 0.35, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15, envMapIntensity: 0.6 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x120c26, metalness: 0.4, roughness: 0.6 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0820, metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x07061a, metalness: 0.1, roughness: 0.08, clearcoat: 1, envMapIntensity: 0.35 });
   const edge = new THREE.LineBasicMaterial({ color: 0xff3fb0, transparent: true, opacity: 1, toneMapped: false });
 
   // Body: side profile (x = length, front at -x) extruded across the width, with bevelled edges
@@ -71,7 +71,7 @@ export function mountCar(host, opts = {}) {
   const tail = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 - 0.1, 0.24), new THREE.MeshBasicMaterial({ map: tailTex, toneMapped: false }));
   tail.position.set(L + 0.15, 0.68, 0); tail.rotation.y = Math.PI / 2; car.add(tail);
   const tailGlow = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 + 0.4, 0.6), new THREE.MeshBasicMaterial({ color: 0xff45b5, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-  tailGlow.position.set(L + 0.2, 0.68, 0); tailGlow.rotation.y = Math.PI / 2; car.add(tailGlow);
+  tailGlow.position.set(L + 0.2, 0.68, 0); tailGlow.rotation.y = Math.PI / 2; tailGlow.visible = false;
   // rear diffuser + plate
   const diff = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, HW * 2), dark); diff.position.set(L + 0.08, 0.36, 0); car.add(diff);
   const pc = document.createElement('canvas'); pc.width = 256; pc.height = 64; const px = pc.getContext('2d');
@@ -111,7 +111,7 @@ export function mountCar(host, opts = {}) {
   const gcv = document.createElement('canvas'); gcv.width = gcv.height = 128; const gx = gcv.getContext('2d');
   const ggr = gx.createRadialGradient(64, 64, 4, 64, 64, 64); ggr.addColorStop(0, 'rgba(255,69,181,.55)'); ggr.addColorStop(1, 'rgba(255,69,181,0)'); gx.fillStyle = ggr; gx.fillRect(0, 0, 128, 128);
   const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gcv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  gl.rotation.x = -Math.PI / 2; gl.scale.set(2.2, 1, 1); gl.position.set(L + 0.6, 0.01, 0); car.add(gl);
+  gl.rotation.x = -Math.PI / 2; gl.scale.set(1.4, 1, 1); gl.position.set(L + 0.3, 0.01, 0); gl.material.opacity = 0.5; car.add(gl);
 
   // Car faces away from the viewer (driving toward the sun), slight angle so the side shows
   car.rotation.y = -Math.PI / 2 + 0.24;
