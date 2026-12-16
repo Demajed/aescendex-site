@@ -11,7 +11,7 @@ const { createXp, LEVEL_NAMES } = require('./xp');
 const env = k => (process.env[k] || '').trim();
 const TOKEN = env('DISCORD_TOKEN');
 const GUILD_ID = env('GUILD_ID');
-const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID');
+const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID') || '1571740508995325952'; // #system-data for now
 const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID');
 const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
 const GOLD = 0xF3C969, PINK = 0xFF45B5, CYAN = 0x00E5FF;
