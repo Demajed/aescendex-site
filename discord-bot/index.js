@@ -8,7 +8,13 @@ const db = require('./db');
 const { levelFor, bar } = require('./levels');
 const { createXp, LEVEL_NAMES } = require('./xp');
 
-const env = k => (process.env[k] || '').trim();
+// Variable names are matched without caring about capital letters (Discord_Token works too).
+const env = k => {
+  if (process.env[k]) return process.env[k].trim();
+  const hit = Object.keys(process.env).find(n => n.toUpperCase() === k);
+  return hit ? (process.env[hit] || '').trim() : '';
+};
+for (const k of ['DISCORD_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) if (!process.env[k] && env(k)) process.env[k] = env(k);
 const TOKEN = env('DISCORD_TOKEN');
 const GUILD_ID = env('GUILD_ID');
 const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID') || '1571740508995325952'; // #system-data for now
