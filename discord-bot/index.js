@@ -5,7 +5,7 @@ const {
   SlashCommandBuilder, REST, Routes, MessageFlags,
 } = require('discord.js');
 const db = require('./db');
-const { levelFor, bar } = require('./levels');
+const { levelFor, bar, LEVELS } = require('./levels');
 const { createXp, LEVEL_NAMES } = require('./xp');
 
 // Variable names are matched without caring about capital letters (Discord_Token works too).
@@ -68,6 +68,23 @@ async function onLevelUp(member, lvl, xp, channel) {
 }
 
 const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
+
+// Create every rank role (Beginner up to Prestige) in order, each in its rank colour, just below the bot's own role.
+async function ensureAllLevelRoles(guild) {
+  try {
+    await guild.roles.fetch();
+    const roles = [];
+    for (const [, name, sym, color] of LEVELS) roles.push(await ensureLevelRole(guild, `${sym} ${name}`, color));
+    const me = guild.members.me || await guild.members.fetchMe();
+    const top = me.roles.highest.position;
+    // Prestige sits highest; Beginner lowest. All stay under the bot so it can hand them out.
+    const positions = roles.map((role, k) => ({ role: role.id, position: Math.max(1, top - (roles.length - k)) }));
+    await guild.roles.setPositions(positions).catch(e => console.error('Role order:', e.message));
+    console.log('Rank roles ready:', roles.map(r => r.name).join(', '));
+  } catch (e) {
+    console.error('Rank roles:', e.message, '(the bot needs Manage Roles)');
+  }
+}
 
 // ----- Slash commands -----
 const commands = [
@@ -159,6 +176,8 @@ client.once(Events.ClientReady, async c => {
   console.log(`Aescendex bot online as ${c.user.tag}`);
   await new REST().setToken(TOKEN).put(Routes.applicationGuildCommands(c.user.id, GUILD_ID), { body: commands });
   console.log('Slash commands ready: /rank /leaderboard /daily /link /award');
+  const guild = c.guilds.cache.get(GUILD_ID);
+  if (guild) await ensureAllLevelRoles(guild);
   setInterval(() => {
     const g = c.guilds.cache.get(GUILD_ID);
     if (g) xp.voiceTick(g).catch(e => console.error('voice tick', e.message));

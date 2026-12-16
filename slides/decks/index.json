@@ -1,0 +1,10 @@
+[
+ {"id":"articulation","n":1,"title":"Communication & Articulation Training","blurb":"Speak with clarity, control and certainty on every call."},
+ {"id":"tonality","n":2,"title":"Power of Tonality","blurb":"How your tone, inflection and volume decide how you’re heard."},
+ {"id":"questions","n":3,"title":"Asking Powerful Questions","blurb":"Open, deepen and steer the call with the right question."},
+ {"id":"authority","n":4,"title":"Holding Authority","blurb":"Set the frame early and keep it when the prospect pushes back."},
+ {"id":"rapport","n":5,"title":"Affinity, Rapport & Trust","blurb":"Turn a stranger into someone who trusts your advice."},
+ {"id":"preframing","n":6,"title":"Preframing","blurb":"Shape the call before it starts so objections lose their grip."},
+ {"id":"storytelling","n":7,"title":"Storytelling","blurb":"Use stories that persuade without sounding like a pitch."},
+ {"id":"pressure","n":8,"title":"Maintaining Under Pressure","blurb":"Stay composed in the hardest moments and bounce back between calls."}
+]
