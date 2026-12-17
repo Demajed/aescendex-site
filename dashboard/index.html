@@ -421,11 +421,13 @@ try {
     chat:'<path d="M4 5h16v11H9l-5 4z"/>',
     user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     life:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
+    send:'<path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/>',
     key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'
   };
   const OPTIONS = [
     { group: 'Get hired' },
-    { icon: 'briefcase', title: 'Job board', sub: 'Live setter & closer offers', href: '/jobs/' },
+    { icon: 'briefcase', title: 'Job board', sub: 'Live setter & closer offers', href: '/jobs/', certified: true },
+    { icon: 'send', title: 'Outreach', sub: 'Reach out to offers and land the seat' },
     { icon: 'map', title: 'Hiring roadmap', sub: 'Six stops to your next seat · earn XP', href: '/roadmap/' },
     { icon: 'calendar', title: 'Interview prep', sub: 'AI hiring manager, Loom builder & questions', href: '/interview/' },
     { group: 'Train' },
@@ -444,12 +446,13 @@ try {
     { icon: 'key', title: 'Members', sub: 'Invite people & manage access', href: '/admin/', admin: true },
   ];
   const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
+  let locked = false; // job board needs the ♛ Certified ♛ Discord role
   const render = isAdmin => {
     document.getElementById('opts').innerHTML = OPTIONS.filter(o => !o.admin || isAdmin).map(o => {
       if (o.group) return `<div class="grp">${o.group}</div>`;
       const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
       return o.href
-        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
+        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag ${o.certified && locked ? 'soon' : 'live'}">${o.admin ? 'Admin' : (o.certified && locked ? '🔒 Certified' : 'Live')}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
     // phones: put the leaderboard, then the mastermind countdown, back at the top of the redrawn menu
@@ -460,7 +463,10 @@ try {
   (async () => {
     try {
       const { data } = await AX.client.from('members').select('role').limit(1).maybeSingle();
-      if (data && data.role === 'admin') { render(true); document.getElementById('adminbtn').hidden = false; }
+      const isAdmin = !!(data && data.role === 'admin');
+      try { const me = await AX.me(); locked = !isAdmin && !me.certified; } catch (_) {}
+      render(isAdmin);
+      if (isAdmin) document.getElementById('adminbtn').hidden = false;
     } catch (_) {}
   })();
 }

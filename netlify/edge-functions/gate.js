@@ -22,11 +22,29 @@ export default async (request, context) => {
   } catch (_) { me = null; }
   if (!me || !me.role) return toLogin();
   if (url.pathname.startsWith('/admin') && me.role !== 'admin') return redirect('/dashboard/');
+  // Job board: only for people with the ♛ CERTIFIED ♛ role in the Aescendex Discord (admins always get in).
+  if (/^\/jobs(\/|$)/.test(url.pathname) && me.role !== 'admin' && !me.certified) return lockedJobs(!!me.discord_linked);
 
   const res = await context.next();
   const headers = new Headers(res.headers);
   headers.set('Cache-Control', 'private, no-store');
   return new Response(res.body, { status: res.status, headers });
 };
+
+function lockedJobs(linked) {
+  const step = linked
+    ? 'Your Discord is linked. The board opens as soon as you get the <b>♛ Certified ♛</b> role in the Aescendex Discord.'
+    : 'First connect your Discord: on your dashboard tap <b>Connect Discord</b>, then type <code>/link CODE</code> in the Aescendex server. Once you have the <b>♛ Certified ♛</b> role, the board opens.';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job board · Certified members only · Aescendex</title><link rel="icon" href="/assets/icons/favicon-32.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 0,#14163a,#05060f 70%);color:#e9ecff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px}
+.card{max-width:460px;text-align:center;padding:36px 28px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(243,201,105,.35);box-shadow:0 0 60px rgba(255,69,181,.12)}
+img{width:72px;height:72px}h1{font:600 26px Georgia,serif;margin:14px 0 6px;color:#F3C969}p{color:#b9bfe6;margin:0 0 22px}code{color:#00E5FF}
+a{display:inline-block;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;margin:4px}
+.p{background:linear-gradient(90deg,#FF45B5,#00E5FF);color:#05060f}.s{border:1px solid rgba(255,255,255,.2);color:#e9ecff}</style></head>
+<body><div class="card"><img src="/assets/mark.webp" alt=""><h1>♛ Certified members only</h1><p>${step}</p>
+<a class="p" href="/dashboard/">Back to dashboard</a><a class="s" href="https://discord.gg/25ff4EAu3M" target="_blank" rel="noopener">Open Discord</a></div></body></html>`;
+  return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
+}
 
 export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*', '/slides', '/slides/*', '/support', '/support/*', '/roadmap', '/roadmap/*', '/interview', '/interview/*', '/quest', '/quest/*'] };

@@ -19,4 +19,6 @@ module.exports = {
   profile: id => rpc('bot_profile', { p_discord: id }),
   leaderboard: n => rpc('bot_leaderboard', { p_limit: n }),
   link: (id, name, code) => rpc('bot_link', { p_discord: id, p_name: name, p_code: code }),
+  setCertified: (id, name, on) => rpc('bot_set_certified', { p_discord: id, p_name: name, p_certified: on }),
+  syncCertified: (ids, names) => rpc('bot_sync_certified', { p_ids: ids, p_names: names }),
 };

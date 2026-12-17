@@ -22,6 +22,7 @@ const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID') || '1546227370615251066'; // #�
 const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
 const GOLD = 0xF3C969, PINK = 0xFF45B5, CYAN = 0x00E5FF;
 const STAFF_ROLE = /executive|coach/i; // left off the leaderboard
+const CERTIFIED_ROLE = /certified/i; // ♛ CERTIFIED ♛ unlocks the job board on the website
 
 for (const k of ['DISCORD_TOKEN', 'GUILD_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) {
   if (!env(k)) { console.error(`Missing ${k}. Add it to the bot's environment variables.`); process.exit(1); }
@@ -175,6 +176,29 @@ client.on(Events.MessageCreate, msg => {
   mastermind.handle(msg).catch(e => console.error('mastermind', e.message));
 });
 
+// ----- ♛ CERTIFIED ♛ role → job board access on aescendexco.com -----
+const isCertified = m => !!m && m.roles.cache.some(r => CERTIFIED_ROLE.test(r.name));
+async function syncCertified(guild) {
+  try {
+    const all = await guild.members.fetch();
+    const certified = all.filter(m => !m.user.bot && isCertified(m));
+    const n = await db.syncCertified(certified.map(m => m.id), certified.map(m => m.displayName || m.user.username));
+    console.log(`Certified sync: ${n} member${n === 1 ? '' : 's'} can see the job board`);
+  } catch (e) { console.error('Certified sync:', e.message); }
+}
+client.on(Events.GuildMemberUpdate, (before, after) => {
+  if (after.guild.id !== GUILD_ID || after.user.bot) return;
+  const was = before.partial ? null : isCertified(before), now = isCertified(after);
+  if (was === now) return;
+  db.setCertified(after.id, after.displayName || after.user.username, now)
+    .then(() => console.log(`Certified ${now ? 'added' : 'removed'}: ${after.user.tag}`))
+    .catch(e => console.error('Certified update:', e.message));
+});
+client.on(Events.GuildMemberRemove, m => {
+  if (m.guild.id !== GUILD_ID || m.user.bot) return;
+  db.setCertified(m.id, m.displayName || m.user.username, false).catch(e => console.error('Certified remove:', e.message));
+});
+
 client.once(Events.ClientReady, async c => {
   console.log(`Aescendex bot online as ${c.user.tag}`);
   await new REST().setToken(TOKEN).put(Routes.applicationGuildCommands(c.user.id, GUILD_ID), { body: commands });
@@ -182,6 +206,8 @@ client.once(Events.ClientReady, async c => {
   const guild = c.guilds.cache.get(GUILD_ID);
   if (guild) await ensureAllLevelRoles(guild);
   if (guild) mastermind.backfill(guild).catch(e => console.error('mastermind backfill', e.message));
+  if (guild) syncCertified(guild);
+  setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) syncCertified(g); }, 15 * 60_000); // safety net
   setInterval(() => {
     const g = c.guilds.cache.get(GUILD_ID);
     if (g) xp.voiceTick(g).catch(e => console.error('voice tick', e.message));
