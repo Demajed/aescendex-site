@@ -99,15 +99,23 @@ h1{font-size:clamp(32px,5vw,52px)}
     if (m === 'top') { hint.textContent = ''; drawTop(all); } else drawClose(+m);
   };
   sel.addEventListener('change', draw);
-  try {
-    const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 1000 });
-    if (error) throw error;
-    all = data || [];
-    if (!all.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
-    draw();
-  } catch (_) {
-    list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>';
-  }
+  // Loads now, then refreshes every 30 seconds and when you come back to the tab, so rank-ups show without a reload.
+  let sig = '';
+  const load = async quiet => {
+    try {
+      const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 1000 });
+      if (error) throw error;
+      const next = data || [], s = JSON.stringify(next);
+      if (quiet && s === sig) return; sig = s; all = next;
+      if (!all.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
+      draw();
+    } catch (_) {
+      if (!quiet) list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>';
+    }
+  };
+  await load(false);
+  setInterval(() => { if (!document.hidden) load(true); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
 })();
 </script>
 </body>

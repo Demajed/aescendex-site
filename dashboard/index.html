@@ -666,15 +666,21 @@ try {
     list.scrollLeft = 0;
   };
   sel.addEventListener('change', render);
-  (async () => {
+  // Loads now, then refreshes every 30 seconds and when you come back to the tab, so rank-ups show without a reload.
+  let sig = '';
+  const load = async quiet => {
     try {
       const { data, error } = await AX.client.rpc('leaderboard', { p_limit: 1000 });
       if (error) throw error;
-      rows = data || [];
+      const next = data || [], s = JSON.stringify(next);
+      if (quiet && s === sig) return; sig = s; rows = next;
       if (!rows.length) { list.innerHTML = '<li class="empty">No XP yet. Be the first on the board.</li>'; return; }
       render();
-    } catch (_) { list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>'; }
-  })();
+    } catch (_) { if (!quiet) list.innerHTML = '<li class="empty">Couldn’t load the leaderboard. Refresh to try again.</li>'; }
+  };
+  load(false);
+  setInterval(() => { if (!document.hidden) load(true); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
 }
 /* Welcome name: username for username accounts, first name for Google accounts */
 {
