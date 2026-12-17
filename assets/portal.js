@@ -119,14 +119,14 @@ if (box && !standalone) {
   }, { passive: true });
 })();
 
-/* Background music: lo-fi synthwave, on every page with the header.
+/* Background music: the Aescendex theme, on every page with the header.
    Browsers block sound until the visitor interacts, so it starts on their first tap/click/key.
    If they turn it off, that choice is saved and it stays off on every page and on later visits.
    The track resumes where it left off when they move to another page. */
 (function () {
-  var SRC = '/assets/music/lofi-synthwave.mp3';
+  var SRC = '/assets/music/theme.mp3';
   var VOL = 0.22;
-  var KEY_ON = 'ax_music', KEY_POS = 'ax_music_pos';
+  var KEY_ON = 'ax_music', KEY_POS = 'ax_music_pos2';
   var get = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } };
   var set = function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} };
   var bar = document.querySelector('.ax-bar');
