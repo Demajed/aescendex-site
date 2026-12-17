@@ -95,6 +95,11 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
     <p class="hint">Sent from the Support page. Newest first. Each one is also emailed to aescendexcollc@gmail.com once email delivery is on.</p>
     <ol class="msgs" id="msgs"><li class="mt">Loading…</li></ol>
   </section>
+  <section class="inbox" aria-labelledby="proofT">
+    <h2 id="proofT">Task proof</h2>
+    <p class="hint">Screenshots and clips members uploaded to finish their daily tasks. Newest first.</p>
+    <ol class="msgs" id="proofs"><li class="mt">Loading…</li></ol>
+  </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/assets/auth-config.js"></script>
@@ -105,6 +110,30 @@ td select{min-height:38px;font-size:14px;padding:0 10px;width:auto}
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const db = AX.client;
+  // Daily task proof
+  (async () => {
+    const box = document.getElementById('proofs'); if (!box) return;
+    try {
+      const { data, error } = await db.rpc('admin_quest_proofs', { p_limit: 100 });
+      if (error) throw error;
+      const rows = data || [];
+      if (!rows.length) { box.innerHTML = '<li class="mt">No proof uploaded yet.</li>'; return; }
+      const signed = {};
+      try {
+        const s = await db.storage.from('quest-proof').createSignedUrls(rows.map(r => r.path), 3600);
+        (s.data || []).forEach(x => { if (x.signedUrl) signed[x.path] = x.signedUrl; });
+      } catch (_) {}
+      const isVid = p => /\.(mp4|mov|webm|m4v|3gp)$/i.test(p);
+      box.innerHTML = rows.map(r => {
+        const when = new Date(r.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const u = signed[r.path];
+        const media = !u ? '<p class="mt">File not available.</p>'
+          : isVid(r.path) ? `<video src="${esc(u)}" controls playsinline preload="metadata" style="width:100%;max-width:420px;max-height:320px;border-radius:10px;background:#000;margin-top:8px"></video>`
+          : `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Proof from ${esc(r.username || r.email)}" loading="lazy" style="display:block;max-width:420px;width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:#000;margin-top:8px"></a>`;
+        return `<li><div class="top"><b>${esc(r.username || (r.email || '').split('@')[0] || 'Member')}</b><span>${esc(when)}</span></div><span class="tp">${esc(r.quest)} · +${r.pts} XP</span>${r.note ? `<p>${esc(r.note)}</p>` : ''}${media}</li>`;
+      }).join('');
+    } catch (_) { box.innerHTML = '<li class="mt">Couldn’t load proof. Run quest-proof.sql in Supabase if you haven’t yet.</li>'; }
+  })();
   // Support inbox
   (async () => {
     const box = document.getElementById('msgs'); if (!box) return;

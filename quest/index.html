@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upload proof · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.wrap{max-width:720px}
+.kick{margin:0 0 10px;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(28px,4.6vw,44px);margin-bottom:10px}
+.xpb{display:inline-block;margin:0 0 18px;padding:5px 12px;border-radius:999px;border:1px solid rgba(243,201,105,.5);color:var(--gold);font-weight:700;font-size:14px}
+.how{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px;color:var(--soft);font-size:14.5px}
+.how li{padding-left:22px;position:relative}
+.how li::before{content:"✦";position:absolute;left:0;color:var(--gold)}
+.how a{color:var(--cyan)}
+.drop{display:block;margin:0;border:2px dashed rgba(0,229,255,.35);border-radius:16px;padding:34px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--cyan);background:rgba(0,229,255,.06)}
+.drop:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop .ic{font-size:32px;display:block;margin-bottom:6px}
+.drop b{display:block;font-size:16px;margin-bottom:4px}
+.drop span{color:var(--soft);font-size:13.5px}
+.pv{display:none;margin-top:4px}
+.pv.on{display:block}
+.pv img,.pv video{display:block;width:100%;max-height:440px;object-fit:contain;background:#000;border-radius:14px;border:1px solid var(--line)}
+.pv .meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:8px;font-size:13px;color:var(--soft)}
+.pv .meta button{background:none;border:0;color:var(--pink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;min-height:36px}
+label.f{display:block;font-weight:600;font-size:14px;margin:20px 0 8px}
+textarea{width:100%;min-height:90px;resize:vertical;padding:12px 14px;border-radius:12px;border:1px solid #3a3346;background:#120f19;color:#fff;font:16px/1.5 Inter,system-ui,sans-serif}
+textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.18)}
+.go{width:100%;margin-top:16px}
+.prog{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px;display:none}
+.prog.on{display:block}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .2s}
+.done{text-align:center;padding:10px 0}
+.done .big{font:700 clamp(36px,7vw,56px)/1 Cinzel,Georgia,serif;color:var(--gold);margin:6px 0 10px}
+.done p{color:var(--soft);margin:0 0 20px}
+.done a.btn{display:inline-flex;align-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card" id="box"><p class="hint">Loading your task…</p></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+{
+  const MAX_MB = 50;
+  const box = document.getElementById('box');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const id = +new URLSearchParams(location.search).get('id');
+  const fail = msg => { box.innerHTML = `<p class="kick">Today’s task</p><h1>Hmm.</h1><p class="hint">${esc(msg)}</p><a class="btn" href="/dashboard/" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:12px">Back to dashboard</a>`; };
+
+  (async () => {
+    const session = await AX.session();
+    if (!session) { location.href = '/?signin=1&next=' + encodeURIComponent(location.pathname + location.search); return; }
+    let quests = [];
+    try { quests = await AX.quests(); } catch (_) { return fail('Couldn’t load today’s tasks. Refresh to try again.'); }
+    const q = quests.find(x => x.id === id);
+    if (!q) return fail('That task isn’t on today’s list anymore. Tasks reset every day at midnight Pacific.');
+    if (q.done) return fail('You already finished this one today. Nice work.');
+    render(q, session.user.id);
+  })();
+
+  function render(q, uid) {
+    document.title = `${q.label} · Aescendex`;
+    box.innerHTML = `
+      <p class="kick">Today’s task · Proof required</p>
+      <h1>${esc(q.label)}</h1>
+      <span class="xpb">+${q.pts} XP</span>
+      <ul class="how">
+        <li>Do the task, then upload a <b>screenshot</b> or a <b>short video clip</b> of you doing it.</li>
+        <li>Images or videos up to ${MAX_MB} MB. Coaches can see what you upload.</li>
+        <li>Your XP lands as soon as your proof is in.</li>
+        ${q.href ? `<li>Need it? <a href="${esc(q.href)}">Open the page for this task</a></li>` : ''}
+      </ul>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*,video/*">
+        <span class="ic" aria-hidden="true">📤</span>
+        <b>Tap to upload proof</b>
+        <span>or drag a screenshot or clip here</span>
+      </label>
+      <div class="pv" id="pv"><div id="media"></div><div class="meta"><span id="fname"></span><button type="button" id="rm">Remove</button></div></div>
+      <label class="f" for="note">Add a note <span class="hint">(optional)</span></label>
+      <textarea id="note" maxlength="500" placeholder="e.g. 54 dials, 3 booked"></textarea>
+      <div class="prog" id="prog"><i id="bar"></i></div>
+      <button type="button" class="btn go" id="go" disabled>Submit proof &amp; claim ${q.pts} XP</button>
+      <p class="msg err" id="err" role="status"></p>`;
+
+    const $ = i => document.getElementById(i);
+    const drop = $('drop'), input = $('file'), go = $('go'), err = $('err');
+    let file = null, url = null;
+
+    const setFile = f => {
+      err.textContent = '';
+      if (!f) return;
+      const img = f.type.startsWith('image/'), vid = f.type.startsWith('video/');
+      if (!img && !vid) { err.textContent = 'That file isn’t a screenshot or a video.'; return; }
+      if (f.size > MAX_MB * 1048576) { err.textContent = `That file is over ${MAX_MB} MB. Trim the clip and try again.`; return; }
+      if (url) URL.revokeObjectURL(url);
+      file = f; url = URL.createObjectURL(f);
+      $('media').innerHTML = img ? `<img src="${url}" alt="Your proof">` : `<video src="${url}" controls playsinline></video>`;
+      $('fname').textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+      $('pv').classList.add('on'); drop.hidden = true; go.disabled = false;
+    };
+    const clear = () => {
+      if (url) URL.revokeObjectURL(url);
+      file = null; url = null; input.value = '';
+      $('pv').classList.remove('on'); drop.hidden = false; go.disabled = true;
+    };
+    input.addEventListener('change', e => setFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+    $('rm').addEventListener('click', clear);
+
+    go.addEventListener('click', async () => {
+      if (!file) return;
+      go.disabled = true; go.textContent = 'Uploading…'; err.textContent = '';
+      $('prog').classList.add('on'); $('bar').style.width = '15%';
+      const tick = setInterval(() => { const w = parseFloat($('bar').style.width); if (w < 85) $('bar').style.width = (w + 5) + '%'; }, 400);
+      try {
+        const ext = (file.name.split('.').pop() || (file.type.split('/')[1] || 'bin')).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin';
+        const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+        const path = `${uid}/${day}-q${q.id}-${Date.now().toString(36)}.${ext}`;
+        const up = await AX.client.storage.from('quest-proof').upload(path, file, { contentType: file.type, upsert: false });
+        if (up.error) throw up.error;
+        go.textContent = 'Claiming XP…';
+        const { data, error } = await AX.client.rpc('submit_quest_proof', { p_id: q.id, p_path: path, p_note: $('note').value.trim() || null });
+        if (error) throw error;
+        clearInterval(tick); $('bar').style.width = '100%';
+        clear();
+        box.innerHTML = `<div class="done"><p class="kick">Proof submitted</p><div class="big">+${q.pts} XP</div><p>${esc(q.label)}<br>You’re at ${(data && data.xp || 0).toLocaleString()} XP. Keep ascending.</p><a class="btn" href="/dashboard/">Back to dashboard</a></div>`;
+      } catch (e) {
+        clearInterval(tick); $('prog').classList.remove('on'); $('bar').style.width = '0';
+        err.textContent = (e && e.message && /today|proof|first/i.test(e.message)) ? e.message : 'Upload didn’t go through. Check your connection and try again.';
+        go.disabled = false; go.textContent = `Submit proof & claim ${q.pts} XP`;
+      }
+    });
+  }
+}
+</script>
+</body>
+</html>
