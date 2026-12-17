@@ -427,7 +427,7 @@ try {
   const OPTIONS = [
     { group: 'Get hired' },
     { icon: 'briefcase', title: 'Job board', sub: 'Live setter & closer offers', href: '/jobs/', certified: true },
-    { icon: 'send', title: 'Outreach', sub: 'Reach out to offers and land the seat' },
+    { icon: 'send', title: 'Outreach', sub: 'Reach out to offers and land the seat', certified: true },
     { icon: 'map', title: 'Hiring roadmap', sub: 'Six stops to your next seat · earn XP', href: '/roadmap/' },
     { icon: 'calendar', title: 'Interview prep', sub: 'AI hiring manager, Loom builder & questions', href: '/interview/' },
     { group: 'Train' },
@@ -446,13 +446,13 @@ try {
     { icon: 'key', title: 'Members', sub: 'Invite people & manage access', href: '/admin/', admin: true },
   ];
   const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
-  let locked = false; // job board needs the ♛ Certified ♛ Discord role
+  let locked = true; // Job board + Outreach stay hidden until we know they have the ♛ Certified ♛ Discord role
   const render = isAdmin => {
-    document.getElementById('opts').innerHTML = OPTIONS.filter(o => !o.admin || isAdmin).map(o => {
+    document.getElementById('opts').innerHTML = OPTIONS.filter(o => (!o.admin || isAdmin) && !(o.certified && locked)).map(o => {
       if (o.group) return `<div class="grp">${o.group}</div>`;
       const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
       return o.href
-        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag ${o.certified && locked ? 'soon' : 'live'}">${o.admin ? 'Admin' : (o.certified && locked ? '🔒 Certified' : 'Live')}</span></a>`
+        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
     // phones: put the leaderboard, then the mastermind countdown, back at the top of the redrawn menu
