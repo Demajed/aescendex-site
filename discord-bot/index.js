@@ -17,7 +17,8 @@ const env = k => {
 for (const k of ['DISCORD_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) if (!process.env[k] && env(k)) process.env[k] = env(k);
 const TOKEN = env('DISCORD_TOKEN');
 const GUILD_ID = env('GUILD_ID');
-const LEVELUP_CHANNEL_ID = env('LEVELUP_CHANNEL_ID') || '1571740508995325952'; // #system-data for now
+// Rank-up shoutouts go to a public channel so everyone sees the ladder move.
+const LEVELUP_CHANNEL_ID = env('SHOUTOUT_CHANNEL_ID') || env('LEVELUP_CHANNEL_ID') || '1546227370615251066'; // #🍾・share-wins
 const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID') || '1546227370615251066'; // #🍾・share-wins
 const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
 const GOLD = 0xF3C969, PINK = 0xFF45B5, CYAN = 0x00E5FF;
@@ -31,7 +32,7 @@ for (const k of ['DISCORD_TOKEN', 'GUILD_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers],
-  partials: [Partials.GuildMember],
+  partials: [Partials.GuildMember, Partials.Message, Partials.Channel],
 });
 
 // ----- Level-up: announce and give the level's role -----
@@ -56,16 +57,40 @@ async function applyLevelRole(member, lvl) {
   }
 }
 
+const lastLevel = new Map(); // discord id -> last level we announced (so a rank-up is only shouted once)
 async function onLevelUp(member, lvl, xp, channel) {
+  const prev = lastLevel.get(member.id) || 0;
+  lastLevel.set(member.id, Math.max(prev, lvl.level));
   await applyLevelRole(member, lvl);
+  if (prev >= lvl.level) return;
   const embed = new EmbedBuilder()
     .setColor(lvl.color)
-    .setTitle(`${lvl.symbol} Level ${lvl.level}: ${lvl.name}`)
-    .setDescription(`${member} just leveled up. Keep stacking.\n\`${bar(xp)}\` ${xp} XP` +
-      (lvl.next !== null ? `\nNext: **${lvl.nextName}** at ${lvl.next} XP` : '\n**Max level reached. 👑 Prestige.**'))
+    .setAuthor({ name: 'RANK UP', iconURL: member.guild.iconURL() || undefined })
+    .setTitle(`${lvl.symbol} ${member.displayName} is now ${lvl.name}`)
+    .setDescription(`Shoutout to ${member} for putting in the work. 🔥\n\`${bar(xp)}\` **${xp} XP**` +
+      (lvl.next !== null ? `\nNext up: **${lvl.nextName}** at ${lvl.next} XP` : '\n**👑 Prestige. The top of the ladder.**') +
+      `\n\nEarn XP on the [portal](${PORTAL}/dashboard/) and in here. Who's next?`)
     .setThumbnail(member.displayAvatarURL());
   const target = (LEVELUP_CHANNEL_ID && member.guild.channels.cache.get(LEVELUP_CHANNEL_ID)) || channel;
-  if (target && target.isTextBased()) await target.send({ embeds: [embed] }).catch(() => {});
+  if (target && target.isTextBased()) await target.send({ content: `🎉 ${member}`, embeds: [embed] }).catch(e => console.error('Shoutout:', e.message));
+}
+
+// Rank-ups earned on the website: check everyone's total XP every 2 minutes.
+let rankBaseline = false;
+async function watchRankUps(guild) {
+  try {
+    const rows = await db.allXp();
+    for (const r of rows || []) {
+      const lvl = levelFor(r.xp);
+      const prev = lastLevel.get(r.discord_id);
+      if (!rankBaseline || prev === undefined) { lastLevel.set(r.discord_id, lvl.level); continue; } // first look: remember, don't announce
+      if (lvl.level > prev) {
+        const m = await guild.members.fetch(r.discord_id).catch(() => null);
+        if (m && !m.user.bot) await onLevelUp(m, lvl, r.xp, null); else lastLevel.set(r.discord_id, lvl.level);
+      }
+    }
+    rankBaseline = true;
+  } catch (e) { console.error('Rank-up watch:', e.message); }
 }
 
 const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
@@ -170,8 +195,20 @@ client.on(Events.InteractionCreate, async i => {
 
 const mastermind = require('./mastermind').create({ rpc: db.rpc, channelId: env('ANNOUNCEMENTS_CHANNEL_ID') || '' });
 
+const wins = require('./wins').createWins({
+  rpc: db.rpc, supabaseUrl: env('SUPABASE_URL').replace(/\/$/, ''), serviceKey: env('SUPABASE_SERVICE_KEY'), channelId: WINS_CHANNEL_ID,
+});
+client.on(Events.MessageUpdate, (_old, msg) => {
+  if (msg.guildId !== GUILD_ID || msg.channelId !== WINS_CHANNEL_ID) return;
+  (msg.partial ? msg.fetch() : Promise.resolve(msg)).then(m => wins.save(m)).catch(e => console.error('win edit', e.message));
+});
+client.on(Events.MessageDelete, msg => {
+  if (msg.guildId === GUILD_ID && msg.channelId === WINS_CHANNEL_ID) wins.remove(msg.id).catch(e => console.error('win delete', e.message));
+});
+
 client.on(Events.MessageCreate, msg => {
   if (msg.guildId !== GUILD_ID) return;
+  wins.save(msg).catch(e => console.error('win save', e.message));
   xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));
   mastermind.handle(msg).catch(e => console.error('mastermind', e.message));
 });
@@ -207,6 +244,9 @@ client.once(Events.ClientReady, async c => {
   if (guild) await ensureAllLevelRoles(guild);
   if (guild) mastermind.backfill(guild).catch(e => console.error('mastermind backfill', e.message));
   if (guild) syncCertified(guild);
+  if (guild) await watchRankUps(guild);
+  if (guild) wins.backfill(guild).catch(e => console.error('wins backfill', e.message));
+  setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) watchRankUps(g); }, 2 * 60_000);
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) syncCertified(g); }, 15 * 60_000); // safety net
   setInterval(() => {
     const g = c.guilds.cache.get(GUILD_ID);

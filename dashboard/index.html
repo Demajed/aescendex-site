@@ -438,7 +438,7 @@ try {
     { group: 'Grow' },
     { icon: 'phone', title: 'Call reviews', sub: 'Submit a call for feedback' },
     { icon: 'users', title: 'Mastermind', sub: 'Live group sessions' },
-    { icon: 'trophy', title: 'Student wins', sub: 'Closes, offers & milestones' },
+    { icon: 'trophy', title: 'Student wins', sub: 'Closes, offers & milestones', href: '/wins/', needsWins: true },
     { icon: 'chat', title: 'Community', sub: 'Join the Aescendex Discord', href: 'https://discord.gg/25ff4EAu3M', ext: true },
     { group: 'Account' },
     { icon: 'user', title: 'Profile', sub: 'Your photo, rank & 6-month goals', href: '/profile/' },
@@ -446,12 +446,13 @@ try {
     { icon: 'key', title: 'Members', sub: 'Invite people & manage access', href: '/admin/', admin: true },
   ];
   const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
+  let hasWins = false; // Student wins opens once the first win is posted in Discord
   let locked = true; // Job board + Outreach stay hidden until we know they have the ♛ Certified ♛ Discord role
   const render = isAdmin => {
     document.getElementById('opts').innerHTML = OPTIONS.filter(o => (!o.admin || isAdmin) && !(o.certified && locked)).map(o => {
       if (o.group) return `<div class="grp">${o.group}</div>`;
       const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
-      return o.href
+      return o.href && !(o.needsWins && !hasWins)
         ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
@@ -465,6 +466,7 @@ try {
       const { data } = await AX.client.from('members').select('role').limit(1).maybeSingle();
       const isAdmin = !!(data && data.role === 'admin');
       try { const me = await AX.me(); locked = !isAdmin && !me.certified; } catch (_) {}
+      try { const w = await AX.client.rpc('list_wins', { p_limit: 1 }); hasWins = !!(w.data && w.data.length); } catch (_) {}
       render(isAdmin);
       if (isAdmin) document.getElementById('adminbtn').hidden = false;
     } catch (_) {}

@@ -1,5 +1,5 @@
 /* Aescendex app: pages load fresh when online and fall back to the saved copy offline. */
-const CACHE = 'aescendex-v17';
+const CACHE = 'aescendex-v18';
 const CORE = ['/', '/assets/portal.js', '/assets/mark.webp', '/assets/mark-sm.webp', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   // Music streams in pieces (range requests); let the browser fetch it directly so it plays everywhere, iPhone included.
   if (same && url.pathname.startsWith('/assets/music/')) return;
   // Member pages are locked on the server: always go to the network, never keep a copy.
-  if (same && /^\/(dashboard|jobs|outreach|scripts|admin|setup|objections|communications|leaderboard|profile|slides|support|roadmap|interview)(\/|$)/.test(url.pathname)) return;
+  if (same && /^\/(dashboard|jobs|outreach|wins|scripts|admin|setup|objections|communications|leaderboard|profile|slides|support|roadmap|interview)(\/|$)/.test(url.pathname)) return;
   if (req.mode === 'navigate' || (same && /\.(html|js|webmanifest)$|\/$/.test(url.pathname))) {
     // Network first so new offers show up right away; saved copy when offline.
     e.respondWith(fetch(req).then(res => {

@@ -47,4 +47,4 @@ a{display:inline-block;padding:12px 22px;border-radius:999px;text-decoration:non
   return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
 }
 
-export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/outreach', '/outreach/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*', '/slides', '/slides/*', '/support', '/support/*', '/roadmap', '/roadmap/*', '/interview', '/interview/*', '/quest', '/quest/*'] };
+export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/outreach', '/outreach/*', '/wins', '/wins/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*', '/slides', '/slides/*', '/support', '/support/*', '/roadmap', '/roadmap/*', '/interview', '/interview/*', '/quest', '/quest/*'] };
