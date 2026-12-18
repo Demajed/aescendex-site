@@ -477,9 +477,9 @@ try {
   render(false);
   (async () => {
     try {
-      const { data } = await AX.client.from('members').select('role').limit(1).maybeSingle();
-      const isAdmin = !!(data && data.role === 'admin');
-      try { const me = await AX.me(); locked = !isAdmin && !me.certified; } catch (_) {}
+      const me = await AX.me();
+      const isAdmin = me.role === 'admin';
+      locked = !isAdmin && !me.certified;
       try { const w = await AX.client.rpc('list_wins', { p_limit: 1 }); hasWins = !!(w.data && w.data.length); } catch (_) {}
       if (!locked) try {
         const c = await (await fetch('/jobs/counts.json', { cache: 'no-store' })).json();
