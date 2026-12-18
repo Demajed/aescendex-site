@@ -21,7 +21,7 @@ export default async (request, context) => {
     if (r.ok) me = await r.json();
   } catch (_) { me = null; }
   if (!me || !me.role) return toLogin();
-  if (url.pathname.startsWith('/admin') && me.role !== 'admin') return redirect('/dashboard/');
+  if ((url.pathname.startsWith('/admin') || url.pathname.startsWith('/owner')) && me.role !== 'admin') return redirect('/dashboard/');
   // Job board and Outreach: only for people with the ♛ CERTIFIED ♛ role in the Aescendex Discord (admins always get in).
   if (/^\/(jobs|outreach)(\/|$)/.test(url.pathname) && me.role !== 'admin' && !me.certified) return lockedJobs(!!me.discord_linked);
 
@@ -47,4 +47,4 @@ a{display:inline-block;padding:12px 22px;border-radius:999px;text-decoration:non
   return new Response(html, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
 }
 
-export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/outreach', '/outreach/*', '/wins', '/wins/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*', '/slides', '/slides/*', '/support', '/support/*', '/roadmap', '/roadmap/*', '/interview', '/interview/*', '/quest', '/quest/*'] };
+export const config = { path: ['/dashboard', '/dashboard/*', '/jobs', '/jobs/*', '/outreach', '/outreach/*', '/wins', '/wins/*', '/owner', '/owner/*', '/scripts', '/scripts/*', '/admin', '/admin/*', '/objections', '/objections/*', '/communications', '/communications/*', '/leaderboard', '/leaderboard/*', '/profile', '/profile/*', '/slides', '/slides/*', '/support', '/support/*', '/roadmap', '/roadmap/*', '/interview', '/interview/*', '/quest', '/quest/*'] };

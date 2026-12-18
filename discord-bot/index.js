@@ -203,8 +203,27 @@ client.on(Events.InteractionCreate, async i => {
 
 const mastermind = require('./mastermind').create({ rpc: db.rpc, channelId: env('ANNOUNCEMENTS_CHANNEL_ID') || '' });
 
+// Student testimonials: a closed deal or a landed seat gets a DM asking for a short video.
+// Their reply (and any video they send) lands in #system-data through the DM forwarder.
+async function askTestimonial(member, win) {
+  if (!['Closed a deal', 'Landed a seat'].includes(win.kind)) return;
+  const what = win.kind === 'Landed a seat' ? 'landing that seat' : `closing that deal${win.amount ? ` ($${win.amount.toLocaleString()})` : ''}`;
+  const embed = new EmbedBuilder().setColor(GOLD).setTitle(`🔥 Huge win, ${member.displayName}!`)
+    .setDescription(`Congrats on ${what}. That’s exactly what Aescendex is about.\n\n` +
+      '🎥 **Can you record a quick 30–60 second video testimonial?** Just talk to the camera:\n' +
+      '• Where you were before Aescendex\n• What you did (the training, the reps, the coaches)\n• The win you just got\n\n' +
+      'Send the video right here in this chat. It helps the next student believe it’s possible. 🙏')
+    .setFooter({ text: 'Aescendex · Set. Close. Ascend.' });
+  let ok = true;
+  await member.send({ embeds: [embed] }).catch(() => { ok = false; });
+  const ch = member.guild.channels.cache.get(SYSTEM_CHANNEL_ID);
+  if (ch && ch.isTextBased()) await ch.send({ content: ok ? `🎥 Asked ${member} for a video testimonial after their win: **${win.kind}**${win.amount ? ` · $${win.amount.toLocaleString()}` : ''}. ${win.url}` : `🎥 Couldn’t DM ${member} for a testimonial (DMs closed). Their win: ${win.url}`, allowedMentions: { parse: [] } }).catch(() => {});
+  console.log(`Testimonial ask: ${member.user.tag} ${ok ? 'sent' : 'failed'}`);
+}
+
 const wins = require('./wins').createWins({
   rpc: db.rpc, supabaseUrl: env('SUPABASE_URL').replace(/\/$/, ''), serviceKey: env('SUPABASE_SERVICE_KEY'), channelId: WINS_CHANNEL_ID,
+  onWin: askTestimonial,
 });
 client.on(Events.MessageUpdate, (_old, msg) => {
   if (msg.guildId !== GUILD_ID || msg.channelId !== WINS_CHANNEL_ID) return;
@@ -243,13 +262,19 @@ async function forwardDm(msg) {
   }
 }
 
+const activity = require('./activity').createActivity({ client, db, guildId: GUILD_ID, reportChannelId: SYSTEM_CHANNEL_ID, EmbedBuilder, portal: PORTAL });
+client.on(Events.VoiceStateUpdate, (_old, now) => {
+  if (now.guild.id === GUILD_ID && now.channelId && now.member) activity.seen(now.member, now.channelId);
+});
+
 client.on(Events.MessageCreate, msg => {
   if (!msg.guildId) {
     if (!msg.author.bot && !msg.system) forwardDm(msg).catch(e => console.error('DM forward', e.message));
     return;
   }
   if (msg.guildId !== GUILD_ID) return;
-  wins.save(msg).catch(e => console.error('win save', e.message));
+  if (!msg.author.bot && msg.member) activity.seen(msg.member, msg.channelId);
+  wins.save(msg, { fresh: true }).catch(e => console.error('win save', e.message));
   xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));
   mastermind.handle(msg).catch(e => console.error('mastermind', e.message));
 });
@@ -289,6 +314,8 @@ client.once(Events.ClientReady, async c => {
   if (guild) wins.backfill(guild).catch(e => console.error('wins backfill', e.message));
   const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder, reportChannelId: SYSTEM_CHANNEL_ID });
   setTimeout(() => checkins.run(), 60_000);       // first round a minute after start
+  await activity.start();
+  setInterval(() => { activity.report().catch(e => console.error('activity', e.message)); activity.applyReminder().catch(e => console.error('apply', e.message)); }, 15 * 60_000);
   setInterval(() => checkins.run(), 15 * 60_000); // every 15 minutes, sends only to people who are due
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) watchRankUps(g); }, 2 * 60_000);
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) syncCertified(g); }, 15 * 60_000); // safety net

@@ -30,7 +30,7 @@ function analyze(text) {
   return { kind, amount: amountIn(t) };
 }
 
-function createWins({ rpc, supabaseUrl, serviceKey, channelId, log = console }) {
+function createWins({ rpc, supabaseUrl, serviceKey, channelId, onWin = async () => {}, log = console }) {
   const isImage = a => (a.contentType || '').startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(a.name || '');
 
   async function store(att, msgId) {
@@ -48,7 +48,7 @@ function createWins({ rpc, supabaseUrl, serviceKey, channelId, log = console }) 
     } catch (e) { log.error('Win image:', e.message); return null; }
   }
 
-  async function save(msg) {
+  async function save(msg, { fresh = false } = {}) {
     if (!channelId || msg.channelId !== channelId || !msg.guild || msg.author?.bot || msg.system) return false;
     const img = msg.attachments && [...msg.attachments.values()].find(isImage);
     if (!img) return false;
@@ -63,6 +63,7 @@ function createWins({ rpc, supabaseUrl, serviceKey, channelId, log = console }) 
       p_at: new Date(msg.createdTimestamp).toISOString(),
     });
     log.log(`Win saved: ${name} · ${kind}${amount ? ' · $' + amount : ''}`);
+    if (fresh && member) await onWin(member, { kind, amount, content: msg.content || '', url: msg.url }).catch(e => log.error('onWin', e.message));
     return true;
   }
 

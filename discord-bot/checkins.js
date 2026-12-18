@@ -25,7 +25,7 @@ const REMINDERS = [
 function nextStep(p, certified, portal) {
   let extra = '';
   if (!p.linked) extra = `\n🔗 Haven’t linked your portal yet? Tap **Connect Discord** on your [dashboard](${portal}/dashboard/), then type \`/link CODE\` in the server.`;
-  if (certified) extra += `\n💼 New offers hit the [job board](${portal}/jobs/) every day. Apply to two today.`;
+  if (certified) extra += `\n💼 New offers hit the [job board](${portal}/jobs/) every day. **Apply to 5 offers a day.**`;
   else extra += '\n♛ **Think you’re ready for certification?** Send a DM to the coaches.';
   return '**Your reminders:**\n' + REMINDERS.map(r => '• ' + r).join('\n') + extra +
     '\n\n🤝 Let us know how we can help you. DM one of the coaches anytime.';

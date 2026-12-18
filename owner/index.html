@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Owner dashboard · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.back{color:var(--cyan);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(30px,5vw,48px)}
+.lead{color:var(--soft);margin:8px 0 22px}
+.lead b{color:var(--gold)}
+h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:28px 0 12px;font-family:Inter,sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px}
+.kpi{padding:16px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac,var(--gold))}
+.kpi b{display:block;font-size:30px;font-weight:700;line-height:1.1;color:var(--ink)}
+.kpi span{font-size:12.5px;color:var(--soft)}
+.kpi small{display:block;font-size:11.5px;color:var(--soft);margin-top:4px;opacity:.8}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.panel{padding:18px 20px}
+.panel h3{margin:0 0 12px;font-size:16px}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.rows li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14.5px}
+.rows li:last-child{border-bottom:0}
+.rows .v{color:var(--soft);white-space:nowrap}
+.rows .warn{color:#ff8fc9}
+.ok{color:var(--soft);font-size:14px;margin:0}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan))}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px}
+.links a:hover{border-color:var(--cyan)}
+.stamp{font-size:12px;color:var(--soft);margin-top:18px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/dashboard/">← Back to dashboard</a>
+  <h1>Owner dashboard</h1>
+  <p class="lead" id="lead">Loading your numbers…</p>
+
+  <h2 class="sec">Students</h2>
+  <div class="kpis" id="k-students"></div>
+
+  <h2 class="sec">Activity</h2>
+  <div class="kpis" id="k-activity"></div>
+
+  <h2 class="sec">Placement &amp; results</h2>
+  <div class="kpis" id="k-results"></div>
+
+  <h2 class="sec">Needs attention</h2>
+  <div class="cols">
+    <section class="card panel"><h3>🚨 Inactive 5+ days</h3><ul class="rows" id="l-inactive"></ul></section>
+    <section class="card panel"><h3>📝 No commitments in 3+ days</h3><ul class="rows" id="l-commit"></ul></section>
+  </div>
+
+  <h2 class="sec">Leaders &amp; wins</h2>
+  <div class="cols">
+    <section class="card panel"><h3>🏆 Top XP</h3><ul class="rows" id="l-xp"></ul></section>
+    <section class="card panel"><h3>🍾 Latest wins</h3><ul class="rows" id="l-wins"></ul></section>
+  </div>
+
+  <h2 class="sec">Shortcuts</h2>
+  <div class="links">
+    <a href="/admin/">Members &amp; access</a>
+    <a href="/wins/">Student wins</a>
+    <a href="/leaderboard/">Leaderboard</a>
+    <a href="/jobs/">Job board</a>
+    <a href="https://discord.com/channels/1476095624024690721/1571740508995325952" target="_blank" rel="noopener">#system-data</a>
+  </div>
+  <p class="stamp" id="stamp"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const n = v => Number(v || 0).toLocaleString();
+  const kpi = (v, label, ac, sub) => `<div class="kpi" style="--ac:${ac}"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
+  const LV = [[0,'🌱 Beginner'],[100,'⚡ Initiate'],[250,'📞 Dialer'],[500,'🎯 Setter'],[900,'🗣️ Conversationalist'],[1400,'💰 Closer'],[2000,'♟️ Strategist'],[2800,'🛡️ Mentor'],[3800,'💎 Expert'],[5000,'👑 Prestige']];
+  const rank = xp => { let r = LV[0][1]; for (const [m, name] of LV) if (xp >= m) r = name; return r; };
+  let offers = { today: 0, total: 0, week: 0 };
+
+  const load = async () => {
+    try {
+      const { data: s, error } = await AX.client.rpc('owner_stats');
+      if (error) throw error;
+      try {
+        const c = await (await fetch('/jobs/counts.json', { cache: 'no-store' })).json();
+        const day = k => { const x = new Date(); x.setDate(x.getDate() - k); return x.toLocaleDateString('en-CA'); };
+        offers.total = c.total || 0; offers.today = (c.byDate || {})[day(0)] || 0;
+        offers.week = [0,1,2,3,4,5,6].reduce((t, k) => t + ((c.byDate || {})[day(k)] || 0), 0);
+      } catch (_) {}
+      const students = Math.max(s.discord_tracked || 0, 1);
+      const activePct = Math.round((s.active_7d / students) * 100);
+      $('lead').innerHTML = `<b>${n(s.active_7d)}</b> of ${n(s.discord_tracked)} students active this week · <b>${n(s.certified)}</b> Certified · <b>${n(s.seats_landed)}</b> seats landed`;
+      $('k-students').innerHTML =
+        kpi(n(s.discord_tracked), 'Students in Discord', 'var(--cyan)') +
+        kpi(n(s.portal_members), 'Portal members', 'var(--cyan)') +
+        kpi(n(s.linked), 'Linked Discord ↔ portal', 'var(--cyan)', `${Math.round((s.linked / students) * 100)}% of students`) +
+        kpi(n(s.certified), 'Certified', 'var(--gold)', 'Can see the job board');
+      $('k-activity').innerHTML =
+        kpi(`${activePct}%`, 'Active in the last 7 days', 'var(--pink)', `${n(s.active_7d)} students<div class="bar"><i style="width:${activePct}%"></i></div>`) +
+        kpi(n((s.inactive_5d || []).length), 'Inactive 5+ days', 'var(--pink)') +
+        kpi(n((s.no_commit_3d || []).length), 'No commitments 3+ days', 'var(--pink)') +
+        kpi(n(s.checkins_24h), 'Check-in DMs (24h)', 'var(--pink)', `${n(s.checkins_3d)} in the last 3 days`) +
+        kpi(n(s.xp_total), 'Total XP earned', 'var(--pink)');
+      $('k-results').innerHTML =
+        kpi(n(s.seats_landed), 'Seats landed', 'var(--gold)') +
+        kpi(n(s.deals_closed), 'Deals closed', 'var(--gold)') +
+        kpi(`$${n(s.cash_closed)}`, 'Cash closed (posted wins)', 'var(--gold)') +
+        kpi(n(s.wins_total), 'Wins posted', 'var(--gold)', `${n(s.wins_7d)} this week`) +
+        kpi(n(offers.total), 'Offers on the board', 'var(--gold)', `${n(offers.today)} today · ${n(offers.week)} this week`);
+      const list = (id, arr, fmt, empty) => { $(id).innerHTML = arr && arr.length ? arr.slice(0, 12).map(fmt).join('') : `<li><p class="ok">${empty}</p></li>`; };
+      list('l-inactive', s.inactive_5d, r => `<li><span>${esc(r.name)}</span><span class="v warn">${r.days} days</span></li>`, 'Nobody. Everyone’s been active ✅');
+      list('l-commit', s.no_commit_3d, r => `<li><span>${esc(r.name)}</span><span class="v warn">${r.days} days</span></li>`, 'Nobody. Everyone’s posting ✅');
+      list('l-xp', s.top_xp, r => `<li><span>${esc(r.name)}</span><span class="v">${esc(rank(r.total))} · ${n(r.total)} XP</span></li>`, 'No XP yet.');
+      list('l-wins', s.recent_wins, r => `<li><span>${esc(r.name)} · ${esc(r.kind)}${r.amount ? ` · $${n(r.amount)}` : ''}</span><span class="v">${ago(r.created_at)}</span></li>`, 'No wins posted yet.');
+      $('stamp').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · refreshes every minute';
+    } catch (e) {
+      $('lead').textContent = 'Couldn’t load the numbers. Refresh to try again.';
+    }
+  };
+  await load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+})();
+</script>
+</body>
+</html>
