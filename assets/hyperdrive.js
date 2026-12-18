@@ -144,7 +144,7 @@ if(!intro)return;
 const tag=document.createElement('div');tag.className='hd-tag';tag.setAttribute('aria-hidden','true');
 tag.innerHTML='<b>Set. Close. Ascend.</b><span>Aescendex Sales Training</span>';document.body.append(tag);
 const timers=[],later=(fn,ms)=>timers.push(setTimeout(fn,ms));let done=false;
-function reveal(){if(done)return;done=true;ov.classList.remove('top');root.classList.add('hd-in');later(()=>{root.classList.remove('hd-intro','hd-in');tag.remove()},1600)}
+function reveal(){if(done)return;done=true;dispatchEvent(new Event('ax-intro-done'));ov.classList.remove('top');root.classList.add('hd-in');later(()=>{root.classList.remove('hd-intro','hd-in');tag.remove()},1600)}
 later(()=>tag.classList.add('on'),D*1000);
 later(()=>{tag.classList.remove('on');tag.classList.add('gone')},(D+HOLD)*1000);
 later(reveal,(D+HOLD+.5)*1000);

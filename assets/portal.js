@@ -186,9 +186,15 @@ if (box && !standalone) {
     ['pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, go, true); });
   }
 
-  if (wantOn && !quietPage) {
+  function kickoff() {
+    if (get(KEY_ON) === 'off' || quietPage || !audio.paused) return;
     // Some browsers allow it right away once the visitor has used the site; otherwise wait for a tap.
     audio.play().catch(waitForTap);
+  }
+  if (wantOn && !quietPage) {
+    // Dashboard intro running: the song kicks in the moment the intro ends and the panels slide in.
+    if (document.documentElement.classList.contains('hd-intro')) addEventListener('ax-intro-done', kickoff, { once: true });
+    else kickoff();
   }
 
   btn.addEventListener('click', function () {
