@@ -34,6 +34,8 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 .has3d .car{display:none}
 /* Hyperdrive intro (assets/hyperdrive.js). Panels keep their places; each slides in from its own edge. */
 html.hd-bg .stage{display:none}
+html.rk-bg .stage{display:none}
+.rk-cv{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
 .hd-ov{position:fixed;inset:0;z-index:1;background:#000;pointer-events:none}
 .hd-ov.top{z-index:60;pointer-events:auto}
 .hd-ov canvas{width:100%;height:100%;display:block}
@@ -55,8 +57,14 @@ html.hd-intro.hd-in .welcome{transition-delay:.12s}html.hd-intro.hd-in .mm-wrap{
 }
 </style>
 <script>
+/* Rank backgrounds (assets/rankbg.js): 💎 Expert (3,800–4,999 XP) gets the Crystal Tide scene instead of the car drive.
+   Uses the last XP this browser saw; ?bg=expert previews it. */
+(function(){try{var q=location.search.match(/[?&]bg=(\w+)/),xp=+(localStorage.getItem('ax-xp')||0);
+  var rb=q?q[1]:(xp>=3800&&xp<5000?'expert':'');if(rb==='expert'){window.AX_RANKBG='expert';document.documentElement.classList.add('rk-bg')}}catch(e){}})();
+</script>
+<script>
 /* Synthwave drive background. Hyperdrive intro after every sign-in, on a new browser session, or with ?intro in the URL. */
-(function(){document.documentElement.classList.add('hd-bg');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+(function(){if(!window.AX_RANKBG)document.documentElement.classList.add('hd-bg');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var signedIn=false;try{signedIn=localStorage.getItem('ax-hd-next')==='1';localStorage.removeItem('ax-hd-next')}catch(e){}
   if(signedIn||/[?&]intro\b/.test(location.search)||!sessionStorage.getItem('ax-hd')){sessionStorage.setItem('ax-hd','1');document.documentElement.classList.add('hd-intro')}}catch(e){}})();
 </script>
@@ -493,6 +501,7 @@ try {
     document.querySelector('.welcome').style.setProperty('--rk', col);
     $('lvn').textContent = i + 1; $('lvchip').textContent = i + 1; $('rank').textContent = name; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
     $('xp').textContent = xp.toLocaleString();
+    try { localStorage.setItem('ax-xp', String(xp)); } catch (_) {}
     $('who') && $('who').classList.toggle('ax-aescend', xp >= 7500);
     const pct = nxt ? Math.round((xp - cur) / (nxt[0] - cur) * 100) : 100;
     $('fill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct);
@@ -714,5 +723,6 @@ try {
 }
 </script>
 <script src="/assets/hyperdrive.js?v=3"></script>
+<script src="/assets/rankbg.js?v=1"></script>
 </body>
 </html>
