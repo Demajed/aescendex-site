@@ -207,3 +207,20 @@ if (box && !standalone) {
   addEventListener('pagehide', savePos);
   setInterval(function () { if (!audio.paused) savePos(); }, 2000);
 })();
+
+/* 🔱 Aescend (7,500 XP, the top rank): names glow pink, gold, purple and cyan everywhere they show. */
+(function () {
+  var AESCEND_XP = 7500;
+  var st = document.createElement('style');
+  st.textContent =
+    '.ax-aescend{background:linear-gradient(90deg,#FF45B5,#F3C969,#A78BFA,#00E5FF,#FF45B5);background-size:300% 100%;' +
+    '-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#F3C969;' +
+    'animation:axAescend 4s linear infinite,axAescendGlow 2.4s ease-in-out infinite;font-weight:800}' +
+    '@keyframes axAescend{to{background-position:300% 0}}' +
+    '@keyframes axAescendGlow{0%,100%{filter:drop-shadow(0 0 6px rgba(255,69,181,.75))}25%{filter:drop-shadow(0 0 8px rgba(243,201,105,.8))}50%{filter:drop-shadow(0 0 8px rgba(167,139,250,.8))}75%{filter:drop-shadow(0 0 8px rgba(0,229,255,.8))}}' +
+    '@media (prefers-reduced-motion:reduce){.ax-aescend{animation:none;filter:drop-shadow(0 0 6px rgba(255,69,181,.6))}}';
+  document.head.appendChild(st);
+  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  window.AX_AESCEND_XP = AESCEND_XP;
+  window.axName = function (name, xp) { return (xp || 0) >= AESCEND_XP ? '<span class="ax-aescend">' + esc(name) + '</span>' : esc(name); };
+})();

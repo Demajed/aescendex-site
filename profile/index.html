@@ -145,6 +145,7 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     const [cur, rk, col] = LEVELS[i], nxt = LEVELS[i + 1];
     document.documentElement.style.setProperty('--rk', col);
     $('rank').textContent = rk; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
+    $('nm').classList.toggle('ax-aescend', xp >= 7500);
     $('xp').textContent = xp.toLocaleString();
     $('fill').style.width = (nxt ? Math.round((xp - cur) / (nxt[0] - cur) * 100) : 100) + '%';
     $('next').textContent = nxt ? `${(nxt[0] - xp).toLocaleString()} XP to ${nxt[1]}` : 'Max level reached';

@@ -70,12 +70,12 @@ h1{font-size:clamp(32px,5vw,52px)}
     pod.innerHTML = [top[1], top[0], top[2]].map((r, k) => {
       if (!r) return '<div></div>';
       const rk = rankOf(r.xp);
-      return `<div class="pod p${r.pos}" style="border-color:${r.pos === 1 ? '' : rk[2] + '55'}"><div class="medal">${medals[r.pos - 1]}</div>${av(r, 'pa', rk[2])}<span class="nm">${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</span><span class="rk" style="color:${rk[2]}">${rk[1]}</span><span class="xp">${r.xp.toLocaleString()} XP</span></div>`;
+      return `<div class="pod p${r.pos}" style="border-color:${r.pos === 1 ? '' : rk[2] + '55'}"><div class="medal">${medals[r.pos - 1]}</div>${av(r, 'pa', rk[2])}<span class="nm">${window.axName ? axName(cap(r.name), r.xp) : esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</span><span class="rk" style="color:${rk[2]}">${rk[1]}</span><span class="xp">${r.xp.toLocaleString()} XP</span></div>`;
     }).join('');
     const rest = rows.slice(3);
     list.innerHTML = rest.map(r => {
       const rk = rankOf(r.xp);
-      return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span>${av(r, 'ra', rk[2])}<span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
+      return `<li class="row${r.is_me ? ' me' : ''}"><span class="n">${r.pos}</span>${av(r, 'ra', rk[2])}<span class="who"><b>${window.axName ? axName(cap(r.name), r.xp) : esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${rk[2]}">${rk[1]}</span></span><span class="x">${r.xp.toLocaleString()} <small>XP</small></span></li>`;
     }).join('');
   };
   const sel = document.getElementById('mode'), hint = document.getElementById('hint');
@@ -90,7 +90,7 @@ h1{font-size:clamp(32px,5vw,52px)}
     hint.innerHTML = `Members at ${esc(from[1])}, nearest to <b>${esc(to[1])}</b> first.`;
     list.innerHTML = group.length ? group.map((r, k) => {
       const need = to[0] - r.xp, pct = Math.max(2, Math.min(100, (r.xp - from[0]) / (to[0] - from[0]) * 100));
-      return `<li class="row${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="n">${k + 1}</span>${av(r, 'ra', from[2])}<span class="who"><b>${esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${from[2]}">${from[1]}</span><span class="togo" aria-hidden="true"><i style="width:${pct}%"></i></span></span><span class="xp">${need.toLocaleString()} XP to go</span></li>`;
+      return `<li class="row${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="n">${k + 1}</span>${av(r, 'ra', from[2])}<span class="who"><b>${window.axName ? axName(cap(r.name), r.xp) : esc(cap(r.name))}${r.is_me ? '<span class="you">You</span>' : ''}</b><span style="color:${from[2]}">${from[1]}</span><span class="togo" aria-hidden="true"><i style="width:${pct}%"></i></span></span><span class="xp">${need.toLocaleString()} XP to go</span></li>`;
     }).join('') : `<li class="empty">Nobody is one step from ${esc(to[1])} yet.</li>`;
   };
   const draw = () => {

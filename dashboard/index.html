@@ -493,6 +493,7 @@ try {
     document.querySelector('.welcome').style.setProperty('--rk', col);
     $('lvn').textContent = i + 1; $('lvchip').textContent = i + 1; $('rank').textContent = name; $('lvof').textContent = `Level ${i + 1} of ${LEVELS.length}`;
     $('xp').textContent = xp.toLocaleString();
+    $('who') && $('who').classList.toggle('ax-aescend', xp >= 7500);
     const pct = nxt ? Math.round((xp - cur) / (nxt[0] - cur) * 100) : 100;
     $('fill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct);
     $('next').textContent = nxt ? `${(nxt[0] - xp).toLocaleString()} XP to ${nxt[1]}` : 'Max level reached';
@@ -557,9 +558,9 @@ try {
 }
 
 
-/* Mastermind countdown: every Thursday and Sunday at 6:00 PM Pacific. Shows "Live now" for the first 90 minutes. */
+/* Mastermind countdown: every Thursday and Sunday at 6:00 PM Pacific. Shows "Live now" for the hour it runs, then the next day (Sunday or Thursday). */
 {
-  const TZ = 'America/Los_Angeles', DAYS = [0, 4], HOUR = 18, LIVE_MIN = 90;
+  const TZ = 'America/Los_Angeles', DAYS = [0, 4], HOUR = 18, LIVE_MIN = 60;
   const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
   const wall = t => { const o = {}; for (const p of fmt.formatToParts(new Date(t))) o[p.type] = p.value; return o; };
   const offset = t => { const w = wall(t); return Date.UTC(+w.year, +w.month - 1, +w.day, +w.hour, +w.minute, +w.second) - Math.floor(t / 1000) * 1000; };
@@ -643,7 +644,7 @@ try {
   const row = r => {
     const k = rk(r.xp), medal = ['🥇','🥈','🥉'][r.pos - 1] || '';
     const av = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" style="--c:${k[2]}">` : `<span class="av" style="--c:${k[2]}">${esc(cap(r.name).charAt(0))}</span>`;
-    return `<li class="lb-card${r.pos <= 3 ? ' p' + r.pos : ''}${r.is_me ? ' me' : ''}"><span class="pl">${PL(r.pos)} place<em>${medal}</em></span>${av}<b>${esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${k[2]}">${k[1]}</small><span class="xp">${r.xp.toLocaleString()} XP</span></li>`;
+    return `<li class="lb-card${r.pos <= 3 ? ' p' + r.pos : ''}${r.is_me ? ' me' : ''}"><span class="pl">${PL(r.pos)} place<em>${medal}</em></span>${av}<b>${window.axName ? axName(cap(r.name), r.xp) : esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${k[2]}">${k[1]}</small><span class="xp">${r.xp.toLocaleString()} XP</span></li>`;
   };
   // Drop-down: top overall, or who's closest to each rank (members one rank below, nearest first)
   const sel = document.getElementById('lbMode');
@@ -654,7 +655,7 @@ try {
     const from = LV[target - 1], to = LV[target], c = from[2];
     const need = to[0] - r.xp, pct = Math.max(2, Math.min(100, (r.xp - from[0]) / (to[0] - from[0]) * 100));
     const av = r.avatar_url ? `<img class="av" src="${esc(r.avatar_url)}" alt="" style="--c:${c}">` : `<span class="av" style="--c:${c}">${esc(cap(r.name).charAt(0))}</span>`;
-    return `<li class="lb-card${k === 0 ? ' p1' : ''}${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="pl">${k === 0 ? 'Closest' : '#' + (k + 1)}<em>${to[1].split(' ')[0]}</em></span>${av}<b>${esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${c}">${from[1]}</small><span class="togo"><b>${need.toLocaleString()} XP</b> to ${to[1].replace(/^\S+\s/, '')}</span><span class="bar"><i style="width:${pct}%"></i></span></li>`;
+    return `<li class="lb-card${k === 0 ? ' p1' : ''}${r.is_me ? ' me' : ''}" style="--c:${to[2]}"><span class="pl">${k === 0 ? 'Closest' : '#' + (k + 1)}<em>${to[1].split(' ')[0]}</em></span>${av}<b>${window.axName ? axName(cap(r.name), r.xp) : esc(cap(r.name))}${r.is_me ? '<span class="you">YOU</span>' : ''}</b><small style="color:${c}">${from[1]}</small><span class="togo"><b>${need.toLocaleString()} XP</b> to ${to[1].replace(/^\S+\s/, '')}</span><span class="bar"><i style="width:${pct}%"></i></span></li>`;
   };
   let rows = [];
   const render = () => {
