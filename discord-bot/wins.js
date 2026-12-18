@@ -4,13 +4,18 @@
 
 const KINDS = [
   ['Landed a seat', /\b(hired|landed|got (the|a|my) (job|role|seat|position|offer)|offer accepted|accepted (an|the) offer|onboard(ed|ing)?|first day|new (role|seat|position))\b/i],
-  ['Closed a deal', /\b(clos(e|ed|ing)|deal|sale|sold|pif|paid in full|cash collected|collected|deposit|commission|payout|got paid)\b/i],
+  ['Closed a deal', /\b(clos(e|ed|ing)|deal|sale|sold|pif|paid in full|cash collected|collected|deposit|commission|payout|got paid|cash|g'?s|grand|bands|racks)\b|\d+\s?k\b/i],
   ['Booked calls', /\b(book(ed|ing)?|set (a |my )?(call|appointment)s?|appointments?|calls? (set|booked)|show(ed|s)? up)\b/i],
 ];
 
 // Biggest dollar figure in the post: $5k, $5,000, 5k, $2.5k, 10K cash…
 function amountIn(text) {
   let best = null;
+  // Slang: "30 g's", "5 grand", "10 bands", "3 racks" = thousands
+  for (const m of String(text).matchAll(/(\d+(?:\.\d+)?)\s?(g'?s|grand|bands|racks)\b/gi)) {
+    const v = Math.round(parseFloat(m[1]) * 1000);
+    if (v >= 50 && v <= 5_000_000 && (best === null || v > best)) best = v;
+  }
   const re = /\$?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k|K)?\b/g;
   let m;
   while ((m = re.exec(text))) {
