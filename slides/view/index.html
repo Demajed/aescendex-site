@@ -85,12 +85,13 @@ import { loadDeck, mountSlide } from '/slides/deck-render.js';
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const list = await fetch('/slides/decks/index.json').then(r => r.json());
-const entry = list.find(d => d.id === q.get('d')) || list[0];
+// Unlisted decks (like mastermind decks) open by id but don't show in the course list.
+const entry = list.find(d => d.id === q.get('d')) || (/^[a-z0-9-]{3,40}$/.test(q.get('d') || '') ? { id: q.get('d'), title: 'Mastermind · Dec 17' } : list[0]);
 const deck = await loadDeck(entry.id);
 const N = deck.slides.length;
 document.title = `${entry.title} · Aescendex`;
 $('ttl').textContent = entry.title;
-$('sub').textContent = `Communications · Lesson ${entry.n} of ${list.length} · ${N} slides`;
+$('sub').textContent = entry.n ? `Communications · Lesson ${entry.n} of ${list.length} · ${N} slides` : `${N} slides`;
 $('toc').innerHTML = deck.slides.map((s, k) => `<button type="button" data-i="${k}"><span>${k + 1}</span>${(s.title || 'Slide ' + (k + 1)).replace(/[<>&]/g, '')}</button>`).join('');
 const nxt = list.find(d => d.n === entry.n + 1);
 if (nxt) $('nextlink').href = `/slides/view/?d=${nxt.id}`, $('nextlink').textContent = `Next: ${nxt.title} →`;
@@ -105,7 +106,7 @@ const show = () => {
   $('prev').disabled = i === 0; $('next').disabled = i === N - 1;
   $('ntext').textContent = deck.slides[i].notes || 'No notes for this slide.';
   $('notes').hidden = !notesOn; $('ntog').setAttribute('aria-pressed', String(notesOn));
-  $('nextdeck').classList.toggle('on', i === N - 1);
+  $('nextdeck').classList.toggle('on', i === N - 1 && !!entry.n);
   document.querySelectorAll('#toc button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
   history.replaceState(null, '', `?d=${entry.id}&s=${i + 1}`);
 };

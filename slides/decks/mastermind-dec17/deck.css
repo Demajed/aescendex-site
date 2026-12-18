@@ -1,0 +1,81 @@
+section{padding:128px 128px 160px;font-family:'DM Sans',Arial,sans-serif;display:flex;flex-direction:column;gap:48px;box-sizing:border-box}
+section.dark{background:#0B1020;color:#F6F3EC}
+section.light{background:#F6F3EC;color:#0B1020}
+section.gold{background:#D4AF5A;color:#0B1020}
+section.cover{padding:128px;justify-content:space-between}
+section.center{justify-content:center}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:120px;line-height:1.02;margin:0}
+h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:72px;line-height:1.05;margin:0}
+h3{font-family:'DM Sans',Arial,sans-serif;font-size:32px;font-weight:700;margin:0;line-height:1.2}
+p{margin:0}
+.head{display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:24px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#8A6A1F}
+.dark .eyebrow{color:#D4AF5A}
+.gold .eyebrow{color:#0B1020}
+.lead{font-size:32px;line-height:1.45;color:#4A4F5E;max-width:1320px}
+.dark .lead{color:#C3C9D9}
+.txt{font-size:28px;line-height:1.4;color:#4A4F5E}
+.dark .txt{color:#C3C9D9}
+.quote{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:34px;line-height:1.25;color:#8A6A1F}
+.dark .quote{color:#4FD6E8}
+.row{display:flex;gap:32px}
+.card{flex:1;display:flex;flex-direction:column;gap:20px;padding:40px;background:#ECE6D8;border-top:4px solid #D4AF5A}
+.dark .card{background:#151C33}
+.card.pinkline{border-top-color:#F06BA8}
+.card.cyanline{border-top-color:#4FD6E8}
+.num{font-family:'Cormorant Garamond',Georgia,serif;font-size:44px;font-weight:600;line-height:1;color:#8A6A1F}
+.dark .num{color:#D4AF5A}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.col{display:flex;flex-direction:column;gap:24px}
+.list{margin:0;padding-left:36px;font-size:28px;line-height:1.45;color:#4A4F5E;display:flex;flex-direction:column;gap:14px}
+.dark .list{color:#C3C9D9}
+.foot{position:absolute;left:128px;bottom:64px;width:1664px;display:flex;justify-content:space-between;font-size:24px;letter-spacing:.14em;color:#6B7080}
+.dark .foot{color:#9AA1B5}
+.logo{width:104px;height:104px;border:3px solid #D4AF5A;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:80px;font-weight:700;line-height:1;color:#D4AF5A}
+.brandrow{display:flex;align-items:center;gap:32px}
+.brandname{font-size:24px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#F6F3EC}
+.slogan{font-family:'Cormorant Garamond',Georgia,serif;font-size:72px;font-weight:600;line-height:1.1}
+.slogan-xl{font-family:'Cormorant Garamond',Georgia,serif;font-size:120px;font-weight:600;line-height:1.1}
+.pink{color:#F06BA8}
+.cyan{color:#4FD6E8}
+.ivory{color:#F6F3EC}
+.rule{width:160px;height:4px;background:#D4AF5A}
+.tbl{width:100%;border-collapse:collapse;font-size:28px}
+.tbl th{text-align:left;font-size:24px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:18px 24px;border-bottom:3px solid #D4AF5A;color:#8A6A1F}
+.tbl td{padding:20px 24px;border-bottom:1px solid #D6CFBE;line-height:1.35;vertical-align:top;color:#4A4F5E}
+.tbl .strong{color:#0B1020;font-weight:500}
+.tbl .score{color:#8A6A1F;font-weight:700;white-space:nowrap}
+.step{display:flex;gap:32px;align-items:flex-start;padding:28px 0;border-top:1px solid #2A3252}
+.step .num{width:80px;flex:none}
+.stepbody{display:flex;flex-direction:column;gap:10px}
+.check{display:flex;gap:24px;align-items:flex-start;font-size:32px;line-height:1.35;color:#0B1020}
+.box{width:36px;height:36px;border:3px solid #8A6A1F;flex:none;margin-top:4px}
+.big-statement{font-family:'Cormorant Garamond',Georgia,serif;font-size:200px;font-weight:600;line-height:1;margin:0}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+.rise{animation:rise .6s ease-out both}
+.d1{animation-delay:.12s}.d2{animation-delay:.24s}.d3{animation-delay:.36s}.d4{animation-delay:.48s}.d5{animation-delay:.6s}.d6{animation-delay:.72s}
+.stagecard{flex:1;display:flex;flex-direction:column;gap:16px;padding:32px;background:#151C33;border-top:4px solid #D4AF5A}
+.stagecard .tonename{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:44px;font-weight:600;line-height:1.05;color:#4FD6E8}
+.arrowline{display:flex;align-items:center;gap:24px;font-size:28px;color:#4A4F5E}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:40px 64px}
+.item{display:flex;gap:28px;align-items:flex-start}
+.item .num{width:64px;flex:none}
+.itembody{display:flex;flex-direction:column;gap:8px}
+.light .step{border-top-color:#D6CFBE}
+.dark .tbl th{color:#D4AF5A}
+.dark .tbl td{color:#C3C9D9;border-bottom-color:#2A3252}
+.dark .tbl .strong{color:#F6F3EC}
+.stat{display:flex;flex-direction:column;gap:8px;padding:32px 40px;background:#151C33;border-left:4px solid #D4AF5A;flex:1}
+.light .stat{background:#ECE6D8}
+.stat b{font-family:'Cormorant Garamond',Georgia,serif;font-size:88px;font-weight:600;line-height:1;color:#D4AF5A}
+.light .stat b{color:#8A6A1F}
+.stat span{font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:#9AA1B5}
+.time{font-size:22px;font-weight:700;letter-spacing:.14em;color:#4FD6E8;text-transform:uppercase}
+.light .time{color:#B0407A}
+.path{display:grid;grid-template-columns:repeat(5,1fr);gap:24px;flex:1}
+.path .card{padding:32px;gap:16px}
+.prize{font-family:'Cormorant Garamond',Georgia,serif;font-size:320px;font-weight:700;line-height:.9;margin:0;color:#0B1020}
+.gold .lead{color:#2A2410}
+.gold .txt{color:#2A2410}
+.pill{display:inline-block;padding:10px 22px;border:3px solid #0B1020;font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
