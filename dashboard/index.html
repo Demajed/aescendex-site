@@ -60,10 +60,10 @@ html.hd-intro.hd-in .welcome{transition-delay:.12s}html.hd-intro.hd-in .mm-wrap{
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
-/* Rank backgrounds: 💎 Expert (3,800–4,999 XP) gets Crystal Tide (assets/rankbg.js); 🔱 Aescend (7,500+ XP) gets the 3D astronaut launch (assets/aescendbg.js).
-   Uses the last XP this browser saw; ?bg=expert or ?bg=aescend previews one. */
+/* Rank backgrounds: 💎 Expert (3,800–4,999 XP) gets Crystal Tide (assets/rankbg.js); 👑 Prestige (5,000–7,499) gets the bridge race (assets/prestigebg.js);
+   🔱 Aescend (7,500+) gets the 3D astronaut launch (assets/aescendbg.js). Uses the last XP this browser saw; ?bg=expert|prestige|aescend previews one. */
 (function(){try{var q=location.search.match(/[?&]bg=(\w+)/),xp=+(localStorage.getItem('ax-xp')||0);
-  var rb=q?q[1]:(xp>=7500?'aescend':xp>=3800&&xp<5000?'expert':'');if(rb==='expert'||rb==='aescend'){window.AX_RANKBG=rb;document.documentElement.classList.add('rk-bg')}}catch(e){}})();
+  var rb=q?q[1]:(xp>=7500?'aescend':xp>=5000?'prestige':xp>=3800?'expert':'');if(rb==='expert'||rb==='prestige'||rb==='aescend'){window.AX_RANKBG=rb;document.documentElement.classList.add('rk-bg')}}catch(e){}})();
 </script>
 <script>
 /* Synthwave drive background. Hyperdrive intro after every sign-in, on a new browser session, or with ?intro in the URL. */
@@ -727,6 +727,7 @@ try {
 </script>
 <script src="/assets/hyperdrive.js?v=3"></script>
 <script src="/assets/rankbg.js?v=1"></script>
+<script type="module">if (window.AX_RANKBG === 'prestige') import('/assets/prestigebg.js?v=1').catch(() => { document.documentElement.classList.remove('rk-bg', 'hd-intro'); });</script>
 <script type="module">if (window.AX_RANKBG === 'aescend') import('/assets/aescendbg.js?v=2').catch(() => { document.documentElement.classList.remove('rk-bg', 'hd-intro'); });</script>
 </body>
 </html>
