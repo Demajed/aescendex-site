@@ -255,6 +255,7 @@ client.once(Events.ClientReady, async c => {
   if (guild) await watchRankUps(guild);
   if (guild) wins.backfill(guild).catch(e => console.error('wins backfill', e.message));
   const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder });
+  setTimeout(() => checkins.run(), 60_000);       // first round a minute after start
   setInterval(() => checkins.run(), 15 * 60_000); // every 15 minutes, sends only to people who are due
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) watchRankUps(g); }, 2 * 60_000);
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) syncCertified(g); }, 15 * 60_000); // safety net
