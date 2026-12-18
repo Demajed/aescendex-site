@@ -31,7 +31,7 @@ for (const k of ['DISCORD_TOKEN', 'GUILD_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers],
+    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMembers, GatewayIntentBits.DirectMessages],
   partials: [Partials.GuildMember, Partials.Message, Partials.Channel],
 });
 
@@ -214,7 +214,40 @@ client.on(Events.MessageDelete, msg => {
   if (msg.guildId === GUILD_ID && msg.channelId === WINS_CHANNEL_ID) wins.remove(msg.id).catch(e => console.error('win delete', e.message));
 });
 
+// ----- Students' DM replies to the bot → #system-data, so the coaches see them -----
+const SYSTEM_CHANNEL_ID = env('SYSTEM_CHANNEL_ID') || '1571740508995325952'; // #system-data
+const lastAck = new Map();
+async function forwardDm(msg) {
+  const guild = client.guilds.cache.get(GUILD_ID);
+  const ch = guild && guild.channels.cache.get(SYSTEM_CHANNEL_ID);
+  if (!ch || !ch.isTextBased()) return console.error('DM forward: #system-data not found');
+  const member = await guild.members.fetch(msg.author.id).catch(() => null);
+  const name = (member && member.displayName) || msg.author.username;
+  const files = [...msg.attachments.values()];
+  const embed = new EmbedBuilder()
+    .setColor(CYAN)
+    .setAuthor({ name: `${name} replied to the bot`, iconURL: msg.author.displayAvatarURL() })
+    .setDescription((msg.content || '').slice(0, 4000) || '_(no text)_')
+    .addFields({ name: 'Student', value: `${msg.author} · ${msg.author.tag}`, inline: true })
+    .setFooter({ text: 'DM to the Aescendex bot · reply to them directly in Discord' })
+    .setTimestamp(msg.createdAt);
+  const img = files.find(a => (a.contentType || '').startsWith('image/'));
+  if (img) embed.setImage(img.url);
+  const others = files.filter(a => a !== img).map(a => a.url);
+  await ch.send({ embeds: [embed], content: others.length ? others.join('\n') : undefined, allowedMentions: { parse: [] } });
+  // Let them know it landed (at most once every 6 hours per student).
+  const t = Date.now();
+  if (!lastAck.has(msg.author.id) || t - lastAck.get(msg.author.id) > 6 * 3600 * 1000) {
+    lastAck.set(msg.author.id, t);
+    await msg.reply('Got it 🙌 I’ve passed this to the coaches. They’ll get back to you.').catch(() => {});
+  }
+}
+
 client.on(Events.MessageCreate, msg => {
+  if (!msg.guildId) {
+    if (!msg.author.bot && !msg.system) forwardDm(msg).catch(e => console.error('DM forward', e.message));
+    return;
+  }
   if (msg.guildId !== GUILD_ID) return;
   wins.save(msg).catch(e => console.error('win save', e.message));
   xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));

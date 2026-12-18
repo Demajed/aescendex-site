@@ -70,7 +70,7 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
               `You’re **${l.symbol} ${l.name}** with **${p.xp} XP** · ${toNext}.\n` +
               `🔥 Streak: **${p.streak || 0} day${p.streak === 1 ? '' : 's'}** · 🏆 #${p.rank} on the leaderboard\n\n` +
               nextStep(p, certified, portal))
-            .setFooter({ text: 'Aescendex · Set. Close. Ascend. · Type /checkins in the server to turn these off' });
+            .setFooter({ text: 'Reply here and the coaches will see it · /checkins in the server turns these off' });
           await m.send({ embeds: [embed] });
           log.log(`Check-in sent: ${m.user.tag}`);
         } catch (e) {
