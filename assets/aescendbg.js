@@ -138,7 +138,20 @@ const sparkles = Array.from({ length: 70 }, (_, i) => {
 /* ---------- neon grid floor ---------- */
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x0b0418, roughness: .35, metalness: .6 }));
 floor.rotation.x = -Math.PI / 2; scene.add(floor);
-const grid = new THREE.GridHelper(400, 160, 0xFF45B5, 0xFF45B5); grid.material.transparent = true; grid.material.opacity = .55; grid.position.y = .01; scene.add(grid);
+const grid = new THREE.GridHelper(400, 160, 0xff8fd6, 0xFF45B5); grid.material.transparent = true; grid.material.opacity = 1; grid.material.blending = THREE.AdditiveBlending; grid.position.y = .012; scene.add(grid);
+// glowing grid: a blurred neon line texture laid over the floor so every line blooms
+const glowGridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.strokeStyle = '#FF45B5'; g.shadowColor = '#FF45B5';
+  for (const [w, b, a] of [[14, 18, .35], [6, 10, .6], [2, 4, 1]]) { g.lineWidth = w; g.shadowBlur = b; g.globalAlpha = a; g.strokeRect(0, 0, 128, 128); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160, 160); t.anisotropy = 8; return t; })();
+const gridGlow = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ map: glowGridTex, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+gridGlow.rotation.x = -Math.PI / 2; gridGlow.position.y = .015; scene.add(gridGlow);
+// a pool of light on the floor around the launch pad
+const floorGlowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,120,210,.9)'); r.addColorStop(.35, 'rgba(255,69,181,.35)'); r.addColorStop(.7, 'rgba(0,229,255,.12)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
+const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: floorGlowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = .02; scene.add(floorGlow);
 const pad = new THREE.Mesh(new THREE.RingGeometry(.7, .82, 64), new THREE.MeshBasicMaterial({ color: 0x00E5FF, side: THREE.DoubleSide }));
 pad.rotation.x = -Math.PI / 2; pad.position.y = .02; scene.add(pad);
 
@@ -269,7 +282,8 @@ const loop = () => {
   flames.forEach(f => f.scale.set(fl, fl * (1 + s.lift * 1.5), fl));
   jetLight.intensity = s.jet * 18;
   pad.material.opacity = 1; pad.material.color.setHSL((el * .1) % 1, 1, .6);
-  grid.material.opacity = .55 * (1 - s.lift * .9);
+  { const pulse = .85 + .15 * Math.sin(el * 2.4), fade = 1 - s.lift * .85;
+    grid.material.opacity = fade; gridGlow.material.opacity = .9 * pulse * fade; floorGlow.material.opacity = (.8 + .2 * Math.sin(el * 3)) * fade; }
   sky.material.uniforms.lift.value = s.lift;
   auroras.forEach((a, i) => { a.material.map.offset.x = el * (.02 + i * .01); });
   nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = .55 + .4 * k; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
