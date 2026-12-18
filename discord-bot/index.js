@@ -120,6 +120,9 @@ const commands = [
   new SlashCommandBuilder().setName('daily').setDescription('Daily check-in: XP plus a streak bonus'),
   new SlashCommandBuilder().setName('link').setDescription('Connect your Discord to your Aescendex portal account')
     .addStringOption(o => o.setName('code').setDescription('The 6-character code from your dashboard').setRequired(true)),
+  new SlashCommandBuilder().setName('checkins').setDescription('Turn your every-3-days check-in DMs on or off')
+    .addStringOption(o => o.setName('setting').setDescription('On or off').setRequired(true)
+      .addChoices({ name: 'on', value: 'on' }, { name: 'off', value: 'off' })),
   new SlashCommandBuilder().setName('award').setDescription('Give a member bonus XP (admins)')
     .addUserOption(o => o.setName('member').setDescription('Who').setRequired(true))
     .addIntegerOption(o => o.setName('points').setDescription('How much XP (1 to 500)').setRequired(true).setMinValue(1).setMaxValue(500))
@@ -178,6 +181,11 @@ client.on(Events.InteractionCreate, async i => {
       await i.reply({ content: `🔗 Linked to your Aescendex portal. Your website and Discord XP are now one level: **${r.after} XP**.`, flags: MessageFlags.Ephemeral });
       await xp.checkLevel(i.member, r.before, r.after, i.channel);
       return applyLevelRole(i.member, levelFor(r.after));
+    }
+    if (i.commandName === 'checkins') {
+      const off = i.options.getString('setting') === 'off';
+      await db.rpc('bot_set_checkins', { p_discord: i.user.id, p_name: name, p_off: off });
+      return i.reply({ content: off ? '🔕 Check-in DMs are off. Type `/checkins on` anytime to bring them back.' : '🔔 Check-in DMs are on. You’ll hear from me every 3 days.', flags: MessageFlags.Ephemeral });
     }
     if (i.commandName === 'award') {
       const target = i.options.getMember('member');
@@ -239,13 +247,15 @@ client.on(Events.GuildMemberRemove, m => {
 client.once(Events.ClientReady, async c => {
   console.log(`Aescendex bot online as ${c.user.tag}`);
   await new REST().setToken(TOKEN).put(Routes.applicationGuildCommands(c.user.id, GUILD_ID), { body: commands });
-  console.log('Slash commands ready: /rank /leaderboard /daily /link /award');
+  console.log('Slash commands ready: /rank /leaderboard /daily /link /checkins /award');
   const guild = c.guilds.cache.get(GUILD_ID);
   if (guild) await ensureAllLevelRoles(guild);
   if (guild) mastermind.backfill(guild).catch(e => console.error('mastermind backfill', e.message));
   if (guild) syncCertified(guild);
   if (guild) await watchRankUps(guild);
   if (guild) wins.backfill(guild).catch(e => console.error('wins backfill', e.message));
+  const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder });
+  setInterval(() => checkins.run(), 15 * 60_000); // every 15 minutes, sends only to people who are due
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) watchRankUps(g); }, 2 * 60_000);
   setInterval(() => { const g = c.guilds.cache.get(GUILD_ID); if (g) syncCertified(g); }, 15 * 60_000); // safety net
   setInterval(() => {
