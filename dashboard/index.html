@@ -207,6 +207,7 @@ a.opt:hover,a.opt:focus-visible{background:rgba(255,255,255,.05);border-color:rg
 .opt small{display:block;font-size:12.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
 .tag.live{color:#062226;background:var(--cyan)}
+.newc{display:block;margin-top:5px;font-size:10.5px;font-weight:700;color:var(--gold);text-align:right;white-space:nowrap}
 .tag.soon{color:#b9b2c9;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .opt.off{opacity:.62;cursor:default}
 .pfoot{display:grid;gap:10px;padding:12px 14px 14px;border-top:1px solid rgba(255,255,255,.06)}
@@ -446,6 +447,7 @@ try {
     { icon: 'key', title: 'Members', sub: 'Invite people & manage access', href: '/admin/', admin: true },
   ];
   const svg = n => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></span>`;
+  let newOffers = ''; // e.g. "15 new today" under the Job board's Live tag (Certified members and admins)
   let hasWins = false; // Student wins opens once the first win is posted in Discord
   let locked = true; // Job board + Outreach stay hidden until we know they have the ♛ Certified ♛ Discord role
   const render = isAdmin => {
@@ -453,7 +455,7 @@ try {
       if (o.group) return `<div class="grp">${o.group}</div>`;
       const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
       return o.href && !(o.needsWins && !hasWins)
-        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span class="tag live">${o.admin ? 'Admin' : 'Live'}</span></a>`
+        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span><span class="tag live">${o.admin ? 'Admin' : 'Live'}</span>${o.certified && o.href === '/jobs/' && newOffers ? `<span class="newc">🔥 ${newOffers}</span>` : ''}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
     // phones: put the leaderboard, then the mastermind countdown, back at the top of the redrawn menu
@@ -467,6 +469,12 @@ try {
       const isAdmin = !!(data && data.role === 'admin');
       try { const me = await AX.me(); locked = !isAdmin && !me.certified; } catch (_) {}
       try { const w = await AX.client.rpc('list_wins', { p_limit: 1 }); hasWins = !!(w.data && w.data.length); } catch (_) {}
+      if (!locked) try {
+        const c = await (await fetch('/jobs/counts.json', { cache: 'no-store' })).json();
+        const d = new Date(), day = n => { const x = new Date(d); x.setDate(x.getDate() - n); return x.toLocaleDateString('en-CA'); };
+        const today = (c.byDate || {})[day(0)] || 0, yday = (c.byDate || {})[day(1)] || 0;
+        newOffers = today ? `${today} new offer${today === 1 ? '' : 's'} today` : yday ? `${yday} new yesterday` : '';
+      } catch (_) {}
       render(isAdmin);
       if (isAdmin) document.getElementById('adminbtn').hidden = false;
     } catch (_) {}
