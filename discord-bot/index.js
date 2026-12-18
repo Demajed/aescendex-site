@@ -69,7 +69,7 @@ async function onLevelUp(member, lvl, xp, channel) {
     .setAuthor({ name: 'RANK UP', iconURL: member.guild.iconURL() || undefined })
     .setTitle(`${lvl.symbol} ${member.displayName} is now ${lvl.name}`)
     .setDescription(`Shoutout to ${member} for putting in the work. 🔥\n\`${bar(xp)}\` **${xp} XP**` +
-      (lvl.next !== null ? `\nNext up: **${lvl.nextName}** at ${lvl.next} XP` : '\n**👑 Prestige. The top of the ladder.**') +
+      (lvl.next !== null ? `\nNext up: **${lvl.nextName}** at ${lvl.next} XP` : '\n**🔱 Aescend. The top of the ladder.**') +
       `\n\nEarn XP on the [portal](${PORTAL}/dashboard/) and in here. Who's next?`)
     .setThumbnail(member.displayAvatarURL());
   const target = (LEVELUP_CHANNEL_ID && member.guild.channels.cache.get(LEVELUP_CHANNEL_ID)) || channel;
@@ -96,7 +96,7 @@ async function watchRankUps(guild) {
 
 const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
 
-// Create every rank role (Beginner up to Prestige) in order, each in its rank colour, just below the bot's own role.
+// Create every rank role (Beginner up to Aescend) in order, each in its rank colour, just below the bot's own role.
 async function ensureAllLevelRoles(guild) {
   try {
     await guild.roles.fetch();
@@ -104,7 +104,7 @@ async function ensureAllLevelRoles(guild) {
     for (const [, name, sym, color] of LEVELS) roles.push(await ensureLevelRole(guild, `${sym} ${name}`, color));
     const me = guild.members.me || await guild.members.fetchMe();
     const top = me.roles.highest.position;
-    // Prestige sits highest; Beginner lowest. All stay under the bot so it can hand them out.
+    // Aescend sits highest; Beginner lowest. All stay under the bot so it can hand them out.
     const positions = roles.map((role, k) => ({ role: role.id, position: Math.max(1, top - (roles.length - k)) }));
     await guild.roles.setPositions(positions).catch(e => console.error('Role order:', e.message));
     console.log('Rank roles ready:', roles.map(r => r.name).join(', '));
@@ -137,7 +137,7 @@ function rankEmbed(member, p) {
     .setAuthor({ name: member.displayName, iconURL: member.displayAvatarURL() })
     .setTitle(`${l.symbol} Level ${l.level} · ${l.name}`)
     .setDescription(`\`${bar(p.xp)}\` **${p.xp} XP**` +
-      (l.next !== null ? `\n${l.next - p.xp} XP to **${l.nextName}**` : '\nMax level: 👑 Prestige'))
+      (l.next !== null ? `\n${l.next - p.xp} XP to **${l.nextName}**` : '\nMax level: 🔱 Aescend'))
     .addFields(
       { name: 'Rank', value: `#${p.rank}`, inline: true },
       { name: 'Streak', value: `🔥 ${p.streak} day${p.streak === 1 ? '' : 's'}`, inline: true },

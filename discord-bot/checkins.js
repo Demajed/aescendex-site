@@ -64,7 +64,7 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, reportChann
           const p = await db.profile(m.id);
           const l = levelFor(p.xp || 0);
           const certified = m.roles.cache.some(r => CERTIFIED.test(r.name));
-          const toNext = l.next !== null ? `**${l.next - p.xp} XP** to ${l.nextName}` : 'You’re at the top: 👑 Prestige';
+          const toNext = l.next !== null ? `**${l.next - p.xp} XP** to ${l.nextName}` : 'You’re at the top: 🔱 Aescend';
           const embed = new EmbedBuilder()
             .setColor(l.color)
             .setTitle(`Hey ${name}, quick check-in 👋`)

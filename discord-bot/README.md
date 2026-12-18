@@ -15,7 +15,7 @@ Members earn XP in Discord, and it's the same XP and level as the aescendexco.co
 On the website: check-in 3 XP, daily tasks 2 to 6 XP each. An active student earns about 20 XP a day, so Setter (500) takes about 3 to 4 weeks.
 
 Website check-ins and Discord `/daily` both count toward the same streak.
-Levels: 🌱 Beginner (0), ⚡ Initiate (100), 📞 Dialer (250), 🎯 Setter (500), 🗣️ Conversationalist (900), 💰 Closer (1400), ♟️ Strategist (2000), 🛡️ Mentor (2800), 💎 Expert (3800), 👑 Prestige (5000).
+Levels: 🌱 Beginner (0), ⚡ Initiate (100), 📞 Dialer (250), 🎯 Setter (500), 🗣️ Conversationalist (900), 💰 Closer (1400), ♟️ Strategist (2000), 🛡️ Mentor (2800), 💎 Expert (3800), 👑 Prestige (5000), 🔱 Aescend (7500).
 On level-up the bot posts in the level-up channel and gives the member a role with the level's name. It creates those roles if they don't exist.
 
 ## Commands

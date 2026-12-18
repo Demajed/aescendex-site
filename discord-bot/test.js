@@ -25,7 +25,8 @@ const msg = (id, content, channelId = 'gen', files = 0) => ({ guild: {}, author:
 (async () => {
   assert.strictEqual(levelFor(0).name, 'Beginner');
   assert.strictEqual(levelFor(100).name, 'Initiate');
-  assert.strictEqual(levelFor(99999).name, 'Prestige');
+  assert.strictEqual(levelFor(99999).name, 'Aescend');
+  assert.strictEqual(levelFor(7499).name, 'Prestige');
   assert.strictEqual(bar(50).length, 12);
 
   for (let k = 0; k < 199; k++) { clock += 10_000; await xp.handleMessage(msg('a', 'real message')); }

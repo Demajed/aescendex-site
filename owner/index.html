@@ -87,7 +87,7 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
   const n = v => Number(v || 0).toLocaleString();
   const kpi = (v, label, ac, sub) => `<div class="kpi" style="--ac:${ac}"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
-  const LV = [[0,'🌱 Beginner'],[100,'⚡ Initiate'],[250,'📞 Dialer'],[500,'🎯 Setter'],[900,'🗣️ Conversationalist'],[1400,'💰 Closer'],[2000,'♟️ Strategist'],[2800,'🛡️ Mentor'],[3800,'💎 Expert'],[5000,'👑 Prestige']];
+  const LV = [[0,'🌱 Beginner'],[100,'⚡ Initiate'],[250,'📞 Dialer'],[500,'🎯 Setter'],[900,'🗣️ Conversationalist'],[1400,'💰 Closer'],[2000,'♟️ Strategist'],[2800,'🛡️ Mentor'],[3800,'💎 Expert'],[5000,'👑 Prestige'],[7500,'🔱 Aescend']];
   const rank = xp => { let r = LV[0][1]; for (const [m, name] of LV) if (xp >= m) r = name; return r; };
   let offers = { today: 0, total: 0, week: 0 };
 

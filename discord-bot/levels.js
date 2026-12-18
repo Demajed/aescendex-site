@@ -10,6 +10,7 @@ const LEVELS = [
   [2800, 'Mentor', '🛡️', 0xCBD5E1],
   [3800, 'Expert', '💎', 0x22D3EE],
   [5000, 'Prestige', '👑', 0xF3C969],
+  [7500, 'Aescend', '🔱', 0xFF45B5],
 ];
 function levelFor(xp) {
   let i = 0;
