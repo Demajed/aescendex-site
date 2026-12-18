@@ -12,12 +12,19 @@ function pacificHour(d = new Date()) {
   return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false }).format(d) % 24;
 }
 
-// One next step, picked from where they are.
+// The reminders every check-in carries. Edit these lines to change what students are reminded of.
+const REMINDERS = [
+  '☀️ **Say good morning in the chat** every day',
+  '📝 **Drop your 3 daily commitments** in the server',
+  '💬 **Stay active in Discord**: chat, hop in voice, post your wins',
+  '📩 **Questions, comments or thoughts? DM the coaches.** That’s what they’re here for',
+];
+
 function nextStep(p, certified, portal) {
-  if (!p.linked) return `🔗 **Link your portal:** open your [dashboard](${portal}/dashboard/), tap **Connect Discord**, then type \`/link CODE\` here. Your website XP and Discord XP become one level.`;
-  if (!p.streak) return `🔥 **Start a streak:** do today's check-in on your [dashboard](${portal}/dashboard/) or type \`/daily\` in the server. Every day in a row adds bonus XP.`;
-  if (certified) return `💼 **Go get a seat:** new offers hit the [job board](${portal}/jobs/) every day. Pick two that fit and apply today, then run one [outreach method](${portal}/outreach/).`;
-  return `🎯 **Keep training:** run a mock call in [Communications](${portal}/communications/) and knock out today's quests on your [dashboard](${portal}/dashboard/). Reps now are what get you placed later.`;
+  let extra = '';
+  if (!p.linked) extra = `\n🔗 Haven’t linked your portal yet? Tap **Connect Discord** on your [dashboard](${portal}/dashboard/), then type \`/link CODE\` in the server.`;
+  else if (certified) extra = `\n💼 New offers hit the [job board](${portal}/jobs/) every day. Apply to two today.`;
+  return '**Your reminders:**\n' + REMINDERS.map(r => '• ' + r).join('\n') + extra;
 }
 
 function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = console }) {
@@ -54,8 +61,7 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
             .setDescription(
               `You’re **${l.symbol} ${l.name}** with **${p.xp} XP** · ${toNext}.\n` +
               `🔥 Streak: **${p.streak || 0} day${p.streak === 1 ? '' : 's'}** · 🏆 #${p.rank} on the leaderboard\n\n` +
-              nextStep(p, certified, portal) +
-              `\n\nStuck on anything? Hit **Support** on the [portal](${portal}/support/) and we’ve got you.`)
+              nextStep(p, certified, portal))
             .setFooter({ text: 'Aescendex · Set. Close. Ascend. · Type /checkins in the server to turn these off' });
           await m.send({ embeds: [embed] });
           log.log(`Check-in sent: ${m.user.tag}`);
@@ -72,4 +78,4 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
   return { run };
 }
 
-module.exports = { createCheckins, nextStep, pacificHour };
+module.exports = { createCheckins, nextStep, pacificHour, REMINDERS };
