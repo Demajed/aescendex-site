@@ -36,6 +36,8 @@ body{margin:0;background:#050508;color:var(--ink);font:16px/1.5 Inter,system-ui,
 html.hd-bg .stage{display:none}
 html.rk-bg .stage{display:none}
 .rk-cv{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.rk-cv canvas{width:100%;height:100%;display:block}
+.rk-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:59}
 .hd-ov{position:fixed;inset:0;z-index:1;background:#000;pointer-events:none}
 .hd-ov.top{z-index:60;pointer-events:auto}
 .hd-ov canvas{width:100%;height:100%;display:block}
@@ -56,11 +58,12 @@ html.hd-intro.hd-in .welcome{transition-delay:.12s}html.hd-intro.hd-in .mm-wrap{
   html.hd-intro .mm-wrap,html.hd-intro .lb{transform:none;opacity:1}
 }
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
-/* Rank backgrounds (assets/rankbg.js): 💎 Expert (3,800–4,999 XP) gets the Crystal Tide scene instead of the car drive.
-   Uses the last XP this browser saw; ?bg=expert previews it. */
+/* Rank backgrounds: 💎 Expert (3,800–4,999 XP) gets Crystal Tide (assets/rankbg.js); 🔱 Aescend (7,500+ XP) gets the 3D astronaut launch (assets/aescendbg.js).
+   Uses the last XP this browser saw; ?bg=expert or ?bg=aescend previews one. */
 (function(){try{var q=location.search.match(/[?&]bg=(\w+)/),xp=+(localStorage.getItem('ax-xp')||0);
-  var rb=q?q[1]:(xp>=3800&&xp<5000?'expert':'');if(rb==='expert'){window.AX_RANKBG='expert';document.documentElement.classList.add('rk-bg')}}catch(e){}})();
+  var rb=q?q[1]:(xp>=7500?'aescend':xp>=3800&&xp<5000?'expert':'');if(rb==='expert'||rb==='aescend'){window.AX_RANKBG=rb;document.documentElement.classList.add('rk-bg')}}catch(e){}})();
 </script>
 <script>
 /* Synthwave drive background. Hyperdrive intro after every sign-in, on a new browser session, or with ?intro in the URL. */
@@ -724,5 +727,6 @@ try {
 </script>
 <script src="/assets/hyperdrive.js?v=3"></script>
 <script src="/assets/rankbg.js?v=1"></script>
+<script type="module">if (window.AX_RANKBG === 'aescend') import('/assets/aescendbg.js?v=1').catch(() => { document.documentElement.classList.remove('rk-bg', 'hd-intro'); });</script>
 </body>
 </html>

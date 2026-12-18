@@ -6,7 +6,7 @@ const SUPABASE_KEY = 'sb_publishable_w0A64t_DLVEkapuSXTW8kg_6Vne1fQ1';
 export default async (request, context) => {
   const url = new URL(request.url);
   const redirect = to => new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } });
-  const toLogin = () => redirect('/?signin=1&next=' + encodeURIComponent(url.pathname));
+  const toLogin = () => redirect('/?signin=1&next=' + encodeURIComponent(url.pathname + url.search));
 
   const token = context.cookies.get('ax_at');
   if (!token) return toLogin();
