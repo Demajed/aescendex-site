@@ -4,7 +4,9 @@
 const { levelFor } = require('./levels');
 
 const EVERY_MS = 3 * 24 * 60 * 60 * 1000;
-const PER_RUN = 8;               // at most this many DMs per 15-minute run
+// No mass blasts: 2 DMs per 15-minute run, spread across 10am–7pm Pacific (up to ~70 a day).
+// Each student still gets one every 3 days, so with ~30 students that's ~10 a day, never under 5 once you have 15+.
+const PER_RUN = 2;
 const STAFF = /executive|coach|founder|creator/i;
 const CERTIFIED = /certified/i;
 
@@ -48,7 +50,10 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
         // New faces get their first check-in a day after they join, not the minute the bot starts.
         if (!s || !s.last_checkin) return now - (m.joinedTimestamp || 0) > 24 * 3600 * 1000;
         return now - new Date(s.last_checkin).getTime() >= EVERY_MS;
-      }).slice(0, PER_RUN);
+      })
+        // Longest-waiting first, so nobody gets skipped.
+        .sort((a, b) => (new Date(state.get(a.id)?.last_checkin || 0)) - (new Date(state.get(b.id)?.last_checkin || 0)))
+        .slice(0, PER_RUN);
 
       for (const m of due) {
         const name = m.displayName || m.user.username;
