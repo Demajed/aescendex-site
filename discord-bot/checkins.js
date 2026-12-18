@@ -44,15 +44,16 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
       const state = new Map((await db.rpc('bot_checkin_state', {}) || []).map(r => [r.discord_id, r]));
       const now = Date.now();
       const due = [...members.values()].filter(m => {
-        if (m.user.bot || m.roles.cache.some(r => STAFF.test(r.name)) || m.id === guild.ownerId) return false;
+        // Staff are skipped, except the server owner (Demajed), who gets check-ins too.
+        if (m.user.bot || (m.id !== guild.ownerId && m.roles.cache.some(r => STAFF.test(r.name)))) return false;
         const s = state.get(m.id);
         if (s && s.checkins_off) return false;
         // New faces get their first check-in a day after they join, not the minute the bot starts.
-        if (!s || !s.last_checkin) return now - (m.joinedTimestamp || 0) > 24 * 3600 * 1000;
+        if (!s || !s.last_checkin) return m.id === guild.ownerId || now - (m.joinedTimestamp || 0) > 24 * 3600 * 1000;
         return now - new Date(s.last_checkin).getTime() >= EVERY_MS;
       })
         // Longest-waiting first, so nobody gets skipped.
-        .sort((a, b) => (new Date(state.get(a.id)?.last_checkin || 0)) - (new Date(state.get(b.id)?.last_checkin || 0)))
+        .sort((a, b) => (b.id === guild.ownerId) - (a.id === guild.ownerId) || (new Date(state.get(a.id)?.last_checkin || 0)) - (new Date(state.get(b.id)?.last_checkin || 0)))
         .slice(0, PER_RUN);
 
       for (const m of due) {
