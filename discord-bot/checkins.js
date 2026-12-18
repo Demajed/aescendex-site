@@ -31,7 +31,7 @@ function nextStep(p, certified, portal) {
     '\n\n🤝 Let us know how we can help you. DM one of the coaches anytime.';
 }
 
-function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = console }) {
+function createCheckins({ client, db, guildId, portal, EmbedBuilder, reportChannelId = '', log = console }) {
   let running = false;
 
   async function run(force = false) {
@@ -56,6 +56,7 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
         .sort((a, b) => (b.id === guild.ownerId) - (a.id === guild.ownerId) || (new Date(state.get(a.id)?.last_checkin || 0)) - (new Date(state.get(b.id)?.last_checkin || 0)))
         .slice(0, PER_RUN);
 
+      const sent = [], failed = [];
       for (const m of due) {
         const name = m.displayName || m.user.username;
         try {
@@ -72,12 +73,22 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, log = conso
               nextStep(p, certified, portal))
             .setFooter({ text: 'Reply here and the coaches will see it · /checkins in the server turns these off' });
           await m.send({ embeds: [embed] });
-          log.log(`Check-in sent: ${m.user.tag}`);
+          log.log(`Check-in sent: ${m.user.tag}`); sent.push(m);
         } catch (e) {
-          log.error(`Check-in to ${m.user.tag} failed:`, e.message, '(DMs may be closed)');
+          log.error(`Check-in to ${m.user.tag} failed:`, e.message, '(DMs may be closed)'); failed.push(m);
         }
         // Mark either way so someone with DMs closed isn't retried every 15 minutes.
         await db.rpc('bot_mark_checkin', { p_discord: m.id, p_name: name }).catch(e => log.error('mark check-in', e.message));
+      }
+      // Update for the coaches in #system-data.
+      const ch = reportChannelId && guild.channels.cache.get(reportChannelId);
+      if (ch && ch.isTextBased() && (sent.length || failed.length)) {
+        const who = list => list.map(m => `${m} (${m.displayName || m.user.username})`).join('\n');
+        const embed = new EmbedBuilder().setColor(0x00E5FF).setTitle('📬 Check-in DMs sent').setTimestamp(new Date());
+        if (sent.length) embed.addFields({ name: `Sent (${sent.length})`, value: who(sent).slice(0, 1024) });
+        if (failed.length) embed.addFields({ name: `Couldn’t DM (${failed.length}) · DMs closed`, value: who(failed).slice(0, 1024) });
+        embed.setFooter({ text: 'Every student gets one every 3 days · replies show up here' });
+        await ch.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(e => log.error('Check-in report:', e.message));
       }
     } catch (e) { log.error('Check-ins:', e.message); }
     finally { running = false; }
