@@ -5,6 +5,7 @@ const {
   SlashCommandBuilder, REST, Routes, MessageFlags,
 } = require('discord.js');
 const db = require('./db');
+const { allMembers } = require('./members');
 const { levelFor, bar, LEVELS } = require('./levels');
 const { createXp, LEVEL_NAMES } = require('./xp');
 
@@ -283,7 +284,7 @@ client.on(Events.MessageCreate, msg => {
 const isCertified = m => !!m && m.roles.cache.some(r => CERTIFIED_ROLE.test(r.name));
 async function syncCertified(guild) {
   try {
-    const all = await guild.members.fetch();
+    const all = await allMembers(guild);
     const certified = all.filter(m => !m.user.bot && isCertified(m));
     const n = await db.syncCertified(certified.map(m => m.id), certified.map(m => m.displayName || m.user.username));
     console.log(`Certified sync: ${n} member${n === 1 ? '' : 's'} can see the job board`);
@@ -324,5 +325,9 @@ client.once(Events.ClientReady, async c => {
     if (g) xp.voiceTick(g).catch(e => console.error('voice tick', e.message));
   }, 60_000);
 });
+
+// Never crash on a Discord hiccup (rate limits, dropped connections): log it and keep running.
+client.on(Events.Error, e => console.error('Discord client error:', e.message));
+process.on('unhandledRejection', e => console.error('Unhandled:', e && e.message ? e.message : e));
 
 client.login(TOKEN);

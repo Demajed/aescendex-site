@@ -1,6 +1,7 @@
 // Personal check-ins: every 3 days the bot DMs each student their rank, XP to the next rank,
 // streak and one thing to do next. Sent between 10am and 7pm Pacific, a few at a time.
 // Students turn it off or back on with /checkins.
+const { allMembers } = require('./members');
 const { levelFor } = require('./levels');
 
 const EVERY_MS = 3 * 24 * 60 * 60 * 1000;
@@ -40,7 +41,7 @@ function createCheckins({ client, db, guildId, portal, EmbedBuilder, reportChann
       if (!force) { const h = pacificHour(); if (h < 10 || h >= 19) return; }
       const guild = client.guilds.cache.get(guildId);
       if (!guild) return;
-      const members = await guild.members.fetch();
+      const members = await allMembers(guild);
       const state = new Map((await db.rpc('bot_checkin_state', {}) || []).map(r => [r.discord_id, r]));
       const now = Date.now();
       const due = [...members.values()].filter(m => {

@@ -2,6 +2,7 @@
 //  • Inactive: students with no messages or voice in the server for 5+ days
 //  • Commitments: students who haven't posted in the daily-commitments channel for 3+ days
 // Plus a daily 9am Pacific reminder for Certified students to apply to 5 offers.
+const { allMembers } = require('./members');
 const STAFF = /executive|coach|founder|creator/i;
 const CERTIFIED = /certified/i;
 const DAY = 24 * 3600 * 1000;
@@ -32,7 +33,7 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
       .catch(e => log.error('activity seen', e.message));
   }
 
-  const students = async g => [...(await g.members.fetch()).values()]
+  const students = async g => [...(await allMembers(g)).values()]
     .filter(m => !m.user.bot && m.id !== g.ownerId && !m.roles.cache.some(r => STAFF.test(r.name)));
 
   async function start() {
