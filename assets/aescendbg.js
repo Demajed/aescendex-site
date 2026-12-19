@@ -1,7 +1,7 @@
 /* 🔱 Aescend rank background for the dashboard (7,500+ XP). Real 3D (three.js): an astronaut on the neon grid,
    the camera glides in from far away and spirals twice around them, then they launch into space past glowing
    pink, cyan and gold nebulae and shimmering planets. The intro plays after sign-in; tap or press a key to skip.
-   Preview: /dashboard/?bg=aescend&intro */
+   Preview: /dashboard/?bg=aescend&intro — add &take=1, 2 or 3 for the traffic intro demos (Street Level, Chase Cam, Sky Dive). */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 if (window.AX_RANKBG === 'aescend') {
@@ -222,6 +222,83 @@ const pose = (p, t, crouch = 0) => {
   body.rotation.x = p * .12;
 };
 
+
+/* ---------- traffic for the demo takes: neon cars, motorcycles, planes and spaceships with light trails ---------- */
+const trailTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.75, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 16);
+  const v = g.createLinearGradient(0, 0, 0, 16); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.5, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, 256, 16); return new THREE.CanvasTexture(c); })();
+const trail = (grp, col, len, w, y, z = 0, op = 1) => { const m = new THREE.MeshBasicMaterial({ map: trailTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const rx of [0, Math.PI / 2]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(len, w), m); q.position.set(-len / 2, y, z); q.rotation.x = rx; grp.add(q); } };
+const glowAt = (grp, col, size, x, y, z) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); g.scale.setScalar(size); g.position.set(x, y, z); grp.add(g); return g; };
+const vBody = new THREE.MeshStandardMaterial({ color: 0x15101f, metalness: .85, roughness: .22 });
+const vGlass = new THREE.MeshStandardMaterial({ color: 0x241a40, metalness: .9, roughness: .08, emissive: 0x1c0b34 });
+const vTire = new THREE.MeshStandardMaterial({ color: 0x0a0a0f, roughness: .8 });
+const vHull = new THREE.MeshStandardMaterial({ color: 0xd9dce6, metalness: .7, roughness: .3 });
+const basic = col => new THREE.MeshBasicMaterial({ color: col });
+const MAKE = {
+  car(col) { const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.1, .42, .98), vBody); b.position.y = .4; g.add(b);
+    const c = new THREE.Mesh(new THREE.BoxGeometry(1.0, .32, .84), vGlass); c.position.set(-.15, .76, 0); g.add(c);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(2.14, .05, 1.0), basic(col)); st.position.y = .3; g.add(st);
+    for (const z of [-.33, .33]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.04, .08, .22), basic(0xffffff)); h.position.set(1.06, .45, z); g.add(h);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(.04, .07, .26), basic(0xFF2D7A)); tl.position.set(-1.06, .48, z); g.add(tl); }
+    for (const x of [-.68, .68]) for (const z of [-.47, .47]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .14, 16), vTire); w.rotation.x = Math.PI / 2; w.position.set(x, .2, z); g.add(w); }
+    const ug = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.8), new THREE.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); ug.rotation.x = -Math.PI / 2; ug.position.y = .03; g.add(ug);
+    glowAt(g, 0xffffff, 1.4, 1.2, .45, 0);
+    trail(g, col, 16, .5, .42); return g; },
+  bike(col) { const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.25, .24, .18), vBody); b.position.y = .55; b.rotation.z = .06; g.add(b);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(1.27, .04, .2), basic(col)); st.position.y = .47; g.add(st);
+    for (const x of [-.56, .56]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.28, .07, 10, 24), vTire); w.position.set(x, .32, 0); g.add(w);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.2, .015, 6, 24), basic(col)); rim.position.set(x, .32, 0); g.add(rim); }
+    const rider = new THREE.Mesh(new THREE.CapsuleGeometry(.14, .34, 6, 12), vBody); rider.position.set(-.08, .9, 0); rider.rotation.z = -1.0; g.add(rider);
+    const hel = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), vGlass); hel.position.set(.2, 1.08, 0); g.add(hel);
+    glowAt(g, 0xffffff, 1.1, .7, .62, 0);
+    trail(g, col, 22, .35, .58); return g; },
+  plane(col) { const g = new THREE.Group();
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 6, 8, 16), vHull); f.rotation.z = Math.PI / 2; g.add(f);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.9, .1, 10), vHull); w.position.x = .3; g.add(w);
+    const tf = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, .08), vHull); tf.position.set(-3.1, .7, 0); g.add(tf);
+    const ts = new THREE.Mesh(new THREE.BoxGeometry(.8, .06, 3.2), vHull); ts.position.set(-3.1, .1, 0); g.add(ts);
+    const stp = new THREE.Mesh(new THREE.BoxGeometry(7, .05, .9), basic(col)); stp.position.y = .02; g.add(stp);
+    glowAt(g, 0xff3355, 1.6, .3, 0, -5); glowAt(g, 0x33ff99, 1.6, .3, 0, 5);
+    const strobe = glowAt(g, 0xffffff, 2.4, -3.4, 1.4, 0); g.userData.strobe = strobe;
+    for (const z of [-2.2, 2.2]) glowAt(g, col, 1.4, -.4, -.35, z);
+    trail(g, 0xffffff, 70, .45, 0, -5, .5); trail(g, 0xffffff, 70, .45, 0, 5, .5); trail(g, col, 40, .8, -.3, 0, .8); return g; },
+  ship(col) { const g = new THREE.Group();
+    const h = new THREE.Mesh(new THREE.ConeGeometry(.9, 4.4, 4), vBody); h.rotation.z = -Math.PI / 2; h.rotation.x = Math.PI / 4; h.scale.set(1, 1, .55); g.add(h);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.8, .08, 5.2), vBody); w.position.x = -1.2; g.add(w);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(1.82, .04, 5.24), basic(col)); edge.position.set(-1.2, -.05, 0); g.add(edge);
+    const ck = new THREE.Mesh(new THREE.SphereGeometry(.38, 16, 12), vGlass); ck.position.set(.4, .32, 0); ck.scale.set(1.6, .7, .8); g.add(ck);
+    for (const z of [-.9, .9]) glowAt(g, col, 2.6, -2.4, 0, z);
+    for (const z of [-.9, .9]) trail(g, col, 46, .7, 0, z);
+    return g; },
+};
+const COLS = [0xFF45B5, 0x00E5FF, 0xF3C969, 0xA78BFA];
+const movers = [];
+// type, colour, axis ('x' or 'z'), dir (±1), speed, lane, height, time it crosses the centre line, wrap (ambient traffic)
+const addMover = (type, col, axis, dir, speed, lane, y, tp, wrap = 0) => {
+  const obj = MAKE[type](col); obj.rotation.y = axis === 'x' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+  scene.add(obj); movers.push({ obj, axis, dir, speed, lane, y, tp, wrap, type, ph: Math.random() * 6 }); };
+const moveAll = (tm, el) => { for (const m of movers) {
+  let d = m.dir * m.speed * (tm - m.tp); if (m.wrap) d = ((d + m.wrap) % (2 * m.wrap) + 2 * m.wrap) % (2 * m.wrap) - m.wrap;
+  if (m.axis === 'x') m.obj.position.set(d, m.y, m.lane); else m.obj.position.set(m.lane, m.y, d);
+  if (m.type === 'ship') { m.obj.position.y += Math.sin(el * 2 + m.ph) * .4; m.obj.rotation.x = Math.sin(el * 1.3 + m.ph) * .25; }
+  if (m.type === 'plane') { m.obj.rotation.x = .12; m.obj.userData.strobe.material.opacity = (el * 1.5 + m.ph) % 1 < .12 ? 1 : 0; }
+  if (m.type === 'bike') m.obj.rotation.x = Math.sin(el * 3 + m.ph) * .08 * m.dir; } };
+const ambient = () => {   // background traffic on far lanes and high in the sky
+  [[16, 1], [-16, -1], [24, -1], [-24, 1], [34, 1], [-34, -1]].forEach(([lane, dir], i) => {
+    for (let k = 0; k < 3; k++) addMover(k === 1 ? 'bike' : 'car', COLS[(i + k) % 4], i % 2 ? 'z' : 'x', dir, k === 1 ? 46 : 30, lane, 0, k * 3.7 + i, 150); });
+  for (let i = 0; i < 4; i++) addMover('plane', COLS[i], i % 2 ? 'z' : 'x', i < 2 ? 1 : -1, 55, -60 + i * 40, 70 + i * 9, i * 4, 320);
+  for (let i = 0; i < 5; i++) addMover('ship', COLS[(i + 1) % 4], i % 2 ? 'x' : 'z', i % 3 ? 1 : -1, 85, -50 + i * 25, 34 + i * 4, i * 2.3, 280);
+};
+// speed lines that flash around the edges during the whip orbit
+const lines = document.createElement('div'); lines.setAttribute('aria-hidden', 'true');
+lines.style.cssText = 'position:fixed;inset:-25%;pointer-events:none;z-index:58;opacity:0;mix-blend-mode:screen;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,0) 0deg 3.4deg,rgba(255,255,255,.55) 3.4deg 3.8deg,rgba(255,120,210,0) 3.8deg 7deg,rgba(0,229,255,.45) 7deg 7.3deg);-webkit-mask:radial-gradient(circle,transparent 30%,#000 62%);mask:radial-gradient(circle,transparent 30%,#000 62%)';
+document.body.append(lines);
+
 /* ---------- timeline helpers ---------- */
 const sm = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const eIn = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * u; };
@@ -232,8 +309,52 @@ const look = new THREE.Vector3();
 const orbit = (ang, r, h) => V(Math.sin(ang) * r, h, Math.cos(ang) * r);
 const launchY = (t, L) => t < L ? 0 : 3 * (t - L) ** 2 + 1.5 * (t - L);
 
+
+// Shared ending for the traffic demos: swoop in, two very fast sharp laps around the astronaut, crash zoom on the visor, blast off.
+const finish = (t, pre, c) => {
+  const { A, B, L, blend = .55 } = c;
+  if (c.A0 == null) { const q = pre(A - blend).p; const a = ((Math.atan2(q.x, q.z) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); c.A0 = a + (a >= Math.PI ? Math.PI * 2 : Math.PI * 4); }
+  const y = launchY(t, L);
+  const orb = u => { const e = u * .7 + sm(0, 1, u) * .3, ang = lerp(c.A0, 0, e), r = lerp(3.6, 2.2, u);
+    return { p: orbit(ang, r, lerp(.9, 1.5, u) + Math.sin(u * Math.PI * 4) * .25), tgt: V(0, lerp(1.0, 1.5, u), 0), fov: 46 + Math.sin(u * Math.PI) * 12, roll: Math.sin(u * Math.PI * 4) * .3, speed: Math.pow(Math.sin(u * Math.PI), .4) }; };
+  let s;
+  if (t < A - blend) s = pre(t);
+  else if (t < A) { const w = eIn(A - blend, A, t), a = pre(t), b = orb(0);
+    s = { p: a.p.clone().lerp(b.p, w), tgt: a.tgt.clone().lerp(b.tgt, w), fov: lerp(a.fov, b.fov, w), roll: lerp(a.roll || 0, 0, w), speed: w * .8 }; }
+  else if (t < B) s = orb((t - A) / (B - A));
+  else { const z = sm(B, L - .15, t), e = orb(1);
+    s = { p: e.p.clone().lerp(V(0, 1.66, .95), z), tgt: V(0, lerp(1.5, 1.62, z), 0), fov: lerp(e.fov, 26, z), roll: 0, speed: (1 - z) * .5, shake: .03 * z }; }
+  if (t >= L) { const w = sm(L, L + .45, t); s.p = V(0, 1.66, .95).lerp(V(0, 2.6, 7.5), w); s.tgt = V(0, lerp(1.6, 1.4 + y * .7, sm(L, L + 3, t)), 0); s.fov = lerp(26, 78, w); s.speed = (1 - w) * .6; }
+  return Object.assign(s, { y, pose: sm(L - 1.4, L, t), crouch: sm(L - 1.2, L - .1, t) * (1 - sm(L, L + .3, t)), jet: sm(L - .25, L + .1, t),
+    flash: Math.max(1 - Math.abs(t - L) * 6, 0, (1 - Math.abs(t - A) * 9) * .35), cine: true, lift: sm(L, L + 4, t) });
+};
+const Tk = { A: 6.0, B: 8.4, L: 9.6 };
 // Each take returns the camera, astronaut state and effects for time t (seconds).
 const TAKES = {
+
+  1: { name: '1 · Street Level', title: 10.6, note: 'low camera on the grid: cars then motorcycles blast past inches away, tilt up as planes and spaceships roar overhead, whip down into the orbit', heroes() {
+    [[.4, 5, -1], [.75, 6.6, 1], [1.1, 5, -1], [1.45, 6.6, 1], [1.8, 5, -1]].forEach(([tp, z, d], i) => addMover('car', COLS[i % 4], 'x', d, 42, z, 0, tp));
+    [[2.15, 4, 1], [2.45, 7.6, -1], [2.75, 4, 1], [3.05, 7.6, -1]].forEach(([tp, z, d], i) => addMover('bike', COLS[(i + 1) % 4], 'x', d, 64, z, 0, tp));
+    [[3.9, -8, 28], [4.35, -18, 34], [4.8, -4, 24]].forEach(([tp, z, y], i) => addMover('plane', COLS[i], 'x', 1, 62, z, y, tp));
+    [[4.1, 1, 13], [4.55, -3, 17], [4.95, 3, 11], [5.25, -1, 15]].forEach(([tp, z, y], i) => addMover('ship', COLS[(i + 2) % 4], 'x', -1, 95, z, y, tp));
+  }, c: { ...Tk }, run(t) { return finish(t, t => { const up = sm(3.3, 4.3, t);
+      return { p: V(3.2, .55, 9.5), tgt: V(lerp(0, -3, up), lerp(.9, 19, up), lerp(0, -12, up)), fov: lerp(44, 64, up), roll: Math.sin(t * 9) * .01 }; }, this.c); } },
+  2: { name: '2 · Chase Cam', title: 10.6, note: 'the camera races along the grid as cars and bikes overtake it, cranes up while planes and spaceships fly over, then dives into the orbit', heroes() {
+    const cx = t => -64 + 13 * t, tp = (tc, v) => tc - cx(tc) / v;
+    [[.5, 5], [1.0, 3.5], [1.5, 5], [2.0, 3.5]].forEach(([tc, z], i) => addMover('car', COLS[i % 4], 'x', 1, 26, z, 0, tp(tc, 26)));
+    [[2.3, 6], [2.65, 4.2], [3.0, 6], [3.3, 4.2]].forEach(([tc, z], i) => addMover('bike', COLS[(i + 1) % 4], 'x', 1, 44, z, 0, tp(tc, 44)));
+    [[3.9, -4, 30], [4.4, 3, 36]].forEach(([tc, z, y], i) => addMover('plane', COLS[i + 1], 'x', 1, 72, z, y, tp(tc, 72)));
+    [[4.15, 0, 22], [4.5, 6, 25], [4.8, -3, 20], [5.05, 4, 27]].forEach(([tc, z, y], i) => addMover('ship', COLS[i % 4], 'x', 1, 105, z, y, tp(tc, 105)));
+  }, c: { ...Tk, blend: .7 }, run(t) { return finish(t, t => { const x = -64 + 13 * Math.min(t, 5), up = sm(3.4, 4.8, t);
+      return { p: V(x, lerp(.75, 17, up), 7.5), tgt: V(x + lerp(20, 30, up), lerp(.8, 27, up), lerp(5.5, 0, up)), fov: lerp(50, 60, up), roll: Math.sin(t * 2.6) * .035 * (1 - up) - up * .08 }; }, this.c); } },
+  3: { name: '3 · Sky Dive', title: 10.6, note: 'starts high above the city grid with cars and bikes streaking below, tilts up as planes and spaceships blast past the lens, then a barrel-roll dive into the orbit', heroes() {
+    [[.3, 'x', 5, 1], [.55, 'z', -5, -1], [.8, 'x', -5, -1], [1.05, 'z', 5, 1], [1.3, 'x', 5, 1]].forEach(([tp, ax, l, d], i) => addMover('car', COLS[i % 4], ax, d, 40, l, 0, tp));
+    [[1.55, 'z', 5, -1], [1.8, 'x', -5, 1], [2.05, 'z', -5, 1], [2.3, 'x', 5, -1], [2.55, 'z', 5, -1]].forEach(([tp, ax, l, d], i) => addMover('bike', COLS[(i + 1) % 4], ax, d, 62, l, 0, tp));
+    [[3.3, 10, 50], [3.85, 4, 54]].forEach(([tp, z, y], i) => addMover('plane', COLS[i + 2], 'x', 1, 70, z, y, tp));
+    [[3.6, 16, 43, -1], [4.0, 12, 46, 1], [4.4, 18, 41, -1], [4.75, 11, 45, 1], [5.05, 15, 44, -1]].forEach(([tp, z, y, d], i) => addMover('ship', COLS[i % 4], 'x', d, 115, z, y, tp));
+  }, c: { ...Tk, blend: .75 }, run(t) { const self = this; return finish(t, t => { const up = sm(2.7, 3.6, t);
+      return { p: V(lerp(-5, 3, Math.min(t, 5.3) / 5.3), lerp(20, 40, up), lerp(14, 22, up)), tgt: V(0, lerp(0, 40, up), lerp(0, -30, up)), fov: lerp(52, 62, up),
+        roll: up * .06 + sm(5.25, 6.0, t) * Math.PI * 2 }; }, self.c); } },
   b: { name: 'B · Spiral Rise', title: 10.6, note: 'starts far out, sweeps in and spirals twice from the boots up to the helmet, ends up close, then a whip zoom-out as the astronaut blasts off', run(t) {
     // 0–2.6s: glide in from far away; 2.6–8.4s: two spiralling laps that tighten and climb; 8.4–9s: hold close on the helmet; 9.1s: launch
     const L = 9.1, y = launchY(t, L);
@@ -248,7 +369,11 @@ const TAKES = {
   } },
 };
 
-const take = TAKES.b, D = take.title + 1.4;   // intro length (s); the panels slide in at the end
+const pick = (location.search.match(/[?&]take=(\w+)/) || [])[1], take = TAKES[pick] || TAKES.b, D = take.title + 1.4;   // ?take=1|2|3 previews a demo
+if (take.heroes) { take.heroes(); ambient();   // a bigger grid so the edge never shows from up high
+  floor.scale.set(6, 6, 1); gridGlow.scale.set(6, 6, 1); glowGridTex.repeat.set(960, 960);
+  scene.remove(grid); const big = new THREE.GridHelper(2400, 960, 0xff8fd6, 0xFF45B5); big.material.transparent = true; big.material.blending = THREE.AdditiveBlending; big.position.y = .012; scene.add(big); grid.material = big.material;
+  movers.forEach(m => { if (m.type === 'plane') m.obj.scale.setScalar(1.7); if (m.type === 'ship') m.obj.scale.setScalar(1.3); }); }   // intro length (s); the panels slide in at the end
 const root = document.documentElement, intro = root.classList.contains('hd-intro');
 let t0 = performance.now(), skipped = !intro, done = false;
 const tag = document.createElement('div'); tag.className = 'hd-tag'; tag.setAttribute('aria-hidden', 'true');
@@ -270,6 +395,7 @@ const loop = () => {
   if (paused) return;
   const t = skipped ? 99 : (performance.now() - t0) / 1000, el = clock.getElapsedTime();
   const s = take.run(Math.min(t, 16));
+  moveAll(skipped ? el + 30 : t, el);
   if (t > 12.5) {   // after lift-off: hold in space, slowly panning across the nebula
     const k = sm(12.5, 15, t);
     s.p = V(0, 2.6, 7.5); s.fov = lerp(s.fov, 62, k);
@@ -289,7 +415,13 @@ const loop = () => {
   nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = .55 + .4 * k; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
   shimmer.forEach(o => { const k = .5 + .5 * Math.sin(el * 1.6 + o.ph); o.halo.material.opacity = .3 + .45 * k; o.halo.scale.setScalar(o.d.r * (3.8 + k * 1.2)); o.m.material.emissiveIntensity = .7 + k * .9; o.m.rotation.y = el * .05; });
   sparkles.forEach(o => { const k = Math.max(0, Math.sin(el * o.sp2 + o.ph)); o.sp.material.opacity = k ** 6; });
-  cam.position.copy(s.p); cam.fov = s.fov; cam.updateProjectionMatrix(); look.copy(s.tgt); cam.lookAt(look);
+  let rumble = 0; if (movers.length && !skipped) for (const m of movers) { const d = m.obj.position.distanceTo(s.p); if (d < 9) rumble = Math.max(rumble, (1 - d / 9) ** 2); }
+  const sh = (s.shake || 0) + rumble * .12 + (s.speed || 0) * .03;
+  cam.position.copy(s.p).add(V(Math.sin(el * 61) * sh, Math.sin(el * 47 + 1) * sh, Math.sin(el * 53 + 2) * sh));
+  cam.fov = s.fov + rumble * 6; cam.updateProjectionMatrix(); look.copy(s.tgt); cam.lookAt(look);
+  if (s.roll || sh) cam.rotateZ((s.roll || 0) + Math.sin(el * 37) * sh * .4);
+  lines.style.opacity = movers.length && intro && !skipped ? Math.min(1, (s.speed || 0) * .75 + rumble * .5) : 0;
+  if (movers.length) lines.style.transform = `rotate(${(el * 900) % 360}deg)`;
   flashEl.style.opacity = Math.min(1, s.flash) * (intro && !skipped ? 1 : 0);
   renderer.render(scene, cam);
   requestAnimationFrame(loop);
