@@ -1,4 +1,4 @@
-/* 🔱 Aescend rank background for the dashboard (7,500+ XP). Real 3D (three.js): an astronaut on the neon grid,
+/* 🔱 Aescend rank background for the dashboard (7,500+ XP). Live intro: take 13 — a spiral dive into a rainy city, the street and a slow-motion crash, the skyway and air traffic, a zoom on the astronaut,
    the camera glides in from far away and spirals twice around them, then they launch into space past glowing
    pink, cyan and gold nebulae and shimmering planets. The intro plays after sign-in; tap or press a key to skip.
    Preview: /dashboard/?bg=aescend&intro — add &take=1, 2 or 3 for the traffic intro demos (Street Level, Chase Cam, Sky Dive), or &take=4, 5 or 6 for Chase Cam in a city (Neon Metropolis, Chrome Skyline, Midnight Rain), or &take=7, 8 or 9 for the city montage in those styles. */
@@ -124,7 +124,7 @@ const shimmer = PLANETS.map((d, i) => {
   m.position.set(...d.pos); scene.add(m);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: d.col, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.scale.setScalar(d.r * 4.2); halo.position.copy(m.position); scene.add(halo);
-  if (d.ring) { const rg = new THREE.Mesh(new THREE.RingGeometry(d.r * 1.4, d.r * 2, 80), new THREE.MeshBasicMaterial({ color: d.ring, side: THREE.DoubleSide, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })); rg.position.copy(m.position); rg.rotation.set(1.1 + i * .2, i * .4, .3); scene.add(rg); }
+  if (d.ring) { const rg = new THREE.Mesh(new THREE.RingGeometry(d.r * 1.4, d.r * 2, 80), new THREE.MeshBasicMaterial({ color: d.ring, side: THREE.DoubleSide, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })); rg.position.copy(m.position); rg.rotation.set(1.1 + i * .2, i * .4, .3); scene.add(rg); m.userData.rg = rg; }
   return { m, halo, d, ph: i * 1.7 };
 });
 // twinkling sparkles scattered across the sky
@@ -673,9 +673,19 @@ const TAKES = {
   } },
 };
 
-const pick = (location.search.match(/[?&]take=(\w+)/) || location.hash.match(/take=(\w+)/) || [])[1], take = TAKES[pick] || TAKES.b, D = take.title + 1.4;   // ?take=1|2|3 previews a demo
-if (take.city) { buildCity(take.city); take.heroes(); if (!take.montage && !take.warp) cityAmbient(); movers.forEach(m => { if (m.type === 'plane') m.obj.scale.setScalar(1.7); if (m.type === 'ship') m.obj.scale.setScalar(1.3); }); }
-else if (take.heroes) { take.heroes(); ambient();   // a bigger grid so the edge never shows from up high
+const pick = (location.search.match(/[?&]take=(\w+)/) || location.hash.match(/take=(\w+)/) || [])[1], take = TAKES[pick] || TAKES['13'], D = take.title + 1.4;   // ?take=1|2|3 previews a demo
+
+// the dive intro ends looking up from above the city: gather the planets into that view so the dashboard sits on planets, stars and nebula
+if (take.ascend) { const eye = V(1.5, 230, -27.1), fwd = V(0, 330, -400).sub(eye).normalize(), right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const at = (dx, dy, dist) => eye.clone().add(fwd.clone().multiplyScalar(dist)).add(right.clone().multiplyScalar(dx * dist)).add(up.clone().multiplyScalar(dy * dist));
+  const SPOTS = [[-.62, .26, 300], [.58, .3, 330], [-.34, -.2, 260], [.36, -.22, 280], [.82, -.05, 360], [-.86, -.02, 340], [.12, .36, 420], [-.1, -.32, 380]];
+  shimmer.forEach((o, i) => { const q = at(...SPOTS[i % SPOTS.length]); o.m.position.copy(q); o.halo.position.copy(q); if (o.m.userData.rg) o.m.userData.rg.position.copy(q); o.m.scale.setScalar(1.25); o.halo.scale.multiplyScalar(1.25); });
+  shimmer.forEach((o, i) => { if (o.m.userData.rg) return; const rg = new THREE.Mesh(new THREE.RingGeometry(o.d.r * 1.4, o.d.r * 2.1, 80), new THREE.MeshBasicMaterial({ color: COLS[i % 4], side: THREE.DoubleSide, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }));
+    rg.position.copy(o.m.position); rg.rotation.set(1.0 + i * .25, i * .5, .2); scene.add(rg); o.m.userData.rg = rg; });
+  const big = at(.52, .02, 300); planet.position.copy(big); ring.position.copy(big); }
+const introOn = document.documentElement.classList.contains('hd-intro');
+if (take.city && (introOn || !take.ascend)) { buildCity(take.city); take.heroes(); if (!take.montage && !take.warp) cityAmbient(); movers.forEach(m => { if (m.type === 'plane') m.obj.scale.setScalar(1.7); if (m.type === 'ship') m.obj.scale.setScalar(1.3); }); }
+else if (take.heroes && !take.ascend) { take.heroes(); ambient();   // a bigger grid so the edge never shows from up high
   floor.scale.set(6, 6, 1); gridGlow.scale.set(6, 6, 1); glowGridTex.repeat.set(960, 960);
   scene.remove(grid); const big = new THREE.GridHelper(2400, 960, 0xff8fd6, 0xFF45B5); big.material.transparent = true; big.material.blending = THREE.AdditiveBlending; big.position.y = .012; scene.add(big); grid.material = big.material;
   movers.forEach(m => { if (m.type === 'plane') m.obj.scale.setScalar(1.7); if (m.type === 'ship') m.obj.scale.setScalar(1.3); }); }   // intro length (s); the panels slide in at the end
@@ -720,8 +730,9 @@ const loop = () => {
     grid.material.opacity = fade * GRIDK; gridGlow.material.opacity = .9 * pulse * fade * GRIDK; floorGlow.material.opacity = (.8 + .2 * Math.sin(el * 3)) * fade; }
   sky.material.uniforms.lift.value = s.lift;
   auroras.forEach((a, i) => { a.material.map.offset.x = el * (.02 + i * .01); });
-  const spk = (SPACEK + (1 - SPACEK) * s.lift) * (take.ascend ? .55 : 1); nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = (.55 + .4 * k) * spk; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
-  planet.visible = ring.visible = spk > .6; shimmer.forEach(o => { o.m.visible = spk > .6; const k = .5 + .5 * Math.sin(el * 1.6 + o.ph); o.halo.material.opacity = (.3 + .45 * k) * spk; o.halo.scale.setScalar(o.d.r * (3.8 + k * 1.2)); o.m.material.emissiveIntensity = .7 + k * .9; o.m.rotation.y = el * .05; });
+  const spk0 = SPACEK + (1 - SPACEK) * s.lift, spk = spk0 * (take.ascend ? .55 : 1); nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = (.55 + .4 * k) * spk; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
+  planet.visible = ring.visible = spk0 > .6; ring.rotation.x = 1.25 + Math.sin(el * .45) * .2; ring.rotation.y = .3 + el * .3; ring.material.opacity = .45 + .2 * Math.sin(el * 1.3);
+  shimmer.forEach(o => { o.m.visible = spk0 > .6; const rg = o.m.userData.rg; if (rg) { rg.visible = spk0 > .6; rg.userData.bx ??= rg.rotation.x; rg.rotation.x = rg.userData.bx + Math.sin(el * .5 + o.ph) * .22; rg.rotation.y = el * .35 + o.ph; rg.material.opacity = .4 + .25 * Math.sin(el * 1.5 + o.ph); } const k = .5 + .5 * Math.sin(el * 1.6 + o.ph); o.halo.material.opacity = (.3 + .45 * k) * (spk0 > .6 ? 1 : 0); o.halo.scale.setScalar(o.d.r * (3.8 + k * 1.2)); o.m.material.emissiveIntensity = .7 + k * .9; o.m.rotation.y = el * .05; });
   sparkles.forEach(o => { const k = Math.max(0, Math.sin(el * o.sp2 + o.ph)); o.sp.material.opacity = k ** 6; });
   let rumble = 0; if (movers.length && !skipped) for (const m of movers) { const d = m.obj.position.distanceTo(s.p); if (d < 9) rumble = Math.max(rumble, (1 - d / 9) ** 2); }
   // shake is for the intro and the lift-off only: it fades out right after take-off so the dashboard stays calm
@@ -734,7 +745,7 @@ const loop = () => {
   lines.style.opacity = movers.length && intro && !skipped ? Math.min(1, (s.speed || 0) * .75 + rumble * .5) * (1 - calm) : 0;
   if (movers.length) lines.style.transform = `rotate(${(el * 900) % 360}deg)`;
   flashEl.style.opacity = Math.min(1, s.flash) * (intro && !skipped ? 1 : 0);
-  if (take.montage || take.warp) { const gone = skipped || t > take.c.L + (take.ascend ? 3.4 : take.warp ? 1.4 : 2); cityG.visible = !gone; floor.visible = gridGlow.visible = floorGlow.visible = pad.visible = !gone; }
+  if (take.montage || take.warp) { const gone = skipped || t > take.c.L + (take.ascend ? 3.4 : take.warp ? 1.4 : 2); cityG.visible = !gone; floor.visible = gridGlow.visible = floorGlow.visible = pad.visible = grid.visible = !gone; }
   tickers.forEach(f => f(el, cam.position));
   renderer.render(scene, cam);
   requestAnimationFrame(loop);
