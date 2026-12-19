@@ -416,11 +416,14 @@ const loop = () => {
   shimmer.forEach(o => { const k = .5 + .5 * Math.sin(el * 1.6 + o.ph); o.halo.material.opacity = .3 + .45 * k; o.halo.scale.setScalar(o.d.r * (3.8 + k * 1.2)); o.m.material.emissiveIntensity = .7 + k * .9; o.m.rotation.y = el * .05; });
   sparkles.forEach(o => { const k = Math.max(0, Math.sin(el * o.sp2 + o.ph)); o.sp.material.opacity = k ** 6; });
   let rumble = 0; if (movers.length && !skipped) for (const m of movers) { const d = m.obj.position.distanceTo(s.p); if (d < 9) rumble = Math.max(rumble, (1 - d / 9) ** 2); }
-  const sh = (s.shake || 0) + rumble * .12 + (s.speed || 0) * .03;
+  // shake is for the intro and the lift-off only: it fades out right after take-off so the dashboard stays calm
+  const Lt = take.c ? take.c.L : 99, calm = skipped ? 1 : sm(Lt + .9, Lt + 1.8, t), boom = Math.max(0, 1 - Math.abs(t - Lt - .2) / 1.1);
+  rumble *= 1 - calm;
+  const sh = ((s.shake || 0) + rumble * .12 + (s.speed || 0) * .03 + boom * .05) * (1 - calm);
   cam.position.copy(s.p).add(V(Math.sin(el * 61) * sh, Math.sin(el * 47 + 1) * sh, Math.sin(el * 53 + 2) * sh));
   cam.fov = s.fov + rumble * 6; cam.updateProjectionMatrix(); look.copy(s.tgt); cam.lookAt(look);
   if (s.roll || sh) cam.rotateZ((s.roll || 0) + Math.sin(el * 37) * sh * .4);
-  lines.style.opacity = movers.length && intro && !skipped ? Math.min(1, (s.speed || 0) * .75 + rumble * .5) : 0;
+  lines.style.opacity = movers.length && intro && !skipped ? Math.min(1, (s.speed || 0) * .75 + rumble * .5) * (1 - calm) : 0;
   if (movers.length) lines.style.transform = `rotate(${(el * 900) % 360}deg)`;
   flashEl.style.opacity = Math.min(1, s.flash) * (intro && !skipped ? 1 : 0);
   renderer.render(scene, cam);
