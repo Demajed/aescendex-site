@@ -440,7 +440,7 @@ const buildCity = key => {
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const rm = new THREE.LineBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: .35, depthWrite: false });
     const rain = new THREE.Group(); const a = new THREE.LineSegments(rg, rm), b = new THREE.LineSegments(rg, rm); b.position.y = 40; rain.add(a, b); cityG.add(rain);
-    tickers.push((el, cp) => { rain.position.set(cp.x, cp.y - 20 - ((el * 38) % 40), cp.z); }); }
+    tickers.push((el, cp) => { rain.position.set(cp.x, cp.y - 20 - ((el * 38) % 40), cp.z); rm.opacity = .35 * Math.max(0, 1 - Math.max(0, cp.y - 40) / 70); }); }
 };
 
 MAKE.walker = col => { const g = new THREE.Group(); const cloth = new THREE.MeshStandardMaterial({ color: col, roughness: .7, emissive: col, emissiveIntensity: .25 });
@@ -463,21 +463,27 @@ MAKE.glider = col => { const g = new THREE.Group();
   const pilot = new THREE.Mesh(new THREE.CapsuleGeometry(.15, .7, 4, 8), vBody); pilot.position.set(-.2, -1.1, 0); pilot.rotation.z = Math.PI / 2; g.add(pilot);
   glowAt(g, col, 1.2, 1.8, 0, 0); glowAt(g, 0xffffff, .8, -1.2, -.25, -4); glowAt(g, 0xffffff, .8, -1.2, -.25, 4); return g; };
 // a crash at the street intersection: one car T-bones another, they spin and flip, sparks fly
-const crash = (tc, GY) => {
+const crash = (tc, GY, big = false) => {
   const A = MAKE.fcar(0xFF45B5), B = MAKE.fcar(0x00E5FF); cityG.add(A, B);
-  const sparks = Array.from({ length: 26 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 3 ? 0xffc24a : 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const sparks = Array.from({ length: big ? 70 : 26 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 3 ? 0xffc24a : 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     sp.scale.setScalar(.5 + Math.random() * .6); cityG.add(sp); return { sp, v: V((Math.random() - .3) * 14, 4 + Math.random() * 8, (Math.random() - .5) * 14) }; });
   const boom = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd28a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); cityG.add(boom);
   const bl = new THREE.PointLight(0xffb060, 0, 30, 1.5); cityG.add(bl);
   const X = 19.5, Z = -42.5;
+  if (big) { const deb = Array.from({ length: 18 }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.15 + Math.random() * .3, .05 + Math.random() * .15, .15 + Math.random() * .3), i % 3 ? vBody : vGlass); cityG.add(m);
+      return { m, v: V((Math.random() - .2) * 16, 3 + Math.random() * 9, (Math.random() - .5) * 16), w: V(Math.random() * 12, Math.random() * 12, Math.random() * 12) }; });
+    const C = MAKE.fcar(0xF3C969); cityG.add(C);
+    customs.push(tm => { const k = tm - tc;
+      deb.forEach(o => { if (k < 0) { o.m.visible = false; return; } o.m.visible = true; const kk = Math.min(k, 1.3); o.m.position.set(X + o.v.x * kk, Math.max(GY + .05, GY + 1 + o.v.y * kk - 9 * kk * kk), Z + o.v.z * kk); o.m.rotation.set(o.w.x * kk, o.w.y * kk, o.w.z * kk); });
+      const kc = tm - tc - .1, x = kc < 0 ? X + 6 - 40 * kc : X + 6 + 4 * (1 - Math.exp(-kc * 3)); C.position.set(x, GY, -38); C.rotation.set(0, Math.PI + (kc > 0 ? Math.sin(Math.min(kc, 1.2) * 5) * .6 * Math.exp(-kc) + .5 * (1 - Math.exp(-kc * 2)) : 0), 0); }); }
   customs.push(tm => { const k = tm - tc;
     if (k < 0) { A.position.set(X + 48 * k, GY, Z); A.rotation.set(0, 0, 0); B.position.set(X - .9, GY, Z - 48 * k); B.rotation.set(0, Math.PI / 2, 0); }
     else { const e = 1 - Math.exp(-k * 2.4); A.position.set(X + 10 * e, GY, Z - 3.5 * e); A.rotation.set(0, 4.2 * e, 0);
       B.position.set(X - .9 - 2 * e, GY + Math.max(0, Math.sin(Math.min(k * 1.6, 1) * Math.PI) * 2.6), Z - 9 * e); B.rotation.set(5.5 * e, Math.PI / 2, 3 * e); }
-    const f = k >= 0 ? Math.max(0, 1 - k * 1.8) : 0; boom.position.set(X, GY + 1, Z); boom.scale.setScalar(4 + (k > 0 ? k * 14 : 0)); boom.material.opacity = f; bl.position.set(X, GY + 2, Z); bl.intensity = f * 40;
+    const f = k >= 0 ? Math.max(0, 1 - k * 1.8) : 0; boom.position.set(X, GY + 1, Z); boom.scale.setScalar((big ? 7 : 4) + (k > 0 ? k * (big ? 22 : 14) : 0)); boom.material.opacity = f; bl.position.set(X, GY + 2, Z); bl.intensity = f * (big ? 90 : 40);
     sparks.forEach(o => { if (k < 0 || k > 1.6) { o.sp.material.opacity = 0; return; } o.sp.position.set(X + o.v.x * k, GY + 1 + o.v.y * k - 9 * k * k, Z + o.v.z * k); o.sp.material.opacity = Math.max(0, 1 - k / 1.4); }); });
 };
-const montageCast = (T = x => x) => {   // everyone in the montage, timed so each shot has something happening in it
+const montageCast = (T = x => x, big = false) => {   // everyone in the montage, timed so each shot has something happening in it
   const GY = -40, pass = (tc, at, dir, v) => T(tc) - at / (dir * v);
   // shot 1, on the highway deck: traffic blasting past both ways
   [[.2, 5.2, 1], [.45, 6.6, 1], [.7, 8.0, -1], [.9, 5.2, 1], [1.1, 9.4, -1], [1.3, 6.6, 1], [1.45, 8.0, -1]].forEach(([tc, z, d], i) => addMover(i % 3 === 2 ? 'fbike' : 'fcar', COLS[i % 4], 'x', d, 68, z, 0, pass(tc, -30, d, 68)));
@@ -486,7 +492,7 @@ const montageCast = (T = x => x) => {   // everyone in the montage, timed so eac
   for (let i = 0; i < 56; i++) addMover('walker', [0xFF45B5, 0x00E5FF, 0xF3C969, 0xA78BFA, 0xffffff, 0x36d1b0][i % 6], 'x', i % 2 ? 1 : -1, 1.2 + (i % 5) * .15, i % 2 ? -33.2 + (i % 3) * .7 : -47.6 - (i % 3) * .7, GY, i * 9.7, 70);
   [[1.7, -38, -1], [1.95, -42.5, 1], [2.5, -38, -1], [2.75, -42.5, 1]].forEach(([tc, z, d], i) => addMover('fcar', COLS[(i + 2) % 4], 'x', d, 40, z, GY, pass(tc, 8, d, 40)));
   for (let i = 0; i < 6; i++) addMover('fcar', COLS[i % 4], i < 3 ? 'x' : 'z', i % 2 ? 1 : -1, 34, i < 3 ? [-42.5, -38, -42.5][i] : [17.5, 21.5, 17.5][i - 3], GY, i * 3.1 + 7, 300);
-  crash(T(2.3), GY);
+  crash(T(2.3), GY, big); if (big) for (let i = 0; i < 40; i++) addMover('walker', [0xFF45B5, 0x00E5FF, 0xF3C969, 0xffffff][i % 4], 'x', i % 2 ? -1 : 1, 1.3 + (i % 4) * .2, i % 2 ? -33.9 + (i % 2) * .4 : -46.9, GY, i * 5.3 + 2, 50);
   // shot 3, by the skyway: hover cars, hoverboard riders, hang gliders over the canyon
   [[3.15, 38.4, 1], [3.4, 41.6, -1], [3.7, 38.4, 1], [3.95, 41.6, -1]].forEach(([tc, x, d], i) => addMover('fcar', COLS[i % 4], 'z', d, 46, x, 14, pass(tc, -12, d, 46)));
   for (let i = 0; i < 12; i++) addMover('hover', COLS[i % 4], i % 3 ? 'z' : 'x', i % 2 ? 1 : -1, 18 + (i % 4) * 3, i % 3 ? 35 + (i % 5) * 2.5 : 4 + (i % 4) * 4, 16 + (i % 5) * 2.4, i * 2.2, 160);
@@ -542,6 +548,28 @@ const endState = (t, s, L, y, extraFlash = 0) => Object.assign(s, { y, pose: sm(
 
 // Each take returns the camera, astronaut state and effects for time t (seconds).
 const TAKES = {
+
+  13: { name: 'Demo 4 · Brutalist Rain · Dive into the Montage', title: 9.0, city: 'c', warp: true, ascend: true,
+    note: 'spiral dive from the sky into the rainy street, people and racing cars, a slow-motion crash, then the skyway, the air traffic and a zoom on the astronaut; the camera follows his launch up until he vanishes into the nebula',
+    mt: t => t - .7 * Math.max(0, Math.min(t, 3.5) - 2.9),   // slow motion on the crash
+    heroes() { montageCast(remap([0, 1.6, 3.0, 4.3, 5.6, 6.8, 9.6], [0, 2.4, 3.58, 4.58, 5.38, 6.2, 9.0]), true);
+      [[4.75, .4, 95], [4.95, 2.6, 110], [5.15, 4.4, 88], [5.3, 1.6, 124]].forEach(([tc, a, y], i) => addDiag(i % 2 ? 'plane' : 'ship', COLS[i % 4], a, 105, 0, y, 0, tc)); },
+    c: { L: 7.0 }, run(t) { const L = this.c.L, GY = -40, k = Math.max(0, t - L), ay = 60 * k * k + 8 * k, az = -.4 * ay; let s;
+      if (t < 2.4) { const u = sm(0, 2.4, t), y = lerp(225, GY + 1.4, Math.pow(u, 1.25)), r = 4 + 32 * sm(140, 225, y), a = (1 - u) * Math.PI * 5;
+        const c = V(5, 0, -38.5), p = V(c.x + Math.sin(a) * r, y, c.z + Math.cos(a) * r), lv = sm(.75, 1, u);
+        s = { p, tgt: V(c.x, GY, c.z).lerp(V(19.5, GY + 1.6, -42), lv), fov: lerp(60, 56, u), roll: sm(.05, .85, u) * Math.PI * 2 + Math.sin(u * 11) * .04, speed: Math.sin(u * Math.PI) * .9 }; }
+      else if (t < 4.0) { const u = (t - 2.4) / 1.6, hit = t > 3.2 ? Math.exp(-(t - 3.2) * 4) : 0;
+        s = { p: V(lerp(5, 7.5, u), GY + 1.4, -34.5), tgt: V(19.5, GY + 1.5 + hit * .5, -42), fov: lerp(56, 46, sm(2.9, 3.3, t)), roll: .03, shake: hit * .22, speed: hit * .6 }; }
+      else if (t < 5.0) { const u = t - 4.0; s = { p: V(33.3, 15.4, lerp(-34, -27, u)), tgt: V(42, lerp(17, 26, u), 26), fov: 56, roll: -.06 }; }
+      else if (t < 5.8) { const u = (t - 5.0) / .8; s = { p: V(lerp(-85, -66, u), 128, lerp(72, 58, u)), tgt: V(8, 82, -4), fov: 60, roll: .07 }; }
+      else if (t < L) { const z = Math.pow(sm(5.8, L - .1, t), 1.6); s = { p: V(-26, 9, 26).lerp(V(0, 1.66, .95), z), tgt: V(0, lerp(1.1, 1.62, z), 0), fov: lerp(50, 26, z), roll: (1 - z) * -.05, speed: z * .6, shake: z * .03 }; }
+      else { // follow the launch up past the rooftops, then hold while he shrinks into the stars
+        const w = sm(L, L + .35, t), cy = Math.min(230, ay * .82), cz = 6.5 + Math.max(az, -112) * .3, ap = V(0, ay + 1.2, az);
+        const chase = V(1.5, Math.max(1.2, cy), cz);
+        s = { p: V(0, 1.66, .95).lerp(chase, w), tgt: ap.clone().lerp(V(0, 330, -400), sm(L + 2.2, L + 3.4, t)), fov: lerp(26, lerp(72, 60, sm(L + 1, L + 3, t)), w), roll: 0, speed: (1 - sm(L + .3, L + 1.6, t)) * .7 }; }
+      const cut = Math.max(0, ...[2.4, 4.0, 5.0, 5.8].map(c => t >= c ? (1 - (t - c) * 10) * .3 : 0), t > 3.2 && t < 3.5 ? (1 - (t - 3.2) * 4) * .45 : 0);
+      return Object.assign(s, { y: ay, az, pose: sm(L - 1.1, L, t), crouch: sm(L - .9, L - .1, t) * (1 - sm(L, L + .3, t)), jet: sm(L - .25, L + .1, t),
+        flash: Math.max(1 - Math.abs(t - L) * 6, 0, cut), cine: true, lift: sm(L, L + 3, t), fogK: 1 - sm(L + .2, L + 2.2, t) }); } },
 
   // ---------- the three final demos: three different cities, three different intros, 10 seconds each ----------
   10: { name: 'Demo 1 · Neon Megacity · Montage', title: 8.6, city: 'a', warp: true, note: 'cyberpunk towers; quick cuts: highway, street with people and a crash, skyway with hoverboards and gliders, air traffic, bridge, then a zoom on the astronaut',
@@ -672,15 +700,17 @@ const loop = () => {
   if (paused) return;
   const t = skipped ? 99 : (performance.now() - t0) / 1000, el = clock.getElapsedTime();
   const s = take.run(Math.min(t, 16));
-  moveAll(skipped ? el + 30 : t, el);
-  const H0 = take.warp ? take.c.L + 1.4 : 12.5;
+  moveAll(skipped ? el + 30 : take.mt ? take.mt(t) : t, el);
+  const H0 = take.ascend ? take.c.L + 3.4 : take.warp ? take.c.L + 1.4 : 12.5;
   if (t > H0) {   // after lift-off: hold in space, slowly panning across the nebula
     const k = take.warp ? 1 - Math.exp(-(t - H0) * 1.5) : sm(12.5, 15, t);
-    s.p = V(0, 2.6, 7.5); s.fov = lerp(s.fov, 62, k);
-    s.tgt = s.tgt.clone().lerp(V(Math.sin(el * .05) * 60, 110 + Math.sin(el * .07) * 20, -200), k);
+    if (take.ascend) { s.p = V(1.5, 230, -27.1); s.fov = lerp(60, 58, k); s.tgt = V(0, 330, -400).lerp(V(Math.sin(el * .05) * 70, 330 + Math.sin(el * .07) * 25, -400), k); s.fogK = 0; }
+    else { s.p = V(0, 2.6, 7.5); s.fov = lerp(s.fov, 62, k);
+    s.tgt = s.tgt.clone().lerp(V(Math.sin(el * .05) * 60, 110 + Math.sin(el * .07) * 20, -200), k); }
     s.y = Math.max(s.y, 400); s.jet = 0; s.flash = 0;
   }
-  astro.position.y = s.y;
+  astro.position.y = s.y; astro.position.z = s.az || 0; astro.visible = !(take.ascend && (skipped || t > take.c.L + 3.4));
+  if (scene.fog && scene.fog.density != null) { if (scene.fog.d0 == null) scene.fog.d0 = scene.fog.density; scene.fog.density = scene.fog.d0 * (s.fogK ?? 1); }
   pose(s.pose, el, s.crouch);
   const fl = s.jet * (1 + Math.sin(el * 60) * .12);
   flames.forEach(f => f.scale.set(fl, fl * (1 + s.lift * 1.5), fl));
@@ -690,7 +720,7 @@ const loop = () => {
     grid.material.opacity = fade * GRIDK; gridGlow.material.opacity = .9 * pulse * fade * GRIDK; floorGlow.material.opacity = (.8 + .2 * Math.sin(el * 3)) * fade; }
   sky.material.uniforms.lift.value = s.lift;
   auroras.forEach((a, i) => { a.material.map.offset.x = el * (.02 + i * .01); });
-  const spk = SPACEK + (1 - SPACEK) * s.lift; nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = (.55 + .4 * k) * spk; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
+  const spk = (SPACEK + (1 - SPACEK) * s.lift) * (take.ascend ? .55 : 1); nebulae.forEach(o => { const k = .5 + .5 * Math.sin(el * .9 + o.ph); o.sp.material.opacity = (.55 + .4 * k) * spk; o.sp.material.rotation = el * .015 + o.ph; o.core.material.opacity = .12 + .25 * k; o.sp.scale.setScalar(o.size * (1 + .04 * k)); });
   planet.visible = ring.visible = spk > .6; shimmer.forEach(o => { o.m.visible = spk > .6; const k = .5 + .5 * Math.sin(el * 1.6 + o.ph); o.halo.material.opacity = (.3 + .45 * k) * spk; o.halo.scale.setScalar(o.d.r * (3.8 + k * 1.2)); o.m.material.emissiveIntensity = .7 + k * .9; o.m.rotation.y = el * .05; });
   sparkles.forEach(o => { const k = Math.max(0, Math.sin(el * o.sp2 + o.ph)); o.sp.material.opacity = k ** 6; });
   let rumble = 0; if (movers.length && !skipped) for (const m of movers) { const d = m.obj.position.distanceTo(s.p); if (d < 9) rumble = Math.max(rumble, (1 - d / 9) ** 2); }
@@ -704,7 +734,7 @@ const loop = () => {
   lines.style.opacity = movers.length && intro && !skipped ? Math.min(1, (s.speed || 0) * .75 + rumble * .5) * (1 - calm) : 0;
   if (movers.length) lines.style.transform = `rotate(${(el * 900) % 360}deg)`;
   flashEl.style.opacity = Math.min(1, s.flash) * (intro && !skipped ? 1 : 0);
-  if (take.montage || take.warp) { const gone = skipped || t > take.c.L + (take.warp ? 1.4 : 2); cityG.visible = !gone; floor.visible = gridGlow.visible = floorGlow.visible = pad.visible = !gone; }
+  if (take.montage || take.warp) { const gone = skipped || t > take.c.L + (take.ascend ? 3.4 : take.warp ? 1.4 : 2); cityG.visible = !gone; floor.visible = gridGlow.visible = floorGlow.visible = pad.visible = !gone; }
   tickers.forEach(f => f(el, cam.position));
   renderer.render(scene, cam);
   requestAnimationFrame(loop);
