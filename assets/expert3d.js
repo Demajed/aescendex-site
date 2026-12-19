@@ -2,7 +2,7 @@
    a ridge of crystal mountains, floating crystals, and a fleet of cruise ships whose windows pulse through shifting colours.
    The 10-second intro chases the diamond from behind: it swoops out from behind a liner's stern, races down the lane between
    the ships past their windows, then climbs while the camera settles on the full view of the sun, mountains and water.
-   Preview: /dashboard/?bg=expert&intro&take=sea1 (Laser Lane), sea2 (Searchlight Dive) or sea3 (Corkscrew Gauntlet). Tap or press a key to skip. */
+   Preview: /dashboard/?bg=expert&intro&take=sea1 (Laser Lane), sea2 (Searchlight Dive) or sea3 (Corkscrew Gauntlet) or sea4 (Windblown). Tap or press a key to skip. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 if (window.AX_RANKBG === 'expert') {
 {
@@ -161,13 +161,22 @@ const VAR = {
     start: { p: V(-6, 2.5, 330), fov: 52 }, chase: [0, 1.8, 11], roll: true,
     beams() { for (let i = 0, tc = 1.8; tc < 6.2; tc += .28, i++) { const at = this.path(tc), off = at.clone().sub(V(0, 8, at.z)).normalize().multiplyScalar(-5.5); const c = V(off.x, 8 + off.y, at.z - 2), k = i % 2 ? 1 : -1;
         beam({ from: V(-18, c.y + k * 9, c.z), to: V(18, c.y - k * 9, c.z - 5), on: tc - .25, off: tc + .25, hue: i * .19 }); } } },
+  // 4 · Windblown: the Laser Lane run, but the diamond is carried by the wind: it tumbles, flutters and lurches in gusts, drifting aimlessly toward the sun
+  4: { base(t) { if (t < 1.4) { const u = sm(0, 1.4, t); return V(lerp(-62, 0, u), lerp(12, 10, u) + Math.sin(u * Math.PI) * 5, lerp(300, 262, u)); } return t < 6.4 ? lane(t, 3) : rise(t); },
+    wind(t) { const g = Math.max(0, Math.sin(t * 1.7 + 1)) ** 6 * 5;   // gusts
+      return V(Math.sin(t * 2.3) * 4.5 + Math.sin(t * 5.7 + 1) * 1.6 + g * Math.sin(t * 9), Math.sin(t * 3.1 + 2) * 2.6 + Math.sin(t * 7.3) * 1.1 + g * .6, Math.sin(t * 1.9) * 4); },
+    path(t) { const k = t < 6.4 ? 1 : 1 + Math.sin(sm(6.4, 8.6, t) * Math.PI) * 3.2 * (1 - sm(8, 8.6, t)); return this.base(t).add(this.wind(t).multiplyScalar(t >= 8.6 ? 0 : k)); },
+    cam(t) { return this.base(t).add(this.wind(t - .35).multiplyScalar(.3)); },
+    start: { p: V(22, 7, 340), fov: 50 }, flail: true,
+    beams() { for (let i = 0, tc = 1.9; tc < 6.2; tc += .34, i++) { const at = this.path(tc), y = at.y + (i % 2 ? 6 : -5), z = at.z - 3, sl = (i % 3 - 1) * 4;
+        beam({ from: V(-18, y - sl, z), to: V(18, y + sl, z - (i % 2 ? 6 : -6)), on: tc - .28, off: tc + .3, hue: i * .13 }); } } },
 };
 const VR = VAR[take] || VAR[1], path = t => VR.path(t);
 VR.beams();
 const shot = t => {
   const fovW = cam.aspect < 1 ? 74 : 56, st = VR.start, ch = VR.chase || [0, 3.2, 13];
-  const g = path(t), ahead = path(t + .25), chase = g.clone().add(V(...ch)), tgt = ahead.clone().add(V(0, .6, -20));
-  if (t < 1.0) return { p: st.p, tgt: g.clone().add(V(0, 2, 0)), fov: st.fov, roll: 0 };
+  const cp = VR.cam ? t2 => VR.cam(t2) : path, g = cp(t), ahead = cp(t + .25), chase = g.clone().add(V(...ch)), tgt = ahead.clone().add(V(0, .6, -20));
+  if (t < 1.0) return { p: st.p, tgt: path(t).add(V(0, 2, 0)), fov: st.fov, roll: 0 };
   if (t < 1.7) { const w = sm(1.0, 1.7, t); return { p: st.p.clone().lerp(chase, w), tgt: g.clone().add(V(0, 2, 0)).lerp(tgt, w), fov: lerp(st.fov, 64, w), roll: 0 }; }
   if (t < 6.4) { const r = VR.roll ? Math.atan2(g.y - 8, g.x) * .25 : -(ahead.x - g.x) * .06; return { p: chase, tgt, fov: 64 + Math.sin((t - 1.7) / 4.7 * Math.PI) * 8, roll: r }; }
   const w = sm(6.4, 8.6, t); return { p: chase.lerp(FINAL_CAM, w), tgt: tgt.lerp(FINAL_TGT, w), fov: lerp(64, fovW, w), roll: 0 };
@@ -192,8 +201,8 @@ const loop = () => {
   if (paused) return;
   const t = skipped ? 20 : (performance.now() - t0) / 1000, el = clock.getElapsedTime(), dt = Math.min(.05, el - last); last = el; TIME.value = el;
   const s = shot(Math.min(t, 9)); let g = path(Math.min(t, 9));
-  if (t >= 8.6) { g = FINAL_GEM.clone().add(V(0, Math.sin(el * 1.2) * 4, 0)); s.tgt = FINAL_TGT.clone().add(V(Math.sin(el * .05) * 30, Math.sin(el * .07) * 6, 0)); }
-  gem.position.copy(g); gemMesh.material.rotation = Math.sin(el * 1.1) * .35 + (s.roll || 0);
+  if (t >= 8.6) { g = FINAL_GEM.clone().add(VR.flail ? V(Math.sin(el * .7) * 14 + Math.sin(el * 1.9) * 4, Math.sin(el * 1.2) * 7 + Math.sin(el * 2.7) * 3, 0) : V(0, Math.sin(el * 1.2) * 4, 0)); s.tgt = FINAL_TGT.clone().add(V(Math.sin(el * .05) * 30, Math.sin(el * .07) * 6, 0)); }
+  gem.position.copy(g); gemMesh.material.rotation = VR.flail ? Math.sin(el * 2.3) * 1.1 + Math.sin(el * 5.3 + 1) * .45 + Math.max(0, Math.sin(el * 1.7 + 1)) ** 6 * 2.5 : Math.sin(el * 1.1) * .35 + (s.roll || 0);
   const sz = t < 6.4 ? 1.1 : lerp(1.1, 9, sm(6.4, 8.6, t)); gem.scale.setScalar(sz);
   gemGlow.material.opacity = .75 + .2 * Math.sin(el * 3); gemLight.intensity = t < 7 ? 60 : 20;
   if (t < 8.6 && !skipped) emit(g);
