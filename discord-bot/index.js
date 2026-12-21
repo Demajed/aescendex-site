@@ -202,7 +202,7 @@ client.on(Events.InteractionCreate, async i => {
   }
 });
 
-const mastermind = require('./mastermind').create({ rpc: db.rpc, channelId: env('ANNOUNCEMENTS_CHANNEL_ID') || '' });
+const mastermind = require('./mastermind').create({ rpc: db.rpc, channelId: env('ANNOUNCEMENTS_CHANNEL_ID') || '', systemChannelId: env('SYSTEM_CHANNEL_ID') || '1571740508995325952' });
 
 // Student testimonials: a closed deal or a landed seat gets a DM asking for a short video.
 // Their reply (and any video they send) lands in #system-data through the DM forwarder.
@@ -278,6 +278,7 @@ client.on(Events.MessageCreate, msg => {
   wins.save(msg, { fresh: true }).catch(e => console.error('win save', e.message));
   xp.handleMessage(msg).catch(e => console.error('chat xp', e.message));
   mastermind.handle(msg).catch(e => console.error('mastermind', e.message));
+  mastermind.cancel(msg, EmbedBuilder).catch(e => console.error('mastermind cancel', e.message));
 });
 
 // ----- ♛ CERTIFIED ♛ role → job board access on aescendexco.com -----
