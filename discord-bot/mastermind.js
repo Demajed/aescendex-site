@@ -61,7 +61,33 @@ function create({ rpc, channelId }) {
       for (const m of [...msgs.values()].reverse()) if (m.createdTimestamp > cutoff) await handle(m).catch(e => console.error('mastermind backfill', e.message));
     }
   }
-  return { handle, backfill };
+  // 2 hours before every session, ping everyone in announcements. Checks Discord first so a restart never double-posts.
+  const REMIND_BEFORE = 2 * 3600000, REMIND_WINDOW = 30 * 60000;
+  async function remind(guild, EmbedBuilder, now = Date.now()) {
+    const start = reminderDue(now, REMIND_BEFORE, REMIND_WINDOW);
+    if (!start) return false;
+    const ch = guild.channels.cache.find(c => c.isTextBased && c.isTextBased() && isAnnouncements(c, channelId));
+    if (!ch) { console.error('Mastermind reminder: no announcements channel found'); return false; }
+    const tag = `Mastermind reminder · ${new Date(start).toISOString()}`;
+    const recent = await ch.messages.fetch({ limit: 30 }).catch(() => null);
+    if (recent && [...recent.values()].some(m => m.author.id === guild.client.user.id && m.embeds.some(e => e.footer && e.footer.text === tag))) return false;
+    const unix = Math.floor(start / 1000);
+    const embed = new EmbedBuilder().setColor(0xF3C969).setTitle('⏰ Mastermind starts in 2 hours')
+      .setDescription(`Today at **6:00 PM Pacific** (<t:${unix}:t> your time, <t:${unix}:R>).\n\nBring your questions, your numbers and your toughest calls. See you there.`)
+      .setFooter({ text: tag });
+    await ch.send({ content: '@everyone', embeds: [embed], allowedMentions: { parse: ['everyone'] } });
+    console.log(`Mastermind reminder sent for ${new Date(start).toISOString()}`);
+    return true;
+  }
+  return { handle, backfill, remind };
 }
 
-module.exports = { create, sessionFor, canAnnounce, isAnnouncements, KEYWORD };
+// The session whose reminder time (start minus `before`) fell within the last `window` ms, or null.
+function reminderDue(now, before, window) {
+  const start = sessionFor(now);
+  if (!start) return null;
+  const t = start - before;
+  return now >= t && now < t + window ? start : null;
+}
+
+module.exports = { create, sessionFor, reminderDue, canAnnounce, isAnnouncements, KEYWORD };
