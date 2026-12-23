@@ -317,7 +317,7 @@ client.once(Events.ClientReady, async c => {
   const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder, reportChannelId: SYSTEM_CHANNEL_ID });
   setTimeout(() => checkins.run(), 60_000);       // first round a minute after start
   await activity.start();
-  setInterval(() => { activity.report().catch(e => console.error('activity', e.message)); activity.applyReminder().catch(e => console.error('apply', e.message)); }, 15 * 60_000);
+  setInterval(() => { activity.report().catch(e => console.error('activity', e.message)); activity.applyReminder().catch(e => console.error('apply', e.message)); activity.nudgeInactive().catch(e => console.error('inactivity DMs', e.message)); }, 15 * 60_000);
   setInterval(() => checkins.run(), 15 * 60_000); // every 15 minutes, sends only to people who are due
   const remindMastermind = () => { const g = c.guilds.cache.get(GUILD_ID); if (g) mastermind.remind(g, EmbedBuilder).catch(e => console.error('mastermind reminder', e.message)); };
   remindMastermind();

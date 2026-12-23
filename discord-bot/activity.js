@@ -6,7 +6,8 @@ const { allMembers } = require('./members');
 const STAFF = /executive|coach|founder|creator/i;
 const CERTIFIED = /certified/i;
 const DAY = 24 * 3600 * 1000;
-const INACTIVE_DAYS = 5, COMMIT_DAYS = 3, APPLY_PER_DAY = 5;
+const INACTIVE_DAYS = 5, COMMIT_DAYS = 3, APPLY_PER_DAY = 5, NUDGE_DAYS = 7;
+const NUDGE_TAG = 'Aescendex · inactivity check-in';
 
 const ptParts = (d = new Date()) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', hour12: false }).formatToParts(d).map(x => [x.type, x.value]));
@@ -16,7 +17,7 @@ const ptParts = (d = new Date()) => {
 function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, portal, log = console }) {
   const lastSeen = new Map();   // throttle DB writes: one per person per 10 minutes
   const lastCommit = new Map();
-  const done = { report: '', apply: '' };
+  const done = { report: '', apply: '', nudge: '' };
   const commitChannel = g => g.channels.cache.find(c => c.isTextBased && c.isTextBased() && /accountability|commit/i.test(c.name));
   const applyChannel = g => g.channels.cache.find(c => c.isTextBased && c.isTextBased() && /opportunity-board/i.test(c.name));
 
@@ -83,7 +84,43 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
     log.log('Apply reminder posted');
   }
 
-  return { seen, start, report, applyReminder };
+  // Once a day (10am Pacific): DM every student quiet for 7+ days that staff will reach out.
+  // One DM per quiet stretch: skipped if the bot already sent one since they were last active.
+  async function nudgeInactive(force = false) {
+    const g = client.guilds.cache.get(guildId); if (!g) return;
+    const { day, hour } = ptParts();
+    if (!force && (hour < 10 || done.nudge === day)) return;
+    done.nudge = day;
+    const state = new Map((await db.rpc('bot_activity_state', {}) || []).map(r => [r.discord_id, r]));
+    const now = Date.now(), list = await students(g);
+    const quiet = list.filter(m => state.get(m.id) && now - new Date(state.get(m.id).last_active).getTime() >= NUDGE_DAYS * DAY);
+    const sent = [], failed = [];
+    for (const m of quiet) {
+      const since = new Date(state.get(m.id).last_active).getTime();
+      try {
+        const dm = await m.createDM();
+        const recent = await dm.messages.fetch({ limit: 20 }).catch(() => null);
+        if (recent && [...recent.values()].some(x => x.author.id === client.user.id && x.createdTimestamp > since && x.embeds.some(e => e.footer && e.footer.text === NUDGE_TAG))) continue;
+        const days = Math.floor((now - since) / DAY);
+        const embed = new EmbedBuilder().setColor(0xF3C969).setTitle(`👋 Hey ${m.displayName}, we haven’t seen you in a while`)
+          .setDescription(`It’s been **${days} days** since you were last active in Aescendex.\n\nAn **executive or the owner will be contacting you soon** to check in.\n\n**Stay consistent, stay active.** 💪`)
+          .setFooter({ text: NUDGE_TAG });
+        await dm.send({ embeds: [embed] });
+        sent.push(`${m} · ${days} days`);
+      } catch (e) { failed.push(`${m}`); }
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    const ch = g.channels.cache.get(reportChannelId);
+    if (ch && ch.isTextBased() && (sent.length || failed.length)) {
+      const embed = new EmbedBuilder().setColor(0xFF45B5).setTitle(`📩 Inactivity DMs sent (${NUDGE_DAYS}+ days quiet)`).setTimestamp(new Date())
+        .setDescription(`They were told an executive or the owner will contact them soon.\n\n${sent.join('\n') || 'None sent.'}`.slice(0, 4000));
+      if (failed.length) embed.addFields({ name: `Couldn’t DM (DMs closed) (${failed.length})`, value: failed.join('\n').slice(0, 1024) });
+      await ch.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(e => log.error('nudge report', e.message));
+    }
+    log.log(`Inactivity DMs: ${sent.length} sent, ${failed.length} failed`);
+  }
+
+  return { seen, start, report, applyReminder, nudgeInactive };
 }
 
 module.exports = { createActivity, ptParts };
