@@ -22,8 +22,8 @@ export default async (request, context) => {
   } catch (_) { me = null; }
   if (!me || !me.role) return toLogin();
   if ((url.pathname.startsWith('/admin') || url.pathname.startsWith('/owner')) && me.role !== 'admin') return redirect('/dashboard/');
-  // Job board and Outreach: only for people with the ♛ CERTIFIED ♛ role in the Aescendex Discord (admins always get in).
-  if (/^\/(jobs|outreach)(\/|$)/.test(url.pathname) && me.role !== 'admin' && !me.certified) return lockedJobs(!!me.discord_linked);
+  // Job board, Outreach and Hiring roadmap: only for people with the ♛ CERTIFIED ♛ role in the Aescendex Discord (admins always get in).
+  if (/^\/(jobs|outreach|roadmap)(\/|$)/.test(url.pathname) && me.role !== 'admin' && !me.certified) return lockedJobs(!!me.discord_linked);
 
   const res = await context.next();
   const headers = new Headers(res.headers);
@@ -33,8 +33,8 @@ export default async (request, context) => {
 
 function lockedJobs(linked) {
   const step = linked
-    ? 'Your Discord is linked. The board opens as soon as you get the <b>♛ Certified ♛</b> role in the Aescendex Discord.'
-    : 'First connect your Discord: on your dashboard tap <b>Connect Discord</b>, then type <code>/link CODE</code> in the Aescendex server. Once you have the <b>♛ Certified ♛</b> role, the board opens.';
+    ? 'Your Discord is linked. This page opens as soon as you get the <b>♛ Certified ♛</b> role in the Aescendex Discord.'
+    : 'First connect your Discord: on your dashboard tap <b>Connect Discord</b>, then type <code>/link CODE</code> in the Aescendex server. Once you have the <b>♛ Certified ♛</b> role, this page opens.';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Certified members only · Aescendex</title><link rel="icon" href="/assets/icons/favicon-32.png">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 0,#14163a,#05060f 70%);color:#e9ecff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px}
