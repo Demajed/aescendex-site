@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Member profile · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--soft);text-decoration:none;font-weight:600;font-size:14px;margin-bottom:18px}
+.back:hover{color:#fff}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.pfp{width:112px;height:112px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#120f19;border:4px solid var(--c,#333);font:700 44px/1 Cinzel,Georgia,serif;color:var(--c,#fff);box-shadow:0 0 40px color-mix(in srgb,var(--c,#333) 35%,transparent)}
+.hero h1{font-size:clamp(28px,5vw,46px);margin:0;overflow-wrap:anywhere}
+.rank{display:inline-block;margin-top:8px;font-weight:700;font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{font-size:12px;font-weight:700;letter-spacing:.05em;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.tag.cert{border-color:rgba(243,201,105,.6);color:var(--gold);background:rgba(243,201,105,.08)}
+.tag.me{background:var(--cyan);color:#04252a;border-color:transparent}
+.bar{margin-top:24px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);margin-bottom:8px}
+.bar .t b{color:#fff}
+.track{height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--c),var(--n,var(--c)))}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.stat{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font:700 26px/1.1 Cinzel,Georgia,serif}
+.stat span{font-size:13px;color:var(--soft)}
+h2{font:700 22px/1.2 Cinzel,Georgia,serif;margin:34px 0 14px}
+.wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.win{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.win .k{font-weight:700;color:var(--gold);font-size:14px}
+.win .a{float:right;font-weight:700;color:#34D399}
+.win p{margin:8px 0 0;color:var(--soft);font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.win img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:10px}
+.win time{display:block;margin-top:8px;font-size:12px;color:var(--soft)}
+.empty{color:var(--soft);text-align:center;padding:30px}
+@media(max-width:560px){.hero{grid-template-columns:1fr;text-align:center}.pfp{margin:0 auto}.tags{justify-content:center}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/leaderboard/">← Leaderboard</a>
+  <div id="out"><p class="empty">Loading…</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const LEVELS = [[0,'🌱 Beginner','#6EE7B7'],[100,'⚡ Initiate','#FDE047'],[250,'📞 Dialer','#38BDF8'],[500,'🎯 Setter','#F87171'],[900,'🗣️ Conversationalist','#FB923C'],[1400,'💰 Closer','#34D399'],[2000,'♟️ Strategist','#A78BFA'],[2800,'🛡️ Mentor','#CBD5E1'],[3800,'💎 Expert','#22D3EE'],[5000,'👑 Prestige','#F3C969'],[7500,'🔱 Aescend','#FF45B5']];
+  const idx = xp => { let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; };
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const n = v => Number(v || 0).toLocaleString('en-US');
+  const date = d => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const out = document.getElementById('out');
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) { out.innerHTML = '<p class="empty">Pick someone from the <a href="/leaderboard/">leaderboard</a>.</p>'; return; }
+  let p;
+  try {
+    const { data, error } = await AX.client.rpc('member_profile', { p_user: id });
+    if (error) throw error;
+    p = data;
+  } catch (_) { out.innerHTML = '<p class="empty">Couldn’t load this profile. Refresh to try again.</p>'; return; }
+  if (!p) { out.innerHTML = '<p class="empty">This member isn’t on the leaderboard.</p>'; return; }
+
+  const name = cap(p.name), i = idx(p.xp), lv = LEVELS[i], nx = LEVELS[i + 1];
+  document.title = `${name} · Aescendex`;
+  const pfp = p.avatar_url ? `<img class="pfp" src="${esc(p.avatar_url)}" alt="" style="--c:${lv[2]}">` : `<span class="pfp" style="--c:${lv[2]}">${esc(name.charAt(0))}</span>`;
+  const pct = nx ? Math.max(2, Math.min(100, (p.xp - lv[0]) / (nx[0] - lv[0]) * 100)) : 100;
+  const bar = nx
+    ? `<div class="t"><span>Next: <b>${esc(nx[1])}</b></span><span><b>${n(nx[0] - p.xp)} XP</b> to go</span></div>`
+    : `<div class="t"><span><b>Top of the ladder</b></span><span>${n(p.xp)} XP</span></div>`;
+  const wins = (p.wins || []).map(w => `<div class="win">${w.amount ? `<span class="a">$${n(w.amount)}</span>` : ''}<span class="k">${esc(w.kind || 'Win')}</span>${w.content ? `<p>${esc(w.content)}</p>` : ''}${w.image_url ? `<img src="${esc(w.image_url)}" alt="" loading="lazy">` : ''}<time>${date(w.at)}</time></div>`).join('');
+
+  out.innerHTML = `
+    <section class="card">
+      <div class="hero">${pfp}<div>
+        <h1>${window.axName ? axName(name, p.xp) : esc(name)}</h1>
+        <span class="rank" style="color:${lv[2]}">${esc(lv[1])}</span>
+        <div class="tags">${p.is_me ? '<span class="tag me">You</span>' : ''}${p.certified ? '<span class="tag cert">♛ Certified</span>' : ''}${p.discord_name ? `<span class="tag">Discord: ${esc(p.discord_name)}</span>` : ''}${p.joined ? `<span class="tag">Joined ${date(p.joined)}</span>` : ''}</div>
+      </div></div>
+      <div class="bar" style="--c:${lv[2]};--n:${nx ? nx[2] : lv[2]}">${bar}<div class="track"><i style="width:${pct}%"></i></div></div>
+    </section>
+    <div class="stats">
+      <div class="stat"><b>${n(p.xp)}</b><span>Total XP</span></div>
+      <div class="stat"><b>${p.pos ? '#' + p.pos : '—'}</b><span>${p.board ? `on the board of ${n(p.board)}` : 'Leaderboard spot'}</span></div>
+      <div class="stat"><b>🔥 ${n(p.streak)}</b><span>Day streak</span></div>
+      <div class="stat"><b>${n(p.portal_xp)}</b><span>XP from the portal</span></div>
+      <div class="stat"><b>${n(p.discord_xp)}</b><span>XP from Discord</span></div>
+      <div class="stat"><b>${n(p.wins_count)}</b><span>Wins posted${p.wins_amount ? ` · $${n(p.wins_amount)}` : ''}</span></div>
+    </div>
+    <h2>Recent wins</h2>
+    ${wins ? `<div class="wins">${wins}</div>` : '<p class="empty">No wins posted yet.</p>'}`;
+})();
+</script>
+</body>
+</html>
