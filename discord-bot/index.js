@@ -18,7 +18,7 @@ const env = k => {
 for (const k of ['DISCORD_TOKEN', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY']) if (!process.env[k] && env(k)) process.env[k] = env(k);
 const TOKEN = env('DISCORD_TOKEN');
 const GUILD_ID = env('GUILD_ID');
-// Rank-up shoutouts go to a public channel so everyone sees the ladder move.
+// Fallback for rank-up shoutouts if no network chat is found (see rankUpChannel).
 const LEVELUP_CHANNEL_ID = env('SHOUTOUT_CHANNEL_ID') || env('LEVELUP_CHANNEL_ID') || '1546227370615251066'; // #🍾・share-wins
 const WINS_CHANNEL_ID = env('WINS_CHANNEL_ID') || '1546227370615251066'; // #🍾・share-wins
 const PORTAL = env('PORTAL_URL') || 'https://aescendexco.com';
@@ -58,6 +58,19 @@ async function applyLevelRole(member, lvl) {
   }
 }
 
+// Rank-ups go to the network chat. Set NETWORK_CHANNEL_ID to pin it; otherwise the bot finds the text channel
+// with "network" in its name (preferring one that also says "chat"), and falls back to #share-wins.
+function rankUpChannel(guild) {
+  const byId = id => id && guild.channels.cache.get(id);
+  const text = c => c && c.isTextBased && c.isTextBased() && !c.isThread?.();
+  const pinned = byId(env('NETWORK_CHANNEL_ID'));
+  if (text(pinned)) return pinned;
+  const nets = guild.channels.cache.filter(c => text(c) && /network/i.test(c.name));
+  const net = nets.find(c => /chat/i.test(c.name)) || nets.first();
+  if (net) return net;
+  const old = byId(LEVELUP_CHANNEL_ID);
+  return text(old) ? old : null;
+}
 const lastLevel = new Map(); // discord id -> last level we announced (so a rank-up is only shouted once)
 async function onLevelUp(member, lvl, xp, channel) {
   const prev = lastLevel.get(member.id) || 0;
@@ -72,7 +85,7 @@ async function onLevelUp(member, lvl, xp, channel) {
       (lvl.next !== null ? `\nNext up: **${lvl.nextName}** at ${lvl.next} XP` : '\n**🔱 Aescend. The top of the ladder.**') +
       `\n\nEarn XP on the [portal](${PORTAL}/dashboard/) and in here. Who's next?`)
     .setThumbnail(member.displayAvatarURL());
-  const target = (LEVELUP_CHANNEL_ID && member.guild.channels.cache.get(LEVELUP_CHANNEL_ID)) || channel;
+  const target = rankUpChannel(member.guild) || channel;
   if (target && target.isTextBased()) await target.send({ content: `🎉 ${member}`, embeds: [embed] }).catch(e => console.error('Shoutout:', e.message));
 }
 
