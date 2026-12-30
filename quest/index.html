@@ -69,6 +69,10 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
     const q = quests.find(x => x.id === id);
     if (!q) return fail('That task isn’t on today’s list anymore. Tasks reset every day at midnight Pacific.');
     if (q.done) return fail('You already finished this one today. Nice work.');
+    if (q.closes_hour) {
+      const h = new Date().getHours();
+      if (h < 4 || h >= q.closes_hour) return fail(`Today’s wake-up challenge is open from 4 AM to ${q.closes_hour} AM your time. Set the alarm and get tomorrow’s.`);
+    }
     render(q, session.user.id);
   })();
 
@@ -81,6 +85,8 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
       <ul class="how">
         <li>Do the task, then upload a <b>screenshot</b> or a <b>short video clip</b> of you doing it.</li>
         <li>Images or videos up to ${MAX_MB} MB. Coaches can see what you upload.</li>
+        ${q.closes_hour ? `<li>Upload before <b>${q.closes_hour} AM your time</b>. Make sure the time is visible in your proof.</li>` : ''}
+        ${q.track === 'apply' ? '<li>Show all 5 applications: a screen recording or one screenshot of your confirmations works. List the 5 companies in the note.</li>' : ''}
         <li>Your XP lands as soon as your proof is in.</li>
         ${q.href ? `<li>Need it? <a href="${esc(q.href)}">Open the page for this task</a></li>` : ''}
       </ul>
@@ -92,7 +98,7 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
       </label>
       <div class="pv" id="pv"><div id="media"></div><div class="meta"><span id="fname"></span><button type="button" id="rm">Remove</button></div></div>
       <label class="f" for="note">Add a note <span class="hint">(optional)</span></label>
-      <textarea id="note" maxlength="500" placeholder="e.g. 54 dials, 3 booked"></textarea>
+      <textarea id="note" maxlength="500" placeholder="${q.track === 'apply' ? 'List the 5 companies you applied to' : 'e.g. 54 dials, 3 booked'}"></textarea>
       <div class="prog" id="prog"><i id="bar"></i></div>
       <button type="button" class="btn go" id="go" disabled>Submit proof &amp; claim ${q.pts} XP</button>
       <p class="msg err" id="err" role="status"></p>`;
@@ -136,14 +142,14 @@ textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0
         const up = await AX.client.storage.from('quest-proof').upload(path, file, { contentType: file.type, upsert: false });
         if (up.error) throw up.error;
         go.textContent = 'Claiming XP…';
-        const { data, error } = await AX.client.rpc('submit_quest_proof', { p_id: q.id, p_path: path, p_note: $('note').value.trim() || null });
+        const { data, error } = await AX.client.rpc('submit_quest_proof', { p_id: q.id, p_path: path, p_note: $('note').value.trim() || null, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || null });
         if (error) throw error;
         clearInterval(tick); $('bar').style.width = '100%';
         clear();
         box.innerHTML = `<div class="done"><p class="kick">Proof submitted</p><div class="big">+${q.pts} XP</div><p>${esc(q.label)}<br>You’re at ${(data && data.xp || 0).toLocaleString()} XP. Keep ascending.</p><a class="btn" href="/dashboard/">Back to dashboard</a></div>`;
       } catch (e) {
         clearInterval(tick); $('prog').classList.remove('on'); $('bar').style.width = '0';
-        err.textContent = (e && e.message && /today|proof|first/i.test(e.message)) ? e.message : 'Upload didn’t go through. Check your connection and try again.';
+        err.textContent = (e && e.message && /today|proof|first|refresh/i.test(e.message)) ? e.message : 'Upload didn’t go through. Check your connection and try again.';
         go.disabled = false; go.textContent = `Submit proof & claim ${q.pts} XP`;
       }
     });
