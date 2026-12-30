@@ -1,6 +1,6 @@
 -- Daily challenges for Certified members: one wake-up and one "apply to 5 offers" a day.
 -- Only members with the Certified role in Discord (and admins) see or can claim them.
--- Run in Supabase → SQL Editor after quest-proof.sql and certified.sql. Safe to run more than once.
+-- Lives here, not in discord-bot, so editing it does not restart the bot. Run in Supabase → SQL Editor after quest-proof.sql and certified.sql (applied Dec 30, 2026). Safe to run more than once.
 begin;
 
 alter table public.quests add column if not exists track text not null default 'pool';  -- pool | wake | apply | off
