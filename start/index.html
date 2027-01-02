@@ -149,7 +149,8 @@ window.axQuestions = [
   { id: 'goal', q: 'What are you looking to achieve in the online industry?' }, // no options = they type their answer
   { id: 'obstacle', q: 'What’s the biggest obstacle holding you back from getting started or reaching your goals?' },
   { id: 'contact', q: 'How can we reach you?', contact: true }, // name, email and phone: becomes a lead in HighLevel right here
-  { id: 'invest', q: 'What can you feasibly invest into yourself today?', a: [['under-1000', 'Under $1,000'], ['1500-2500', '$1,500 to $2,500'], ['2500-5000', '$2,500 to $5,000'], ['5000-up', '$5,000 and up']] }, // after contact: sent as a second note
+  { id: 'invest', q: 'What can you feasibly invest into yourself today?', a: [['under-1000', 'Under $1,000'], ['1500-2500', '$1,500 to $2,500'], ['2500-5000', '$2,500 to $5,000'], ['5000-up', '$5,000 and up']] }, // from here on: sent as a second note
+  { id: 'ready', q: 'If we accepted you into Aescendex Co, are you ready to take the necessary actions to achieve your goals?', a: [['asap', 'I’m ready to start as soon as possible'], ['need-info', 'Yes, but I need some information'], ['not-committed', 'I’m not fully committed, but I’m interested']] },
 ];
 try { window.axAnswers = JSON.parse(localStorage.getItem('ax-start-answers')) || {}; } catch (_) { window.axAnswers = {}; }
 window.axDone = q => q.contact ? axAnswers.contact === true : q.a ? q.a.some(o => o[0] === axAnswers[q.id]) : !!String(axAnswers[q.id] || '').trim();

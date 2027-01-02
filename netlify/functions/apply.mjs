@@ -12,6 +12,7 @@ const QUESTIONS = {
   goal: ['Wants to achieve'], // typed by them
   obstacle: ['Biggest obstacle'],
   invest: ['Can invest today', { 'under-1000': 'Under $1,000', '1500-2500': '$1,500 to $2,500', '2500-5000': '$2,500 to $5,000', '5000-up': '$5,000 and up' }],
+  ready: ['Ready to start', { asap: 'As soon as possible', 'need-info': 'Yes, but needs some information', 'not-committed': 'Interested, not fully committed' }],
 };
 const out = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
