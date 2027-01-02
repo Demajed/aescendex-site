@@ -24,4 +24,11 @@ function bar(xp, width = 12) {
   const f = Math.max(0, Math.min(width, Math.round(((xp - l.floor) / (l.next - l.floor)) * width)));
   return '█'.repeat(f) + '░'.repeat(width - f);
 }
-module.exports = { LEVELS, levelFor, bar };
+// Rank roles go at the bottom of the role list, lowest rank first; every other role keeps its order above them.
+async function placeRanks(guild, ranks, bot) {
+  const ids = new Set(ranks.map(r => r.id));
+  const below = [...guild.roles.cache.values()].filter(r => r.id !== guild.id && r.comparePositionTo(bot) < 0).sort((a, b) => a.comparePositionTo(b));
+  const want = [...ranks.filter(r => below.includes(r)), ...below.filter(r => !ids.has(r.id))];
+  if (want.some((r, i) => r.id !== below[i].id)) await guild.roles.setPositions(want.map((r, i) => ({ role: r.id, position: i + 1 })));
+}
+module.exports = { LEVELS, levelFor, bar, placeRanks };

@@ -42,5 +42,10 @@ const make = () => createInactive({ reportChannelId: 'sys', EmbedBuilder: E, log
   assert.deepStrictEqual(g.order(), ['Beginner', 'Inactive', 'BOT', 'CERTIFIED', HTS, SET]); assert.strictEqual(errs.length, 1); assert.match(errs[0], /drag "BOT" above "《 HTS/);
   const bot = g.roles.cache.get('BOT'); bot.position = 9; await i.ensure(g, a); assert.deepStrictEqual(g.order(), ['Beginner', 'CERTIFIED', HTS, 'Inactive', SET, 'BOT']); // after the drag it fixes itself
   g = mk(['Beginner', 'BOT'], false); assert.strictEqual(await make().ensure(g, []), null); assert.strictEqual(g.roles.cache.size, 3); // no permission: nothing made
+  // rank roles mixed in with the server's own (as on Jan 1): back together at the bottom, the rest untouched, and stable
+  g = mk(['Beginner', 'Aescendex', 'Initiate', 'CERTIFIED', HTS, 'Inactive', 'Prestige', SET, 'Aescend', CLO, 'BOT', 'Whop']); const R = ['Beginner', 'Initiate', 'Prestige', 'Aescend'].map(n => g.roles.cache.get(n));
+  const { placeRanks } = require('./levels'); for (let k = 0; k < 2; k++) await placeRanks(g, R, g.roles.cache.get('BOT'));
+  assert.deepStrictEqual(g.order(), ['Beginner', 'Initiate', 'Prestige', 'Aescend', 'Aescendex', 'CERTIFIED', HTS, 'Inactive', SET, CLO, 'BOT', 'Whop']); assert.strictEqual(g.moves, 1);
+  await make().ensure(g, [g.person('z', ['Aescend', HTS])]); assert.strictEqual(g.moves, 1); // the two agree, so they never undo each other
   console.log('All inactive role tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

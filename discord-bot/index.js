@@ -109,18 +109,15 @@ async function watchRankUps(guild) {
 
 const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
 
-// Create every rank role (Beginner up to Aescend), each in its rank colour. They're put in order among themselves, in the
-// places they already hold, so they never jump over other roles when the bot's own role is moved up.
+// Create every rank role (Beginner up to Aescend), each in its rank colour, and keep them together in order at the bottom
+// of the role list, under the server's own roles (whose order is never touched).
 async function ensureAllLevelRoles(guild) {
   try {
     await guild.roles.fetch();
     const roles = [];
     for (const [, name, sym, color] of LEVELS) roles.push(await ensureLevelRole(guild, `${sym} ${name}`, color));
-    // Aescend sits highest; Beginner lowest.
-    const slots = [...roles].sort((a, b) => a.comparePositionTo(b)).map(r => r.position);
-    if (new Set(slots).size === slots.length && roles.some((r, k) => r.position !== slots[k])) {
-      await guild.roles.setPositions(roles.map((r, k) => ({ role: r.id, position: slots[k] }))).catch(e => console.error('Role order:', e.message));
-    }
+    const me = guild.members.me || await guild.members.fetchMe();
+    await require('./levels').placeRanks(guild, roles, me.roles.highest).catch(e => console.error('Role order:', e.message));
     console.log('Rank roles ready:', roles.map(r => r.name).join(', '));
   } catch (e) {
     console.error('Rank roles:', e.message, '(the bot needs Manage Roles)');
