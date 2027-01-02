@@ -1,5 +1,6 @@
 -- PROPOSAL, NOT LIVE. Call reviews: a student sees only the calls they submitted; the owner sees everything.
--- The AI summary, how the call went and the coaching advice are for the owner only. All of it is enforced here
+-- Each student also sees the feedback on their own calls. The owner's breakdown (summary, how it went, how to coach
+-- them) lives in a separate table only the owner can read. All of it is enforced here
 -- by row level security, so no page or script can show one student another student's call.
 create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = public as $fn$
   select exists (select 1 from members where lower(email) = lower(auth.jwt()->>'email') and role = 'admin')
@@ -40,6 +41,19 @@ drop policy if exists "analyses: owner only" on public.call_analyses;
 create policy "analyses: owner only" on public.call_analyses for select to authenticated using (public.is_owner());
 revoke all on public.call_analyses from anon, authenticated;
 grant select on public.call_analyses to authenticated; -- written only by the server (service key)
+
+-- What the student sees: feedback written to them, on their own call only.
+create table if not exists public.call_feedback (
+  submission_id bigint primary key references public.call_submissions(id) on delete cascade,
+  feedback text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.call_feedback enable row level security;
+drop policy if exists "feedback: read own or owner" on public.call_feedback;
+create policy "feedback: read own or owner" on public.call_feedback for select to authenticated
+  using (public.is_owner() or exists (select 1 from public.call_submissions s where s.id = submission_id and s.user_id = auth.uid()));
+revoke all on public.call_feedback from anon, authenticated;
+grant select on public.call_feedback to authenticated; -- written only by the server (service key)
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('call-recordings', 'call-recordings', false, 52428800, array['audio/mpeg','audio/mp4','audio/x-m4a','audio/aac','audio/wav','audio/webm','audio/ogg','audio/amr','audio/3gpp','video/mp4','video/quicktime'])
