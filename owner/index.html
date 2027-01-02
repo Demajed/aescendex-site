@@ -36,6 +36,16 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
 .links{display:flex;flex-wrap:wrap;gap:10px}
 .links a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px}
 .links a:hover{border-color:var(--cyan)}
+.rev .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline}
+.rev .top b{overflow-wrap:anywhere}.rev .top .amt{color:var(--gold);font-weight:700;font-size:17px}
+.rev li{display:block;padding:13px 0}
+.rev p{margin:4px 0 0;font-size:13.5px;color:var(--soft);overflow-wrap:anywhere}.rev p.why{color:#ffc9e6}
+.rev .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;align-items:center}
+.rev .acts a,.rev .acts button,.rev summary{min-height:40px;display:inline-flex;align-items:center;padding:0 13px;border-radius:99px;border:1px solid rgba(255,255,255,.17);background:none;color:var(--ink);font:600 13px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.rev .acts .yes{border-color:var(--cyan);color:var(--cyan)}
+.rev .acts input{width:130px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #3a3346;background:#120f19;color:#fff;font:16px Inter,system-ui,sans-serif}
+.rev :is(a,button,summary,input):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rev h3+.hint{margin:-6px 0 8px}.rev .panel+.panel{margin-top:16px}.rev [hidden]{display:none!important}
 .stamp{font-size:12px;color:var(--soft);margin-top:18px}
 </style>
 </head>
@@ -53,6 +63,15 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
 
   <h2 class="sec">Placement &amp; results</h2>
   <div class="kpis" id="k-results"></div>
+
+  <section class="rev" id="rev" hidden>
+    <h2 class="sec">Student revenue</h2>
+    <p class="lead" id="rev-lead"></p>
+    <p class="hint" id="rev-msg" role="status"></p>
+    <div class="card panel" id="rev-check"><h3>Check these</h3><p class="hint">Not in the total until you confirm.</p><ul class="rows" id="l-check"></ul></div>
+    <div class="card panel"><h3>Counted</h3><ul class="rows" id="l-rev"></ul></div>
+    <div class="card panel" id="rev-rest"><details><summary>Other wins</summary><ul class="rows" id="l-rest"></ul></details></div>
+  </section>
 
   <h2 class="sec">Needs attention</h2>
   <div class="cols">
@@ -91,10 +110,62 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
   const rank = xp => { let r = LV[0][1]; for (const [m, name] of LV) if (xp >= m) r = name; return r; };
   let offers = { today: 0, total: 0, week: 0 };
 
+  // Student revenue: owner only. For other admins the database refuses, and the section stays hidden.
+  const money = v => '$' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const POST = 'https://discord.com/channels/1476095624024690721/1546227370615251066/';
+  let rev = null, drawn = '';
+  const drawRev = () => {
+    $('rev').hidden = !rev;
+    if (!rev) return;
+    const key = JSON.stringify(rev);
+    if (key === drawn || document.querySelector('#rev form')) return; // nothing new, or an amount is being typed
+    drawn = key;
+    const by = st => rev.wins.filter(w => st.includes(w.status));
+    const check = by(['review']), counted = by(['counted']), rest = by(['pending', 'none']);
+    const row = w => `<li data-m="${esc(w.msg)}" data-a="${w.amount || ''}"><div class="top"><b>${esc(w.name)}</b>${w.amount ? `<span class="amt">${money(w.amount)}</span>` : ''}</div>
+      <p>${new Date(w.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${w.content ? ` · “${esc(w.content.slice(0, 140))}”` : ''}</p>
+      ${w.detail ? `<p>In the screenshot: ${esc(w.detail)}</p>` : ''}${w.commission ? `<p>Their commission, not counted: ${money(w.commission)}</p>` : ''}
+      ${w.reason && w.status === 'review' ? `<p class="why">${esc(w.reason)}</p>` : ''}${w.status === 'pending' ? '<p>Not read yet.</p>' : ''}${w.by_owner && w.status === 'counted' ? '<p>Set by you.</p>' : ''}
+      <div class="acts">${w.status === 'review' && w.amount ? `<button type="button" class="yes" data-do="ok">Count ${money(w.amount)}</button>` : ''}
+        <button type="button" data-do="edit">${w.amount ? 'Change amount' : 'Add an amount'}</button>${w.status !== 'none' && w.status !== 'pending' ? '<button type="button" data-do="no">Don’t count</button>' : ''}
+        ${w.image_url ? `<a href="${esc(w.image_url)}" target="_blank" rel="noopener">Screenshot</a>` : ''}${w.deleted ? '' : `<a href="${POST}${esc(w.msg)}" target="_blank" rel="noopener">Post in Discord</a>`}</div></li>`;
+    $('rev-lead').innerHTML = `<b>${money(rev.total)}</b> closed by students so far, <b>${money(rev.total_30d)}</b> in the last 30 days. This is their deal revenue, not Aescendex income.` +
+      (rev.reading ? '' : ' New screenshots aren’t being read right now, so add amounts below.');
+    $('rev-check').hidden = !check.length; $('l-check').innerHTML = check.map(row).join('');
+    $('l-rev').innerHTML = counted.map(row).join('') || '<li><p class="ok">Nothing counted yet.</p></li>';
+    $('rev-rest').hidden = !rest.length; $('l-rest').innerHTML = rest.map(row).join('');
+  };
+  const setRev = async (msg, amount) => {
+    const { error } = await AX.client.rpc('set_win_revenue', { p_msg: msg, p_amount: amount });
+    $('rev-msg').textContent = error ? 'That didn’t save. Try again.' : amount ? `Saved: ${money(amount)}.` : 'Saved. It isn’t counted now.';
+    drawn = ''; await load();
+  };
+  $('rev').addEventListener('click', e => {
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    const li = b.closest('li'), act = b.dataset.do;
+    if (act === 'cancel') { li.querySelector('form').remove(); drawn = ''; return drawRev(); }
+    if (act === 'edit') {
+      if (li.querySelector('form')) return;
+      const f = document.createElement('form'); f.className = 'acts'; f.noValidate = true;
+      f.innerHTML = `<input inputmode="decimal" aria-label="Revenue in dollars" value="${esc(li.dataset.a)}" placeholder="10000"><button class="yes">Save</button><button type="button" data-do="cancel">Cancel</button>`;
+      li.append(f); return f.querySelector('input').focus();
+    }
+    b.disabled = true;
+    setRev(li.dataset.m, act === 'ok' ? Number(li.dataset.a) : null);
+  });
+  $('rev').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target, v = Number(f.querySelector('input').value.replace(/[$,\s]/g, ''));
+    if (!(v > 0 && v <= 5000000)) { $('rev-msg').textContent = 'Enter a dollar amount, like 10000.'; return f.querySelector('input').focus(); }
+    const msg = f.closest('li').dataset.m; f.remove(); setRev(msg, v);
+  });
+
   const load = async () => {
     try {
       const { data: s, error } = await AX.client.rpc('owner_stats');
       if (error) throw error;
+      try { const r = await AX.client.rpc('student_revenue'); if (!r.error) rev = r.data; } catch (_) {}
+      drawRev();
       try {
         const c = await (await fetch('/jobs/counts.json', { cache: 'no-store' })).json();
         const day = k => { const x = new Date(); x.setDate(x.getDate() - k); return x.toLocaleDateString('en-CA'); };
@@ -118,7 +189,8 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
       $('k-results').innerHTML =
         kpi(n(s.seats_landed), 'Seats landed', 'var(--gold)') +
         kpi(n(s.deals_closed), 'Deals closed', 'var(--gold)') +
-        kpi(`$${n(s.cash_closed)}`, 'Cash closed (posted wins)', 'var(--gold)') +
+        (rev ? kpi(money(rev.total), 'Student revenue', 'var(--gold)', (k => k ? `${k} to check below` : 'From their win screenshots')(rev.wins.filter(w => w.status === 'review').length))
+             : kpi(`$${n(s.cash_closed)}`, 'Cash closed (posted wins)', 'var(--gold)')) +
         kpi(n(s.wins_total), 'Wins posted', 'var(--gold)', `${n(s.wins_7d)} this week`) +
         kpi(n(offers.total), 'Offers on the board', 'var(--gold)', `${n(offers.today)} today · ${n(offers.week)} this week`);
       const list = (id, arr, fmt, empty) => { $(id).innerHTML = arr && arr.length ? arr.slice(0, 12).map(fmt).join('') : `<li><p class="ok">${empty}</p></li>`; };
