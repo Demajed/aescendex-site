@@ -79,7 +79,9 @@ async function getLead(contactId) {
   if (!opp) throw new Error('Lead is not in the pipeline');
   return {
     contactId, oppId: opp.id, isNew: opp.pipelineStageId === stage(NEW), calledStage: stage(CALLED),
-    owner: contact.assignedTo || opp.assignedTo, phone: contact.phone || 'no number',
+    owner: contact.assignedTo || opp.assignedTo,
+    // The same HighLevel step runs for a new lead and for each 5-minute hand-off; only a lead this young is new.
+    fresh: !opp.createdAt || Date.now() - new Date(opp.createdAt) < 4 * 60_000, phone: contact.phone || 'no number',
     name: [contact.firstName, contact.lastName].filter(Boolean).join(' ') || opp.name || 'No name',
   };
 }
@@ -105,10 +107,11 @@ async function alertOwner(boss, text) {
 async function sendLead(lead, user, team, passed, tried) {
   const info = `${esc(lead.name)}, ${esc(lead.phone)}`, who = await tag(user);
   const value = JSON.stringify({ c: lead.contactId, t: [...new Set([...tried, user.id])] });
+  const ping = passed ? '' : '<!channel> '; // new leads notify everyone in the channel, hand-offs only the person tagged
   const button = (label, id, style) => ({ type: 'button', text: { type: 'plain_text', text: label }, action_id: id, value, ...(style && { style }) });
   try {
-    await post(CHANNEL, `${passed ? 'Lead passed to' : 'New lead for'} ${who}: ${info}`, [
-      { type: 'section', text: { type: 'mrkdwn', text: `*${passed ? 'Lead passed to' : 'New lead for'}* ${who}\n*${info}*\nCall within 5 minutes, then tap *Called*, or this goes to someone else.` } },
+    await post(CHANNEL, `${ping}${passed ? 'Lead passed to' : 'New lead for'} ${who}: ${info}`, [
+      { type: 'section', text: { type: 'mrkdwn', text: `${ping}*${passed ? 'Lead passed to' : 'New lead for'}* ${who}\n*${info}*\nCall within 5 minutes, then tap *Called*, or this goes to someone else.` } },
       { type: 'actions', elements: [button('Called', 'lead_called', 'primary'), button('Not called', 'lead_not_called')] },
     ]);
   } catch (e) {
@@ -124,7 +127,7 @@ async function onNewLead(contactId) {
     if (!lead.isNew) return;
     const user = team.find(u => u.id === lead.owner);
     if (!user) return await alertOwner(team.boss, `${esc(lead.name)}, ${esc(lead.phone)} isn't with anyone who has the Exclusive Team role. Reassign it in HighLevel.`);
-    await sendLead(lead, user, team, false, []);
+    await sendLead(lead, user, team, !lead.fresh, []);
   } catch (e) { await alertOwner(listed[0], 'A new lead message failed: ' + e.message); }
 }
 
