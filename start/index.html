@@ -49,6 +49,10 @@ h1{font-size:clamp(29px,5.4vw,58px);max-width:22ch;margin:clamp(18px,3vw,30px) a
 .vid.tall{max-width:380px;aspect-ratio:9/16}
 .vid video,.vid iframe{width:100%;height:100%;border:0;display:block;background:#000}
 .hero .cta{margin-top:28px}
+.soon{display:flex;align-items:center;gap:16px;width:fit-content;max-width:min(560px,100%);margin:26px auto 0;padding:16px 22px;border-radius:16px;text-align:left;background:rgba(11,8,18,.94);border:1px solid var(--pink);box-shadow:0 0 44px rgba(255,69,181,.35)}
+.soon svg{flex:none;width:38px;height:38px;fill:none;stroke:var(--pink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:ring 2.4s infinite}
+.soon b{display:block;font-size:18px}.soon span span{color:var(--soft);font-size:15.5px}
+@keyframes ring{0%,24%,100%{transform:rotate(0)}4%,12%,20%{transform:rotate(-13deg)}8%,16%{transform:rotate(13deg)}}
 /* Wins */
 .strip{display:flex;gap:18px;overflow-x:auto;padding:34px 18px 30px;margin:0 -18px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#3a3346 transparent;justify-content:safe center}
 .win{flex:0 0 min(290px,78vw);scroll-snap-align:center;border-radius:18px;border:1px solid rgba(243,201,105,.35);background:linear-gradient(170deg,#1b0d1f,#0b0811);padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
@@ -123,8 +127,8 @@ input.bad{border-color:#ff8fa8}
 .asking body>:not(.gate,script){display:none}
 .asking .gate{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(60vmax 46vmax at 24% 22%,rgba(255,69,181,.34),transparent 70%),radial-gradient(64vmax 50vmax at 80% 78%,rgba(139,70,255,.42),transparent 70%),#08050f}
 .gate::before{content:"";position:fixed;inset:0;background:url(/assets/mark.webp) center/auto min(104vh,1100px) no-repeat;opacity:.5;filter:drop-shadow(0 0 60px rgba(255,69,181,.7));pointer-events:none}
-.q{position:relative;width:min(560px,100%);border-radius:24px;padding:clamp(24px,5vw,40px);background:rgba(11,8,18,.93);border:1px solid rgba(255,69,181,.45);box-shadow:0 0 90px rgba(186,70,255,.35),0 30px 80px rgba(0,0,0,.6)}
-.q h1{font-size:clamp(24px,5vw,33px);margin:0 0 24px;max-width:none;text-align:center;text-shadow:none}
+.q{position:relative;width:min(560px,100%);border-radius:24px;padding:clamp(24px,5vw,40px);background:rgba(11,8,18,.93);border:2px solid var(--cyan);box-shadow:0 0 26px rgba(0,229,255,.45),0 0 90px rgba(186,70,255,.35),0 30px 80px rgba(0,0,0,.6)}
+.q h1{text-transform:uppercase;font-size:clamp(20px,4.4vw,28px);margin:0 0 24px;max-width:none;text-align:center;text-shadow:none}
 .q button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0 0 12px;padding:10px 16px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:600 16.5px/1.35 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 .q img{display:block;width:46px;height:auto;margin:-4px auto 10px}
 .q textarea{display:block;width:100%;min-height:120px;padding:14px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:16.5px/1.5 Inter,system-ui,sans-serif;resize:vertical;margin:0 0 14px}
@@ -185,7 +189,7 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
           const r = await fetch('/api/funnel/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json().catch(() => ({}));
           if (r.ok || d.error === 'busy') { // busy: they've already sent it, so don't keep them out. Only the fact that it's done is saved here, not their details.
             const [first, ...rest] = body.name.trim().split(/\s+/); for (const [k, v] of Object.entries({ first, last: rest.join(' '), email: body.email, phone: body.phone })) document.getElementById(k).value = v;
-            sent = body; return save(true);
+            sent = body; try { localStorage.setItem('ax-start-at', Date.now()); } catch (_) {} return save(true);
           }
           stop(d.error);
         } catch (_) { stop(); }
@@ -217,7 +221,7 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
   const save = v => {
     if (busy) return; busy = true; axAnswers[Q[at].id] = v;
     try { localStorage.setItem('ax-start-answers', JSON.stringify(axAnswers)); } catch (_) {}
-    setTimeout(() => { if (++at < Q.length) return show(true); if (sent && !Q[at - 1].contact) fetch('/api/funnel/apply', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sent, answers: axAnswers }) }).catch(() => {}); root.classList.remove('asking'); scrollTo(0, 0); }, 250);
+    setTimeout(() => { if (++at < Q.length) return show(true); if (sent && !Q[at - 1].contact) fetch('/api/funnel/apply', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sent, answers: axAnswers }) }).catch(() => {}); root.classList.remove('asking'); scrollTo(0, 0); axSoon(); }, 250);
   };
   $g('gateB').onclick = () => { at--; show(true); };
   addEventListener('keydown', e => { const i = 'abcdefgh'.indexOf(e.key.toLowerCase()), b = $g('gateA').children[i]; if (b && e.key.length === 1 && Q[at] && Q[at].a && !e.metaKey && !e.ctrlKey && !e.altKey && root.classList.contains('asking')) pick(b); });
@@ -238,7 +242,8 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
     <div class="row"><input id="yt" type="url" inputmode="url" placeholder="Or paste a YouTube link (best for long videos)" aria-label="YouTube link"><button class="small" id="ytGo" type="button">Use link</button><button class="small" id="vidOff" type="button" hidden>Remove video</button></div>
     <p class="err" id="ownMsg" role="status"></p>
   </div>
-  <div><button class="cta" type="button" data-apply>I want to apply</button></div>
+  <div class="soon" id="soon" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span><b>Have your phone nearby</b><span id="soonT"></span></span></div>
+  <div id="heroApply"><button class="cta" type="button" data-apply>I want to apply</button></div>
 </header>
 
 <section id="wins" hidden><div class="in">
@@ -392,6 +397,16 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
       const d = await r.json(); showVideo(d.video); showWins(d.wins || [], owner); return d;
     } catch (_) { return null; } // the page still works without them
   }
+
+  /* "Have your phone nearby", for an hour after they leave their number. The 5-minute promise shows only while the lead
+     rotation runs (8 AM to 11 PM Pacific); outside that it says tomorrow morning instead. */
+  window.axSoon = () => {
+    let at = 0; try { at = +localStorage.getItem('ax-start-at'); } catch (_) {}
+    const on = !!at && Date.now() - at < 3600_000, hour = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(at || Date.now());
+    $('soonT').textContent = hour >= 8 && hour < 23 ? 'Someone will contact you in 5 minutes or less.' : 'It’s late here, so someone will contact you in the morning.';
+    $('soon').hidden = !on; $('heroApply').hidden = on;
+  };
+  axSoon();
 
   /* Apply */
   const dlg = $('dlg'), close = () => dlg.close();
