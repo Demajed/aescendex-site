@@ -5,6 +5,7 @@
 //   SLACK_BOT_TOKEN, SLACK_SIGNING_SECRET, GHL_TOKEN, GHL_LOCATION_ID, LEADS_SECRET,
 //   DISCORD_BOT_TOKEN, DISCORD_GUILD_ID,
 //   LEAD_TEAM = HighLevel name:Discord user ID, comma-separated; the first one gets the problem alerts
+//   and is never handed a passed lead
 // Only people who hold the Exclusive Team role in Discord right now get buttons or can use them.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -130,7 +131,7 @@ async function onTap(p) {
       return await say(`:white_check_mark: ${label}: called. It's yours, and it's in ${CALLED}.`);
     }
     if (lead.owner !== me.id) return await say(`${label}: already passed to ${owner ? esc(fullName(owner)) : 'someone else'}.`);
-    const left = team.filter(u => u.id !== me.id && !t.includes(u.id));
+    const left = team.filter(u => u.id !== me.id && u.id !== team.boss.id && !t.includes(u.id));
     if (!left.length) {
       await alertOwner(team.boss, `Nobody has called ${label}. Everyone on the team has passed on it.`);
       return await say(`${label}: everyone has had this one, so the owner was told.`);
