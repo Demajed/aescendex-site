@@ -108,11 +108,15 @@ function createCallReviews({ rpc, key, model = 'gemini-3.8-flash', supabaseUrl, 
     if (n || files.length) log.log(`Call reviews: deleted ${n} old calls and ${files.length} recordings`);
   }
 
-  let busy = false, pausedUntil = 0;
+  let busy = false, pausedUntil = 0, keyOkAt = 0;
   async function tick() {
     await cleanup().catch(e => log.error('Call review cleanup:', e.message));
     if (!key) return rpc('bot_calls_open', { p_open: false });
     if (Date.now() < pausedUntil) return;
+    if (Date.now() - keyOkAt > 30 * 60_000) { // don't open to students on a key Google won't accept
+      try { await google('/v1beta/models/' + model); keyOkAt = Date.now(); }
+      catch (e) { log.error('Call reviews closed, Gemini key check failed:', e.message); return rpc('bot_calls_open', { p_open: false }); }
+    }
     await rpc('bot_calls_open', { p_open: true });
     if (busy) return;
     busy = true;

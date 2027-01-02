@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { createCallReviews } = require('./call-reviews');
 const good = { reviewable: true, summary: 's', how_it_went: 'h', advice: 'a', feedback: 'f' };
-let old = [], queue, db, net, answer, status, states, storage;
+let badKey = false, old = [], queue, db, net, answer, status, states, storage;
 const reset = () => { queue = []; db = []; net = []; answer = { candidates: [{ finishReason: 'STOP', content: { parts: [{ thought: true, text: 'hm' }, { text: JSON.stringify(good) }] } }] }; status = 200; states = ['PROCESSING', 'ACTIVE']; storage = 200; };
 const rpc = async (fn, a) => { db.push([fn, a]); return fn === 'bot_expired_files' ? old : fn === 'bot_claim_call' ? queue.shift() || null : fn === 'bot_fail_call' ? 'pending' : null; };
 global.fetch = async (u, o = {}) => {
@@ -11,6 +11,7 @@ global.fetch = async (u, o = {}) => {
   if (u.includes('/storage/')) return storage === 200 ? new Response(Buffer.from('abc')) : J({}, storage);
   if (u.includes('/upload/')) return J({}, 200, { 'x-goog-upload-url': 'https://up.load/1' });
   if (u.startsWith('https://up.load')) return J({ file: { name: 'files/x', uri: 'gs://x', state: states.shift() } });
+  if (/\/models\/[\w.-]+$/.test(u)) return badKey ? J({ error: 'API key not valid' }, 400) : J({});
   if (o.method === 'DELETE') return J({});
   if (u.endsWith('files/x')) return J({ name: 'files/x', uri: 'gs://x', state: states.shift() });
   return status === 200 ? J(answer) : J({ error: 'x' }, status);
@@ -34,10 +35,11 @@ const last = fn => (db.filter(x => x[0] === fn).pop() || [])[1];
   }
   reset(); storage = 404; queue = [{ id: 7, path: P + '.mp3' }]; await make().tick(); assert.strictEqual(last('bot_fail_call').p_mode, 'stop');
   reset(); states = ['FAILED']; queue = [{ id: 8, path: P + '.mp3' }]; await make().tick(); assert.strictEqual(last('bot_fail_call').p_mode, 'stop');
-  reset(); queue = [{ id: 9, path: P.split('/')[0] + '/../' + P + '.mp3' }]; await make().tick(); assert.strictEqual(last('bot_fail_call').p_mode, 'stop'); assert.strictEqual(net.length, 0);
+  reset(); queue = [{ id: 9, path: P.split('/')[0] + '/../' + P + '.mp3' }]; await make().tick(); assert.strictEqual(last('bot_fail_call').p_mode, 'stop'); assert(!net.some(x => x[1].includes('/storage/')));
   reset(); old = [P + '.mp3']; { const r = make(''); await r.tick(); await r.tick(); } // deletes files first, then calls, once an hour
   assert.deepStrictEqual(net.map(x => [x[0], x[1], x[2].body]), [['DELETE', 'https://s.co/storage/v1/object/call-recordings', JSON.stringify({ prefixes: old })]]);
   assert.deepStrictEqual(db.map(x => x[0]).slice(0, 2), ['bot_expired_files', 'bot_delete_expired_calls']);
   reset(); storage = 500; await make('').tick(); assert(!db.some(x => x[0] === 'bot_delete_expired_calls')); old = [];
+  reset(); badKey = true; queue = [{ id: 10, transcript: 't' }]; await make().tick(); assert.strictEqual(last('bot_calls_open').p_open, false); assert.strictEqual(queue.length, 1); badKey = false;
   console.log('All call review tests passed');
 })().catch(e => { console.error(e); process.exit(1); });
