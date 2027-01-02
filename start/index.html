@@ -135,6 +135,15 @@ input.bad{border-color:#ff8fa8}
 .q .back:hover{background:none;color:#fff}
 .q button:hover,.q button.on{border-color:var(--pink);background:#2a1430}
 .q button b{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:rgba(255,69,181,.16);border:1px solid rgba(255,69,181,.5);color:#ff9bd8;font-size:15px}
+/* Phones: the whole logo fits the width, and shows through the box */
+@media (max-aspect-ratio:1/1){
+  .gate::before{background-size:min(98vw,92vh) auto;opacity:.75}
+  .q{background:rgba(11,8,18,.56)}
+  .q img{display:none}
+  .q button:not(.cta,.back),.q textarea,.q input:not([type=checkbox]){background:rgba(23,17,33,.72)!important}
+  .q button.on:not(.cta,.back){background:rgba(74,24,82,.9)!important}
+  .q h1,.q .ok,.q label,.q .step{text-shadow:0 0 8px #0b0812,0 1px 4px #0b0812}
+}
 </style>
 <script>
 /* Questions come first, once per visitor. If scripts are off, the page just shows. Not shown to the owner on ?edit.
