@@ -4,7 +4,7 @@ const { createInactive } = require('./inactive');
 class E { constructor() { this.f = []; } setColor() { return this; } setTitle() { return this; } setTimestamp() { return this; } addFields(x) { this.f.push(x); return this; } }
 const DAY = 86400000, posts = [], errs = [];
 const mk = (names, perms = true) => { // names: lowest role first
-  const roles = new Map(); const add = (name, x = {}) => { const r = { id: name, name, position: roles.size, color: 0, hoist: false, managed: false, comparePositionTo(o) { return this.position - o.position; }, ...x }; roles.set(name, r); return r; };
+  const roles = new Map(); const add = (name, x = {}) => { const r = { id: name, name, position: roles.size, color: 0, hoist: false, managed: false, edit: async x => {}, comparePositionTo(o) { return this.position - o.position; }, ...x }; roles.set(name, r); return r; };
   add('g'); names.forEach(n => add(n)); roles.find = f => [...roles.values()].find(f);
   const g = { id: 'g', moves: 0, roles: { cache: roles, fetch: async () => {}, create: async o => { for (const r of roles.values()) if (r.position >= 1) r.position++; return add(o.name, { ...o, position: 1 }); },
     setPositions: async l => { g.moves++; for (const { role, position } of l) roles.get(role).position = position; } },
