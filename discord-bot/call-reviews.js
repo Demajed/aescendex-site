@@ -34,6 +34,8 @@ const fail = (message, mode = 'retry') => Object.assign(new Error(message), { mo
 
 function createCallReviews({ rpc, key, model = 'gemini-3.8-flash', supabaseUrl, supabaseKey, log = console, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
   const auth = { 'x-goog-api-key': key };
+  const bucket = `${(supabaseUrl || '').replace(/\/$/, '')}/storage/v1/object/call-recordings`;
+  const storageAuth = { apikey: supabaseKey, ...((supabaseKey || '').startsWith('eyJ') && { Authorization: 'Bearer ' + supabaseKey }) };
 
   async function google(url, opts = {}) {
     const res = await fetch(url.startsWith('http') ? url : API + url, { ...opts, headers: { ...auth, ...opts.headers }, signal: AbortSignal.timeout(280_000) });
@@ -45,9 +47,7 @@ function createCallReviews({ rpc, key, model = 'gemini-3.8-flash', supabaseUrl, 
 
   async function download(path) {
     if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]{3,4}$/.test(path)) throw fail('Unexpected file path', 'stop');
-    const headers = { apikey: supabaseKey };
-    if (supabaseKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + supabaseKey;
-    const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/call-recordings/${path.split('/').map(encodeURIComponent).join('/')}`, { headers, signal: AbortSignal.timeout(120_000) });
+    const res = await fetch(`${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, { headers: storageAuth, signal: AbortSignal.timeout(120_000) });
     if ([400, 404].includes(res.status)) throw fail('The recording is missing from storage', 'stop');
     if (!res.ok) throw fail('Storage ' + res.status);
     return Buffer.from(await res.arrayBuffer());
@@ -94,8 +94,23 @@ function createCallReviews({ rpc, key, model = 'gemini-3.8-flash', supabaseUrl, 
     }
   }
 
+  // Once an hour: delete calls, recordings and reviews older than 7 days
+  let cleanedAt = 0;
+  async function cleanup() {
+    if (Date.now() - cleanedAt < 3600_000) return;
+    cleanedAt = Date.now();
+    const files = await rpc('bot_expired_files', {}) || [];
+    if (files.length) {
+      const res = await fetch(bucket, { method: 'DELETE', headers: { ...storageAuth, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: files }), signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error('Storage delete ' + res.status);
+    }
+    const n = await rpc('bot_delete_expired_calls', {});
+    if (n || files.length) log.log(`Call reviews: deleted ${n} old calls and ${files.length} recordings`);
+  }
+
   let busy = false, pausedUntil = 0;
   async function tick() {
+    await cleanup().catch(e => log.error('Call review cleanup:', e.message));
     if (!key) return rpc('bot_calls_open', { p_open: false });
     if (Date.now() < pausedUntil) return;
     await rpc('bot_calls_open', { p_open: true });

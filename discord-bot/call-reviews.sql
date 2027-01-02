@@ -1,6 +1,7 @@
 -- Aescendex: call reviews. Students send in their own sales calls; the bot has AI review each one.
 -- A student sees only their own calls and the feedback written to them. Only the owner sees everyone's calls and the
 -- private breakdown (summary, how it went, how to coach them). All of it is enforced here by row level security.
+-- Each call, its recording and its review are deleted for good 7 days after it was sent in.
 -- Run in Supabase → SQL Editor. Safe to run again.
 create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = public as $fn$
   select exists (select 1 from members where lower(email) = lower(auth.jwt()->>'email') and role = 'admin')
@@ -160,7 +161,22 @@ begin
   return st;
 end $fn$;
 
+-- Cleanup after 7 days. The bot removes the files through the storage service first (a row delete would leave the file behind),
+-- then the calls; a call stays listed until its file is really gone. Reviews and feedback go with the call.
+create or replace function public.bot_expired_files() returns jsonb language sql stable security definer set search_path = public as $fn$
+  select coalesce(jsonb_agg(name), '[]'::jsonb) from (select name from storage.objects
+    where bucket_id = 'call-recordings' and created_at < now() - interval '7 days' order by created_at limit 100) x;
+$fn$;
+create or replace function public.bot_delete_expired_calls() returns int language plpgsql security definer set search_path = public as $fn$
+declare n int;
+begin
+  delete from call_submissions s where s.created_at < now() - interval '7 days'
+    and not exists (select 1 from storage.objects o where o.bucket_id = 'call-recordings' and o.name = s.path);
+  get diagnostics n = row_count;
+  return n;
+end $fn$;
+
 revoke all on function public.is_owner(), public.is_member(), public.reviews_open(), public.call_reviews_page(boolean), public.retry_call(bigint) from public, anon;
 grant execute on function public.is_owner(), public.is_member(), public.reviews_open(), public.call_reviews_page(boolean), public.retry_call(bigint) to authenticated;
-revoke all on function public.call_limit(), public.bot_calls_open(boolean), public.bot_claim_call(), public.bot_finish_call(bigint,text,text,text,text), public.bot_fail_call(bigint,text,text) from public, anon, authenticated;
-grant execute on function public.bot_calls_open(boolean), public.bot_claim_call(), public.bot_finish_call(bigint,text,text,text,text), public.bot_fail_call(bigint,text,text) to service_role;
+revoke all on function public.call_limit(), public.bot_calls_open(boolean), public.bot_claim_call(), public.bot_finish_call(bigint,text,text,text,text), public.bot_fail_call(bigint,text,text), public.bot_expired_files(), public.bot_delete_expired_calls() from public, anon, authenticated;
+grant execute on function public.bot_calls_open(boolean), public.bot_claim_call(), public.bot_finish_call(bigint,text,text,text,text), public.bot_fail_call(bigint,text,text), public.bot_expired_files(), public.bot_delete_expired_calls() to service_role;

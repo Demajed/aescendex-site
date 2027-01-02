@@ -81,7 +81,7 @@ audio{width:100%}
         </div>
         <div id="kFile" hidden>
           <div class="f"><label for="file">Recording</label><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.webm" aria-describedby="fHint">
-            <p class="hint" id="fHint">Audio only, up to 50 MB: MP3, M4A, WAV, AAC, OGG, FLAC or WEBM.</p></div>
+            <p class="hint" id="fHint">Audio only, up to one hour and 50 MB: MP3, M4A, WAV, AAC, OGG, FLAC or WEBM.</p></div>
         </div>
         <div class="f"><label for="note">Anything we should know? (optional)</label><textarea id="note" class="sm" maxlength="1000"></textarea></div>
         <label class="ok"><input id="consent" type="checkbox"><span>Everyone on this call knew it was being recorded and agreed to it. I understand AI will review it.</span></label>
@@ -94,6 +94,7 @@ audio{width:100%}
         <button type="button" data-all="1" aria-pressed="true">All students</button><button type="button" data-all="" aria-pressed="false">My calls</button>
       </div>
       <h2 id="listHead">Your calls</h2>
+      <p class="hint" style="margin:-6px 0 14px">Calls and their reviews are deleted 7 days after they’re sent in.</p>
       <div id="list" aria-live="polite"></div>
     </section>
   </div>
@@ -175,6 +176,14 @@ audio{width:100%}
     if (again) { again.disabled = true; await db.rpc('retry_call', { p_id: +again.dataset.retry }); load(); }
   });
 
+  // Length in seconds, or 0 when the browser can't tell (then the size limit is what holds)
+  const seconds = (file, type) => new Promise(done => {
+    const a = new Audio(), url = URL.createObjectURL(new Blob([file], { type }));
+    const end = n => { clearTimeout(t); URL.revokeObjectURL(url); done(Number.isFinite(n) ? n : 0); };
+    const t = setTimeout(() => end(0), 8000);
+    a.preload = 'metadata'; a.onloadedmetadata = () => end(a.duration); a.onerror = () => end(0); a.src = url;
+  });
+
   $('form').addEventListener('submit', async e => {
     e.preventDefault();
     const row = { consent: true, note: $('note').value.trim() || null };
@@ -193,7 +202,12 @@ audio{width:100%}
       if (file.size > 52428800) { say('That recording is over 50 MB. Save it as an MP3 or M4A, which is much smaller, and try again.', 'err'); return; }
     }
     if (!$('consent').checked) { say('Tick the box to confirm everyone agreed to be recorded.', 'err'); return $('consent').focus(); }
-    const go = $('go'); go.disabled = true; go.dataset.busy = 1; say(file ? 'Uploading. Keep this page open…' : 'Sending…');
+    const go = $('go'); go.disabled = true; go.dataset.busy = 1;
+    if (file && await seconds(file, TYPES[ext]) > 3660) { // an hour, plus a minute of slack
+      delete go.dataset.busy; go.disabled = false;
+      say('That recording is over an hour. Trim it to one hour or less and try again.', 'err'); return;
+    }
+    say(file ? 'Uploading. Keep this page open…' : 'Sending…');
     try {
       if (file) {
         const s = await AX.session();
