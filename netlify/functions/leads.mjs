@@ -1,0 +1,147 @@
+// Slack lead buttons. Two entry points:
+//   POST /api/leads/new    called by the HighLevel workflow's Webhook step after it assigns a lead
+//   POST /api/leads/slack  called by Slack when someone taps Called / Not called
+// Keys live in Netlify's environment variables, never in this (public) repo:
+//   SLACK_BOT_TOKEN, SLACK_SIGNING_SECRET, GHL_TOKEN, GHL_LOCATION_ID, LEADS_SECRET,
+//   LEAD_TEAM = comma-separated HighLevel names in the rotation; the first one gets the problem alerts
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const PIPELINE = 'General Lead Flow (Maje)', NEW = 'New Lead', CALLED = 'Called 2x';
+const env = k => process.env[k] || '';
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
+const reply = (status, body = '') => new Response(body, { status });
+
+async function ghl(path, method = 'GET', body) {
+  const r = await fetch('https://services.leadconnectorhq.com' + path, {
+    method, body: body && JSON.stringify(body),
+    headers: { Authorization: 'Bearer ' + env('GHL_TOKEN'), Version: '2021-07-28', Accept: 'application/json', 'Content-Type': 'application/json' },
+  });
+  if (!r.ok) throw new Error(`HighLevel ${method} ${path.split('?')[0]} ${r.status}`);
+  return r.json();
+}
+async function slack(api, args) {
+  const r = await fetch('https://slack.com/api/' + api, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + env('SLACK_BOT_TOKEN') }, body: new URLSearchParams(args),
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(`Slack ${api}: ${j.error}`);
+  return j;
+}
+
+const fullName = u => u.name || [u.firstName, u.lastName].filter(Boolean).join(' ');
+async function getTeam() {
+  const { users = [] } = await ghl('/users/?locationId=' + env('GHL_LOCATION_ID'));
+  return env('LEAD_TEAM').split(',').map(norm).filter(Boolean)
+    .map(n => users.find(u => norm(fullName(u)) === n)).filter(Boolean);
+}
+async function getLead(contactId) {
+  const loc = env('GHL_LOCATION_ID');
+  const [{ contact }, { pipelines }] = await Promise.all([
+    ghl('/contacts/' + encodeURIComponent(contactId)), ghl('/opportunities/pipelines?locationId=' + loc)]);
+  const pipe = pipelines.find(p => norm(p.name) === norm(PIPELINE));
+  const stage = n => pipe?.stages.find(s => norm(s.name) === norm(n))?.id;
+  if (!stage(NEW) || !stage(CALLED)) throw new Error('Pipeline or stage was renamed in HighLevel');
+  const { opportunities = [] } = await ghl('/opportunities/search?' + new URLSearchParams({ location_id: loc, contact_id: contactId, pipeline_id: pipe.id }));
+  const opp = opportunities.find(o => o.status === 'open') || opportunities[0];
+  if (!opp) throw new Error('Lead is not in the pipeline');
+  return {
+    contactId, oppId: opp.id, isNew: opp.pipelineStageId === stage(NEW), calledStage: stage(CALLED),
+    owner: contact.assignedTo || opp.assignedTo, phone: contact.phone || 'no number',
+    name: [contact.firstName, contact.lastName].filter(Boolean).join(' ') || opp.name || 'No name',
+  };
+}
+async function setOwner(lead, userId, stageId) {
+  // The opportunity goes first: leaving New Lead is what stops HighLevel's 5-minute timer.
+  await ghl('/opportunities/' + lead.oppId, 'PUT', { assignedTo: userId, ...(stageId && { pipelineStageId: stageId }) });
+  await ghl('/contacts/' + lead.contactId, 'PUT', { assignedTo: userId });
+}
+
+async function dm(user, text, blocks) {
+  const found = await slack('users.lookupByEmail', { email: user.email });
+  return slack('chat.postMessage', { channel: found.user.id, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
+}
+async function alertOwner(team, text) {
+  console.error(text);
+  if (team[0]) await dm(team[0], text).catch(e => console.error(e.message));
+}
+async function sendLead(lead, user, team, passed, tried) {
+  const text = `${passed ? 'Lead passed to you' : 'New lead for you'}: ${esc(lead.name)}, ${esc(lead.phone)}`;
+  const value = JSON.stringify({ c: lead.contactId, t: [...new Set([...tried, user.id])] });
+  const button = (label, id, style) => ({ type: 'button', text: { type: 'plain_text', text: label }, action_id: id, value, ...(style && { style }) });
+  try {
+    await dm(user, text, [
+      { type: 'section', text: { type: 'mrkdwn', text: `*${text}*\nCall within 5 minutes, then tap *Called*, or this goes to someone else.` } },
+      { type: 'actions', elements: [button('Called', 'lead_called', 'primary'), button('Not called', 'lead_not_called')] },
+    ]);
+  } catch (e) {
+    await alertOwner(team, `Could not message ${esc(fullName(user))} about ${esc(lead.name)}, ${esc(lead.phone)}. Check they joined Slack with their HighLevel email. (${e.message})`);
+  }
+}
+
+async function onNewLead(contactId) {
+  const team = await getTeam();
+  try {
+    const lead = await getLead(contactId);
+    if (!lead.isNew) return;
+    const user = team.find(u => u.id === lead.owner);
+    if (!user) return await alertOwner(team, `${esc(lead.name)}, ${esc(lead.phone)} has no owner from the lead team. Assign it in HighLevel.`);
+    await sendLead(lead, user, team, false, []);
+  } catch (e) { await alertOwner(team, 'A new lead message failed: ' + e.message); }
+}
+
+async function onTap(p) {
+  const say = (text, replace = true) => fetch(p.response_url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(replace ? { replace_original: true, text } : { replace_original: false, response_type: 'ephemeral', text }),
+  });
+  try {
+    const action = p.actions[0], { c, t = [] } = JSON.parse(action.value);
+    const [team, lead, who] = await Promise.all([getTeam(), getLead(c), slack('users.info', { user: p.user.id })]);
+    const me = team.find(u => norm(u.email) === norm(who.user.profile?.email));
+    if (!me) return await say("Your Slack email doesn't match anyone on the HighLevel lead team, so nothing changed.", false);
+    const label = `${esc(lead.name)}, ${esc(lead.phone)}`;
+    const owner = team.find(u => u.id === lead.owner);
+    if (!lead.isNew) return await say(lead.owner === me.id ? `${label}: already marked called. It's yours.` : `${label}: already handled${owner ? ' by ' + esc(fullName(owner)) : ''}.`);
+
+    if (action.action_id === 'lead_called') {
+      await setOwner(lead, me.id, lead.calledStage);
+      return await say(`:white_check_mark: ${label}: called. It's yours, and it's in ${CALLED}.`);
+    }
+    if (lead.owner !== me.id) return await say(`${label}: already passed to ${owner ? esc(fullName(owner)) : 'someone else'}.`);
+    const left = team.filter(u => u.id !== me.id && !t.includes(u.id));
+    if (!left.length) {
+      await alertOwner(team, `Nobody has called ${label}. Everyone on the team has passed on it.`);
+      return await say(`${label}: everyone has had this one, so the owner was told.`);
+    }
+    const next = left[Math.floor(Math.random() * left.length)];
+    await setOwner(lead, next.id);
+    await sendLead(lead, next, team, true, [...t, me.id]);
+    await say(`${label}: passed to ${esc(fullName(next))}.`);
+  } catch (e) {
+    console.error(e.message);
+    await say(`That didn't go through, so please update this lead in HighLevel. (${e.message})`, false);
+  }
+}
+
+export default async (req, context) => {
+  const path = new URL(req.url).pathname, raw = await req.text();
+  if (path.endsWith('/new')) {
+    let b; try { b = JSON.parse(raw); } catch { return reply(400); }
+    if (!env('LEADS_SECRET') || !same(b.customData?.secret || '', env('LEADS_SECRET'))) return reply(401);
+    const id = b.customData.contact_id || b.contact_id;
+    if (!id) return reply(400, 'contact_id missing');
+    context.waitUntil(onNewLead(id).catch(e => console.error(e.message)));
+    return reply(200, 'ok');
+  }
+  const ts = req.headers.get('x-slack-request-timestamp') || '';
+  const sig = 'v0=' + createHmac('sha256', env('SLACK_SIGNING_SECRET')).update(`v0:${ts}:${raw}`).digest('hex');
+  if (!env('SLACK_SIGNING_SECRET') || !(Math.abs(Date.now() / 1000 - ts) < 300) || !same(req.headers.get('x-slack-signature') || '', sig)) return reply(401);
+  const p = JSON.parse(new URLSearchParams(raw).get('payload') || '{}');
+  // Slack wants an answer within 3 seconds, so reply now and do the work after.
+  if (p.type === 'block_actions' && /^lead_(not_)?called$/.test(p.actions?.[0]?.action_id)) context.waitUntil(onTap(p));
+  return reply(200);
+};
+
+export const config = { path: ['/api/leads/new', '/api/leads/slack'], method: 'POST' };
