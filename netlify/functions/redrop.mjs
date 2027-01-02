@@ -1,10 +1,10 @@
-// Re-drop of the leads nobody has called: on Saturday, January 2, 2027 from 9:00 AM Central, every older lead still in
+// Re-drop of the leads nobody has called: on Saturday, January 2, 2027 from 10:00 AM Central, every older lead still in
 // New Lead goes back into Slack with its Called / Not called buttons. Not called within 5 minutes → next person, new
 // post, old post removed, round and round until it's called or the day ends. Runs by itself every minute on those dates.
 // Leads that arrive after CUTOFF belong to HighLevel's own rotation workflow and are left alone.
 import { getListed, withRole, withSlack, fullName, getStages, listNew, getLead, setOwner, post, slack, sendLead, alertOwner, records, claim, choices, esc, CHANNEL } from './leads.mjs';
 
-const START = Date.parse('2027-01-02T15:00:00Z'); // 9:00 AM Central
+const START = Date.parse('2027-01-02T16:00:00Z'); // 10:00 AM Central, 8:00 AM Pacific
 const END = Date.parse('2027-01-03T02:00:00Z');   // 8:00 PM Central, 9:00 PM Eastern
 const CUTOFF = Date.parse('2027-01-02T06:30:00Z'); // HighLevel's rotation is finished with anything older than this by START
 const TURN = 275_000; // 5 minutes, less a few seconds so the run on the fifth minute catches it
