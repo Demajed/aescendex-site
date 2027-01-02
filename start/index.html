@@ -117,9 +117,112 @@ input.bad{border-color:#ff8fa8}
 .pickwin small{display:block;color:var(--soft)}
 @media (max-width:560px){body{font-size:16px}.cta{width:100%;max-width:420px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Questions before the page */
+.gate{display:none}
+.asking{overflow:hidden}
+.asking body>:not(.gate,script){display:none}
+.asking .gate{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(60vmax 46vmax at 24% 22%,rgba(255,69,181,.34),transparent 70%),radial-gradient(64vmax 50vmax at 80% 78%,rgba(139,70,255,.42),transparent 70%),#08050f}
+.gate::before{content:"";position:fixed;inset:0;background:url(/assets/mark.webp) center/auto min(104vh,1100px) no-repeat;opacity:.5;filter:drop-shadow(0 0 60px rgba(255,69,181,.7));pointer-events:none}
+.q{position:relative;width:min(560px,100%);border-radius:24px;padding:clamp(24px,5vw,40px);background:rgba(11,8,18,.93);border:1px solid rgba(255,69,181,.45);box-shadow:0 0 90px rgba(186,70,255,.35),0 30px 80px rgba(0,0,0,.6)}
+.q h1{font-size:clamp(24px,5vw,33px);margin:0 0 24px;max-width:none;text-align:center;text-shadow:none}
+.q button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0 0 12px;padding:10px 16px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:600 16.5px/1.35 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.q img{display:block;width:46px;height:auto;margin:-4px auto 10px}
+.q textarea{display:block;width:100%;min-height:120px;padding:14px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:16.5px/1.5 Inter,system-ui,sans-serif;resize:vertical;margin:0 0 14px}
+.q textarea:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,69,181,.25)}
+.q .ok{margin:6px 0 16px;font-size:13px}
+.q .err{text-align:center}
+.q .cta{justify-content:center;max-width:none;border:0;background:linear-gradient(90deg,var(--pink),var(--cyan));color:#050508;font-size:17px;text-align:center}
+.q .cta:hover{background:linear-gradient(90deg,var(--pink),var(--cyan))}
+.q .step{margin:0 0 10px;text-align:center;font-size:14px;font-weight:600;color:#ff9bd8}
+.q h1:focus{outline:none}
+.q .back{width:auto;min-height:44px;margin:6px auto 0;padding:0 14px;border:0;background:none;color:var(--soft);font-size:15px}
+.q .back:hover{background:none;color:#fff}
+.q button:hover,.q button.on{border-color:var(--pink);background:#2a1430}
+.q button b{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:rgba(255,69,181,.16);border:1px solid rgba(255,69,181,.5);color:#ff9bd8;font-size:15px}
 </style>
+<script>
+/* Questions come first, once per visitor. If scripts are off, the page just shows. Not shown to the owner on ?edit.
+   To add a question: add it here, and to QUESTIONS in netlify/functions/apply.mjs. Answers go on the lead's notes in HighLevel. */
+window.axQuestions = [
+  { id: 'situation', q: 'What best describes your current situation?', a: [['student', 'Student (high school or college)'], ['employed', 'Employed'], ['self-employed', 'Self-employed'], ['not-working', 'Not working at all'], ['military', 'Military, etc.']] },
+  { id: 'experience', q: 'How would you describe your experience with sales?', a: [['none', 'No experience'], ['some', 'A bit of experience'], ['experienced', 'I have experience']] },
+  { id: 'goal', q: 'What are you looking to achieve in the online industry?' }, // no options = they type their answer
+  { id: 'obstacle', q: 'What’s the biggest obstacle holding you back from getting started or reaching your goals?' },
+  { id: 'contact', q: 'How can we reach you?', contact: true }, // name, email and phone: becomes a lead in HighLevel right here
+  { id: 'invest', q: 'What can you feasibly invest into yourself today?', a: [['under-1000', 'Under $1,000'], ['1500-2500', '$1,500 to $2,500'], ['2500-5000', '$2,500 to $5,000'], ['5000-up', '$5,000 and up']] }, // after contact: sent as a second note
+];
+try { window.axAnswers = JSON.parse(localStorage.getItem('ax-start-answers')) || {}; } catch (_) { window.axAnswers = {}; }
+window.axDone = q => q.contact ? axAnswers.contact === true : q.a ? q.a.some(o => o[0] === axAnswers[q.id]) : !!String(axAnswers[q.id] || '').trim();
+if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.documentElement.classList.add('asking');
+</script>
 </head>
 <body>
+<main class="gate" id="gate"><div class="q"><img src="/assets/mark-sm.webp" alt="Aescendex" width="46"><p class="step" id="gateN"></p><h1 id="gateQ" tabindex="-1"></h1><div id="gateA" role="group" aria-labelledby="gateQ"></div><button type="button" class="back" id="gateB" hidden>← Back</button></div></main>
+<script>
+{
+  const root = document.documentElement, $g = id => document.getElementById(id), Q = axQuestions;
+  let sent = null; // what the contact step sent, kept in memory only, so later answers can be added to the same lead
+  let at = Math.max(0, Q.findIndex(q => !axDone(q))), busy = false;
+  const show = focus => {
+    const q = Q[at]; busy = false;
+    $g('gateN').textContent = `Question ${at + 1} of ${Q.length}`; $g('gateQ').textContent = q.q; $g('gateB').hidden = !at;
+    if (q.contact) {
+      const f = document.createElement('form'); f.noValidate = true;
+      f.innerHTML = '<label for="gName">Full name</label><input id="gName" autocomplete="name" maxlength="120"><label for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email" maxlength="120"><label for="gPhone">Phone number</label><input id="gPhone" type="tel" autocomplete="tel" maxlength="30"><div class="hp" aria-hidden="true"><label for="gWeb">Leave this empty</label><input id="gWeb" tabindex="-1" autocomplete="off"></div>';
+      const ok = document.querySelector('#form .ok').cloneNode(true), go = document.createElement('button'), err = document.createElement('p'), since = Date.now();
+      ok.querySelector('input').id = 'gAgree'; const say = at + 1 < Q.length ? 'Next' : 'Show me the video'; go.className = 'cta'; go.textContent = say; err.className = 'err'; err.setAttribute('role', 'alert'); f.append(ok, go, err);
+      f.onsubmit = async e => {
+        e.preventDefault(); if (go.disabled) return;
+        const body = { from: 'questions', name: $g('gName').value, email: $g('gEmail').value, phone: $g('gPhone').value, website: $g('gWeb').value, agree: $g('gAgree').checked, ms: Date.now() - since, answers: axAnswers };
+        f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); err.textContent = '';
+        const stop = k => { const x = { name: ['gName', 'Add your first and last name.'], email: ['gEmail', 'Check your email address.'], phone: ['gPhone', 'Check your phone number. Outside the US, start with + and your country code.'], agree: ['gAgree', 'Tick the box so we’re allowed to contact you.'] }[k]; err.textContent = x ? x[1] : 'That didn’t go through. Try again in a minute.'; if (x) { $g(x[0]).classList.add('bad'); $g(x[0]).focus(); } };
+        if (!/\S\s+\S/.test(body.name.trim())) return stop('name');
+        for (const k of ['email', 'phone']) if (!body[k].trim()) return stop(k);
+        if (!body.agree) return stop('agree');
+        go.disabled = true; go.textContent = 'One second…';
+        try {
+          const r = await fetch('/api/funnel/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json().catch(() => ({}));
+          if (r.ok || d.error === 'busy') { // busy: they've already sent it, so don't keep them out. Only the fact that it's done is saved here, not their details.
+            const [first, ...rest] = body.name.trim().split(/\s+/); for (const [k, v] of Object.entries({ first, last: rest.join(' '), email: body.email, phone: body.phone })) document.getElementById(k).value = v;
+            sent = body; return save(true);
+          }
+          stop(d.error);
+        } catch (_) { stop(); }
+        go.disabled = false; go.textContent = say;
+      };
+      $g('gateA').replaceChildren(f); if (focus) $g('gateQ').focus({ preventScroll: true });
+      return;
+    }
+    if (!q.a) {
+      const t = document.createElement('textarea'), go = document.createElement('button');
+      t.maxLength = 300; t.rows = 4; t.placeholder = 'Type your answer'; t.setAttribute('aria-labelledby', 'gateQ'); t.value = axAnswers[q.id] || '';
+      go.type = 'button'; go.className = 'cta'; go.textContent = at + 1 < Q.length ? 'Next' : 'Show me the video';
+      go.onclick = () => { if (t.value.trim()) save(t.value.trim()); else t.focus(); };
+      t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } };
+      $g('gateA').replaceChildren(t, go); if (focus) $g('gateQ').focus({ preventScroll: true });
+      return;
+    }
+    $g('gateA').replaceChildren(...q.a.map(([v, label], i) => {
+      const b = document.createElement('button'), l = document.createElement('b'); b.type = 'button'; b.dataset.v = v; b.classList.toggle('on', axAnswers[q.id] === v);
+      l.textContent = 'ABCDEFGH'[i]; l.setAttribute('aria-hidden', 'true'); b.append(l, label); b.onclick = () => pick(b); return b;
+    }));
+    if (focus) $g('gateQ').focus({ preventScroll: true });
+  };
+  const pick = b => {
+    if (busy) return;
+    for (const x of $g('gateA').children) x.classList.toggle('on', x === b);
+    save(b.dataset.v);
+  };
+  const save = v => {
+    if (busy) return; busy = true; axAnswers[Q[at].id] = v;
+    try { localStorage.setItem('ax-start-answers', JSON.stringify(axAnswers)); } catch (_) {}
+    setTimeout(() => { if (++at < Q.length) return show(true); if (sent && !Q[at - 1].contact) fetch('/api/funnel/apply', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sent, answers: axAnswers }) }).catch(() => {}); root.classList.remove('asking'); scrollTo(0, 0); }, 250);
+  };
+  $g('gateB').onclick = () => { at--; show(true); };
+  addEventListener('keydown', e => { const i = 'abcdefgh'.indexOf(e.key.toLowerCase()), b = $g('gateA').children[i]; if (b && e.key.length === 1 && Q[at] && Q[at].a && !e.metaKey && !e.ctrlKey && !e.altKey && root.classList.contains('asking')) pick(b); });
+  if (root.classList.contains('asking')) addEventListener('DOMContentLoaded', () => show());
+}
+</script>
 <div class="bg" id="bg" aria-hidden="true"><img id="sky" src="/start/sky.svg" alt=""><img id="sun" src="/start/sun.svg" alt=""><img id="city" src="/start/city.svg" alt=""><canvas id="grid"></canvas></div>
 <header class="hero">
   <span class="brand"><img src="/assets/mark-sm.webp" alt="" width="34">AESCENDEX</span>
@@ -297,7 +400,7 @@ input.bad{border-color:#ff8fa8}
   const WHY = { first: 'Add your first name.', last: 'Add your last name.', phone: 'Check your phone number. Outside the US, start with + and your country code.', email: 'Check your email address.', agree: 'Tick the box so we’re allowed to contact you.', busy: 'You’ve applied a few times already. Try again in an hour.' };
   $('form').addEventListener('submit', async e => {
     e.preventDefault();
-    const body = { ms: Date.now() - opened }; for (const k of ['first', 'last', 'phone', 'email', 'website']) body[k] = $(k).value; body.agree = $('agree').checked;
+    const body = { ms: Date.now() - opened }; for (const k of ['first', 'last', 'phone', 'email', 'website']) body[k] = $(k).value; body.agree = $('agree').checked; body.answers = window.axAnswers;
     document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); $('err').textContent = '';
     const stop = k => { $('err').textContent = WHY[k] || 'That didn’t go through. Try again in a minute.'; if (WHY[k] && $(k)) { $(k).classList.add('bad'); $(k).focus(); } };
     for (const k of ['first', 'last', 'phone', 'email']) if (!body[k].trim()) return stop(k);
