@@ -10,8 +10,8 @@ const D = Date; global.Date = class extends D { constructor(...a) { super(...(a.
 const coll = a => ({ some: f => a.some(f), find: f => a.find(f), get: id => a.find(x => x.id === id) });
 const person = (id, roles = []) => { const box = []; return { id, displayName: id, user: { bot: false }, roles: { cache: coll(roles.map(name => ({ name }))) }, box, toString: () => '@' + id,
   createDM: async () => { if (id === 'closed') throw Error('closed'); return { messages: { fetch: async () => new Map(box.map((m, i) => [i, m])) }, send: async m => box.push({ author: { id: 'bot' }, createdTimestamp: now, embeds: m.embeds.map(e => ({ ...e.d, footer: e.d.footer })) }) }; } }; };
-const ids = { fine: [0, 0], skips: [1, 3], almost: [1, 2], gone: [5, 9], goneoff: [5, 9], off: [1, 8], closed: [1, 4], coach: [30, 30], owner: [30, 30] };
-const people = new Map(Object.keys(ids).map(k => [k, person(k, k === 'coach' ? ['Head Coach'] : [])]));
+const ids = { fine: [0, 0], skips: [1, 3], almost: [1, 2], gone: [5, 9], goneoff: [5, 9], team: [1, 9], off: [1, 8], closed: [1, 4], coach: [30, 30], owner: [30, 30] };
+const people = new Map(Object.keys(ids).map(k => [k, person(k, k === 'coach' ? ['Head Coach'] : k === 'team' ? ['《 EXCLUSIVE TEAM 》'] : [])]));
 const posts = []; const ch = { id: 'sys', name: 'system-data', isTextBased: () => true, send: async m => posts.push(m.embeds[0].d) };
 const g = { ownerId: 'owner', people, channels: { cache: coll([ch, { id: 'cc', name: 'daily-commitments', isTextBased: () => true }]) } };
 let t0 = now; const at = d => new D(t0 - d * DAY - 1000).toISOString();

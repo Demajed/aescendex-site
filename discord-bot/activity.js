@@ -10,6 +10,8 @@
 const { allMembers } = require('./members');
 const { createInactive } = require('./inactive');
 const STAFF = /executive|coach|founder|creator/i;
+// The sales team: no daily-commitment DMs. Letters only, because role names are decorated.
+const onTeam = m => m.roles.cache.some(r => r.name.normalize('NFKD').replace(/[^a-z]/gi, '').toLowerCase() === 'exclusiveteam');
 const CERTIFIED = /certified/i;
 const DAY = 24 * 3600 * 1000;
 const INACTIVE_DAYS = 5, COMMIT_DAYS = 3, APPLY_PER_DAY = 5;
@@ -154,7 +156,7 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
     const g = client.guilds.cache.get(guildId); if (!g || !dmHours('commit', force)) return;
     const state = await states(), cc = commitChannel(g);
     const off = await checkinsOff();
-    const late = (await students(g)).filter(m => state.get(m.id) && !off.has(m.id)
+    const late = (await students(g)).filter(m => state.get(m.id) && !off.has(m.id) && !onTeam(m)
       && daysSince(state.get(m.id).last_commitment) >= COMMIT_DAYS && daysSince(state.get(m.id).last_active) < INACTIVE_DAYS);
     await dmAll(g, late, {
       tag: COMMIT_TAG, since: () => Date.now() - 20 * 3600 * 1000,
