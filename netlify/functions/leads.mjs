@@ -3,7 +3,9 @@
 //   POST /api/leads/slack  called by Slack when someone taps Called / Not called
 // Keys live in Netlify's environment variables, never in this (public) repo:
 //   SLACK_BOT_TOKEN, SLACK_SIGNING_SECRET, GHL_TOKEN, GHL_LOCATION_ID, LEADS_SECRET,
-//   LEAD_TEAM = comma-separated HighLevel names in the rotation; the first one gets the problem alerts
+//   DISCORD_BOT_TOKEN, DISCORD_GUILD_ID,
+//   LEAD_TEAM = HighLevel name:Discord user ID, comma-separated; the first one gets the problem alerts
+// Only people who hold the Exclusive Team role in Discord right now get buttons or can use them.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const PIPELINE = 'General Lead Flow (Maje)', NEW = 'New Lead', CALLED = 'Called 2x';
@@ -31,10 +33,27 @@ async function slack(api, args) {
 }
 
 const fullName = u => u.name || [u.firstName, u.lastName].filter(Boolean).join(' ');
-async function getTeam() {
+async function discord(path) {
+  const r = await fetch('https://discord.com/api/v10/guilds/' + env('DISCORD_GUILD_ID') + path, { headers: { Authorization: 'Bot ' + env('DISCORD_BOT_TOKEN') } });
+  if (r.status === 404) return null; // not in the server
+  if (!r.ok) throw new Error('Discord role check ' + r.status);
+  return r.json();
+}
+const letters = s => String(s).normalize('NFKD').replace(/[^a-z]/gi, '').toLowerCase(); // role names are often decorated
+// Everyone listed in LEAD_TEAM, role or not.
+async function getListed() {
   const { users = [] } = await ghl('/users/?locationId=' + env('GHL_LOCATION_ID'));
-  return env('LEAD_TEAM').split(',').map(norm).filter(Boolean)
-    .map(n => users.find(u => norm(fullName(u)) === n)).filter(Boolean);
+  return env('LEAD_TEAM').split(',').map(x => x.split(':')).map(([name, id]) => {
+    const u = users.find(u => norm(fullName(u)) === norm(name));
+    return u && { ...u, discordId: (id || '').trim() };
+  }).filter(Boolean);
+}
+// Only those holding the role right now. If Discord can't be checked this throws, so nobody gets in by accident.
+async function withRole(listed) {
+  const role = (await discord('/roles'))?.find(r => letters(r.name) === 'exclusiveteam');
+  if (!role) throw new Error('Exclusive Team role not found in Discord');
+  const ok = await Promise.all(listed.map(async u => /^\d+$/.test(u.discordId) && !!(await discord('/members/' + u.discordId))?.roles.includes(role.id)));
+  return Object.assign(listed.filter((_, i) => ok[i]), { boss: listed[0] });
 }
 async function getLead(contactId) {
   const loc = env('GHL_LOCATION_ID');
@@ -62,9 +81,9 @@ async function dm(user, text, blocks) {
   const found = await slack('users.lookupByEmail', { email: user.email });
   return slack('chat.postMessage', { channel: found.user.id, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
 }
-async function alertOwner(team, text) {
+async function alertOwner(boss, text) {
   console.error(text);
-  if (team[0]) await dm(team[0], text).catch(e => console.error(e.message));
+  if (boss) await dm(boss, text).catch(e => console.error(e.message));
 }
 async function sendLead(lead, user, team, passed, tried) {
   const text = `${passed ? 'Lead passed to you' : 'New lead for you'}: ${esc(lead.name)}, ${esc(lead.phone)}`;
@@ -76,19 +95,20 @@ async function sendLead(lead, user, team, passed, tried) {
       { type: 'actions', elements: [button('Called', 'lead_called', 'primary'), button('Not called', 'lead_not_called')] },
     ]);
   } catch (e) {
-    await alertOwner(team, `Could not message ${esc(fullName(user))} about ${esc(lead.name)}, ${esc(lead.phone)}. Check they joined Slack with their HighLevel email. (${e.message})`);
+    await alertOwner(team.boss, `Could not message ${esc(fullName(user))} about ${esc(lead.name)}, ${esc(lead.phone)}. Check they joined Slack with their HighLevel email. (${e.message})`);
   }
 }
 
 async function onNewLead(contactId) {
-  const team = await getTeam();
+  const listed = await getListed();
   try {
+    const team = await withRole(listed);
     const lead = await getLead(contactId);
     if (!lead.isNew) return;
     const user = team.find(u => u.id === lead.owner);
-    if (!user) return await alertOwner(team, `${esc(lead.name)}, ${esc(lead.phone)} has no owner from the lead team. Assign it in HighLevel.`);
+    if (!user) return await alertOwner(team.boss, `${esc(lead.name)}, ${esc(lead.phone)} isn't with anyone who has the Exclusive Team role. Reassign it in HighLevel.`);
     await sendLead(lead, user, team, false, []);
-  } catch (e) { await alertOwner(team, 'A new lead message failed: ' + e.message); }
+  } catch (e) { await alertOwner(listed[0], 'A new lead message failed: ' + e.message); }
 }
 
 async function onTap(p) {
@@ -98,9 +118,9 @@ async function onTap(p) {
   });
   try {
     const action = p.actions[0], { c, t = [] } = JSON.parse(action.value);
-    const [team, lead, who] = await Promise.all([getTeam(), getLead(c), slack('users.info', { user: p.user.id })]);
+    const [team, lead, who] = await Promise.all([getListed().then(withRole), getLead(c), slack('users.info', { user: p.user.id })]);
     const me = team.find(u => norm(u.email) === norm(who.user.profile?.email));
-    if (!me) return await say("Your Slack email doesn't match anyone on the HighLevel lead team, so nothing changed.", false);
+    if (!me) return await say("Only the Exclusive Team can use these buttons, so nothing changed. If you have that role in Discord, check that your Slack and HighLevel emails match.", false);
     const label = `${esc(lead.name)}, ${esc(lead.phone)}`;
     const owner = team.find(u => u.id === lead.owner);
     if (!lead.isNew) return await say(lead.owner === me.id ? `${label}: already marked called. It's yours.` : `${label}: already handled${owner ? ' by ' + esc(fullName(owner)) : ''}.`);
@@ -112,7 +132,7 @@ async function onTap(p) {
     if (lead.owner !== me.id) return await say(`${label}: already passed to ${owner ? esc(fullName(owner)) : 'someone else'}.`);
     const left = team.filter(u => u.id !== me.id && !t.includes(u.id));
     if (!left.length) {
-      await alertOwner(team, `Nobody has called ${label}. Everyone on the team has passed on it.`);
+      await alertOwner(team.boss, `Nobody has called ${label}. Everyone on the team has passed on it.`);
       return await say(`${label}: everyone has had this one, so the owner was told.`);
     }
     const next = left[Math.floor(Math.random() * left.length)];
