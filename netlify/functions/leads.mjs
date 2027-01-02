@@ -104,6 +104,13 @@ export async function setOwner(lead, userId, stageId) {
 
 export const post = (channel, text, blocks) => slack('chat.postMessage', { channel, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
 const slackId = user => slack('users.lookupByEmail', { email: user.email }).then(f => f.user.id, () => null);
+// Marks who isn't in Slack (under their HighLevel email), so passed leads skip them. Any other Slack error doesn't count against anyone.
+export async function withSlack(team) {
+  await Promise.all(team.map(async u => {
+    u.noSlack = await slack('users.lookupByEmail', { email: u.email }).then(() => false, e => /users_not_found/.test(e.message));
+  }));
+  return team;
+}
 // Tags someone so Slack notifies them; just their name if they haven't joined Slack with their HighLevel email.
 const tag = async user => { const id = user && await slackId(user); return id ? `<@${id}>` : esc(user ? fullName(user) : ''); };
 
@@ -124,9 +131,9 @@ export async function claim(store, key, change) {
   const next = { ...cur.data, ...change };
   return (await store.setJSON(key, next, { onlyIfMatch: cur.etag })).modified ? next : null;
 }
-// Who gets a passed lead next: never the boss or whoever has it now. `again` starts the circle over once all have had it.
+// Who gets a passed lead next: never the boss, whoever has it now, or anyone who isn't in Slack. `again` starts the circle over once all have had it.
 export function choices(team, from, tried, again) {
-  const can = team.filter(u => u.id !== from && u.id !== team.boss.id);
+  const can = team.filter(u => u.id !== from && u.id !== team.boss.id && !u.noSlack);
   const left = can.filter(u => !tried.includes(u.id));
   return left.length || !again ? { left, tried } : { left: can, tried: [] };
 }
@@ -180,7 +187,7 @@ async function onTap(p) {
       return await say(`:white_check_mark: ${label}: called by ${esc(fullName(me))}. Moved to ${CALLED}.`);
     }
     if (lead.owner !== me.id) return await say(`This one is with ${owner ? esc(fullName(owner)) : 'someone else'}, so only they can pass it. If you called them, tap Called.`, false);
-    const { left, tried } = choices(team, me.id, t, d);
+    const { left, tried } = choices(await withSlack(team), me.id, t, d);
     if (!left.length) {
       await alertOwner(team.boss, `Nobody has called ${label}. Everyone on the team has passed on it.`);
       return await say(`${label}: everyone has passed on this one.`);

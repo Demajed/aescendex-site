@@ -2,7 +2,7 @@
 // New Lead goes back into Slack with its Called / Not called buttons. Not called within 5 minutes → next person, new
 // post, old post removed, round and round until it's called or the day ends. Runs by itself every minute on those dates.
 // Leads that arrive after CUTOFF belong to HighLevel's own rotation workflow and are left alone.
-import { getListed, withRole, getStages, listNew, getLead, setOwner, post, slack, sendLead, alertOwner, records, claim, choices, esc, CHANNEL } from './leads.mjs';
+import { getListed, withRole, withSlack, fullName, getStages, listNew, getLead, setOwner, post, slack, sendLead, alertOwner, records, claim, choices, esc, CHANNEL } from './leads.mjs';
 
 const START = Date.parse('2027-01-02T15:00:00Z'); // 9:00 AM Central
 const END = Date.parse('2027-01-03T02:00:00Z');   // 8:00 PM Central, 9:00 PM Eastern
@@ -15,11 +15,11 @@ export async function run(now = Date.now(), log = console) {
   const store = records(), from = Date.now(), time = () => Date.now() - from < BUDGET;
   if (now < START) { // before the start: only check that everything can be reached. Nothing is posted or changed.
     if (new Date(now).getUTCMinutes() % 10) return;
-    const [team, stages] = await Promise.all([getListed().then(withRole), getStages()]);
+    const [team, stages] = await Promise.all([getListed().then(withRole).then(withSlack), getStages()]);
     await store.setJSON('check', { now });
     const ok = (await store.get('check', { type: 'json' }))?.now === now;
     const due = (await listNew(stages)).filter(o => Date.parse(o.createdAt) < CUTOFF && !isTest(o.name));
-    return log.log(`Ready: ${due.length} leads waiting, ${team.length} people with the role, storage ${ok ? 'ok' : 'NOT OK'}`);
+    return log.log(`Ready: ${due.length} leads waiting, ${team.length} people with the role, storage ${ok ? 'ok' : 'NOT OK'}, skipped because not in Slack: ${team.filter(u => u.noSlack).map(fullName).join(', ') || 'nobody'}`);
   }
   if (await store.get('over')) return;
   const started = await store.get('started', { type: 'json' });
@@ -30,7 +30,7 @@ export async function run(now = Date.now(), log = console) {
   const waiting = (await listNew(stages)).filter(o => Date.parse(o.createdAt) < CUTOFF && !isTest(o.name));
   if (now >= END) return waiting.length ? wrapUp(`That's it for today's lead rotation. Not called yet: ${waiting.length}. The buttons above still work.`) : wrapUp('Every lead in the rotation has been called. :tada:');
 
-  const team = await withRole(await getListed());
+  const team = await withSlack(await withRole(await getListed()));
   if (!waiting.length && !started) return wrapUp('No leads are waiting in New Lead this morning.');
   if (!started && (await store.setJSON('started', { now }, { onlyIfNew: true })).modified) {
     await post(CHANNEL, `<!channel> Good morning! ${waiting.length === 1 ? '1 lead is' : waiting.length + ' leads are'} waiting for a call. Tap *Called* as soon as you call yours. After 5 minutes it goes to someone else.`);
@@ -50,11 +50,11 @@ export async function run(now = Date.now(), log = console) {
     try {
       const rec = await store.get(o.id, { type: 'json' });
       if (rec?.done) continue;
-      if (!rec) { // first drop: back to whoever has it, or to someone else if they can't take leads
+      if (!rec) { // first drop: back to whoever has it, or to someone else if they can't take leads (not in Slack, no role, or the boss)
         if (!(await store.setJSON(o.id, { c: contactId, at: now, tried: [] }, { onlyIfNew: true })).modified) continue;
         const lead = await getLead(contactId, stages);
         if (!lead.isNew) continue;
-        let user = team.find(u => u.id === lead.owner && u.id !== team.boss.id);
+        let user = team.find(u => u.id === lead.owner && u.id !== team.boss.id && !u.noSlack);
         if (!user) { user = next(choices(team, lead.owner, [], true).left); if (!user) throw new Error('nobody on the team has the role'); await setOwner(lead, user.id); }
         const ts = await hand(lead, user, [], false);
         await claim(store, o.id, { owner: user.id, ts });
