@@ -449,8 +449,8 @@ try {
     { icon: 'shield', title: 'Objection handling', sub: 'Word-for-word responses', href: '/objections/' },
     { icon: 'slides', title: 'Slides', sub: 'Communications course · 8 lessons', href: '/slides/' },
     { group: 'Grow' },
-    { icon: 'phone', title: 'Call reviews', sub: 'Submit a call for feedback' },
-    { icon: 'users', title: 'Mastermind', sub: 'Live group sessions' },
+    { icon: 'phone', title: 'Call reviews', sub: 'Feedback on your real calls', href: '/call-reviews/', tag: 'Preview' },
+    { icon: 'users', title: 'Mastermind', sub: 'Every session recording in one place', href: '/mastermind/' },
     { icon: 'trophy', title: 'Student wins', sub: 'Closes, offers & milestones', href: '/wins/', needsWins: true },
     { icon: 'chat', title: 'Community', sub: 'Join the Aescendex Discord', href: 'https://discord.gg/25ff4EAu3M', ext: true },
     { group: 'Account' },
@@ -468,7 +468,7 @@ try {
       if (o.group) return `<div class="grp">${o.group}</div>`;
       const body = `${svg(o.icon)}<span><b>${o.title}</b><small>${o.sub}</small></span>`;
       return o.href && !(o.needsWins && !hasWins)
-        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span><span class="tag live">${o.admin ? 'Admin' : 'Live'}</span>${o.certified && o.href === '/jobs/' && newOffers ? `<span class="newc">🔥 ${newOffers}</span>` : ''}</span></a>`
+        ? `<a class="opt" href="${o.href}"${o.ext ? ' target="_blank" rel="noopener"' : ''}>${body}<span><span class="tag live">${o.admin ? 'Admin' : o.tag || 'Live'}</span>${o.certified && o.href === '/jobs/' && newOffers ? `<span class="newc">🔥 ${newOffers}</span>` : ''}</span></a>`
         : `<div class="opt off" aria-disabled="true">${body}<span class="tag soon">Coming soon</span></div>`;
     }).join('');
     // phones: put the leaderboard, then the mastermind countdown, back at the top of the redrawn menu

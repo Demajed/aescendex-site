@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mastermind · Aescendex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050508">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/tab-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page.css">
+<style>
+.back{color:var(--cyan);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(32px,5vw,52px)}
+.lead{color:var(--soft);margin:10px 0 28px;max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:20px;list-style:none;margin:0;padding:0}
+.rec{padding:0;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
+.rec:hover,.rec:focus-within{border-color:rgba(0,229,255,.45);transform:translateY(-3px)}
+.rec.playing{grid-column:1/-1;transform:none;border-color:rgba(243,201,105,.5)}
+.screen{position:relative;aspect-ratio:16/9;background:#07050d}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.play{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;cursor:pointer;display:grid;place-items:center;text-decoration:none;
+  background:linear-gradient(transparent 58%,rgba(255,69,181,.35)),linear-gradient(#0a0716,#241033)}
+.play::before{content:"";position:absolute;inset:0;background:url(/assets/mark-sm.webp) center/84px no-repeat;opacity:.28}
+.play img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82;transition:opacity .2s}
+.play:hover img{opacity:1}
+.play i{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:rgba(5,5,8,.78);border:2px solid var(--gold);box-shadow:0 0 28px rgba(243,201,105,.35)}
+.play i::after{content:"";margin-left:5px;border:solid transparent;border-width:11px 0 11px 18px;border-left-color:var(--gold)}
+.play:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.info{padding:16px 18px 18px;display:flex;gap:14px;align-items:flex-start}
+.num{font:700 26px/1.1 Cinzel,Georgia,serif;color:var(--gold)}
+.info h2{font:600 17px/1.35 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.info time{display:block;color:var(--soft);font-size:13.5px;margin-top:3px}
+.empty{grid-column:1/-1;padding:40px 20px;text-align:center;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/dashboard/">← Back to dashboard</a>
+  <h1>Mastermind</h1>
+  <p class="lead">Every recorded session, from the first to the latest. Live masterminds run Thursdays and Sundays at 6:00 PM Pacific.</p>
+  <ol class="grid" id="grid"><li class="card empty">Loading recordings…</li></ol>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/auth-config.js"></script>
+<script src="/assets/auth.js"></script>
+<script src="/assets/portal.js"></script>
+<script>
+(async () => {
+  const grid = document.getElementById('grid');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const day = d => new Date(d).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  // Link → player address. Anything without a player opens in a new tab.
+  const player = u => {
+    let m;
+    if ((m = u.match(/fathom\.video\/share\/([\w-]+)/))) return `https://fathom.video/embed/${m[1]}`;
+    if ((m = u.match(/loom\.com\/share\/(\w+)/))) return `https://www.loom.com/embed/${m[1]}?autoplay=1`;
+    if ((m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/))([\w-]{11})/))) return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&autoplay=1`;
+    if ((m = u.match(/vimeo\.com\/(\d+)/))) return `https://player.vimeo.com/video/${m[1]}?autoplay=1`;
+    if ((m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    return '';
+  };
+  const empty = t => { grid.innerHTML = `<li class="card empty">${t}</li>`; };
+  let rows = [];
+  try {
+    const { data, error } = await AX.client.rpc('list_recordings');
+    if (error) throw error;
+    rows = (data || []).filter(r => /^https:\/\//.test(r.url));
+  } catch (_) { return empty('Couldn’t load the recordings. Refresh to try again.'); }
+  if (!rows.length) return empty('No recordings yet. They show up here as soon as one is posted in the mastermind chamber on Discord.');
+  grid.innerHTML = rows.map((r, i) => {
+    const art = `${r.thumb_url ? `<img src="${esc(r.thumb_url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<i></i>`;
+    return `<li class="card rec"><div class="screen">${player(r.url)
+      ? `<button class="play" type="button" data-i="${i}" aria-label="Play ${esc(r.title)}">${art}</button>`
+      : `<a class="play" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="Watch ${esc(r.title)} in a new tab">${art}</a>`}</div>
+      <div class="info"><span class="num">${i + 1}</span><div><h2>${esc(r.title)}</h2><time datetime="${esc(r.posted_at)}">${day(r.posted_at)}</time></div></div></li>`;
+  }).join('');
+  let open = null; // one recording plays at a time
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button.play');
+    if (!b) return;
+    if (open) { open.screen.innerHTML = open.html; open.card.classList.remove('playing'); }
+    const screen = b.parentElement, card = screen.parentElement, r = rows[+b.dataset.i];
+    open = { screen, card, html: screen.innerHTML };
+    card.classList.add('playing');
+    screen.innerHTML = `<iframe src="${esc(player(r.url))}" title="${esc(r.title)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
+    card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
