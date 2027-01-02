@@ -6,6 +6,7 @@
 //   DISCORD_BOT_TOKEN, DISCORD_GUILD_ID,
 //   LEAD_TEAM = HighLevel name:Discord user ID, comma-separated; the first one gets the problem alerts
 //   and is never handed a passed lead
+//   LEAD_SLACK_IDS (optional) = HighLevel name:Slack member ID, for anyone whose Slack email isn't their HighLevel one
 // redrop.mjs (the scheduled re-drop of uncalled leads) uses the helpers exported here.
 // Only people who hold the Exclusive Team role in Discord right now get buttons or can use them.
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -51,9 +52,10 @@ const letters = s => String(s).normalize('NFKD').replace(/[^a-z]/gi, '').toLower
 // Everyone listed in LEAD_TEAM, role or not.
 export async function getListed() {
   const { users = [] } = await ghl('/users/?locationId=' + env('GHL_LOCATION_ID'));
+  const ids = Object.fromEntries(env('LEAD_SLACK_IDS').split(',').map(x => x.split(':')).map(([n, id]) => [norm(n), (id || '').trim()]));
   return env('LEAD_TEAM').split(',').map(x => x.split(':')).map(([name, id]) => {
     const u = users.find(u => norm(fullName(u)) === norm(name));
-    return u && { ...u, discordId: (id || '').trim() };
+    return u && { ...u, discordId: (id || '').trim(), slackId: ids[norm(name)] || '' };
   }).filter(Boolean);
 }
 // Only those holding the role right now. If Discord can't be checked this throws, so nobody gets in by accident.
@@ -103,11 +105,11 @@ export async function setOwner(lead, userId, stageId) {
 }
 
 export const post = (channel, text, blocks) => slack('chat.postMessage', { channel, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
-const slackId = user => slack('users.lookupByEmail', { email: user.email }).then(f => f.user.id, () => null);
+const slackId = async user => user.slackId || slack('users.lookupByEmail', { email: user.email }).then(f => f.user.id, () => null);
 // Marks who isn't in Slack (under their HighLevel email), so passed leads skip them. Any other Slack error doesn't count against anyone.
 export async function withSlack(team) {
   await Promise.all(team.map(async u => {
-    u.noSlack = await slack('users.lookupByEmail', { email: u.email }).then(() => false, e => /users_not_found/.test(e.message));
+    u.noSlack = !u.slackId && await slack('users.lookupByEmail', { email: u.email }).then(() => false, e => /users_not_found/.test(e.message));
   }));
   return team;
 }
@@ -175,7 +177,7 @@ async function onTap(p) {
   try {
     const action = p.actions[0], { c, t = [], d } = JSON.parse(action.value);
     const [team, lead, who] = await Promise.all([getListed().then(withRole), getLead(c), slack('users.info', { user: p.user.id })]);
-    const me = team.find(u => norm(u.email) === norm(who.user.profile?.email));
+    const me = team.find(u => u.slackId ? u.slackId === p.user.id : norm(u.email) === norm(who.user.profile?.email));
     if (!me) return await say("Only the Exclusive Team can use these buttons, so nothing changed. If you have that role in Discord, check that your Slack and HighLevel emails match.", false);
     const label = `${esc(lead.name)}, ${esc(lead.phone)}`;
     const owner = team.find(u => u.id === lead.owner);
