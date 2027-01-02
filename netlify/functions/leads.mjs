@@ -9,6 +9,7 @@
 // Only people who hold the Exclusive Team role in Discord right now get buttons or can use them.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+const CHANNEL = process.env.LEAD_CHANNEL || 'C0D04BSUJLD'; // #general; the app has to be a member of it
 const PIPELINE = 'General Lead Flow (Maje)', NEW = 'New Lead', CALLED = 'Called 2x';
 const env = k => process.env[k] || '';
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -88,25 +89,30 @@ async function setOwner(lead, userId, stageId) {
   await ghl('/contacts/' + lead.contactId, 'PUT', { assignedTo: userId });
 }
 
-async function dm(user, text, blocks) {
-  const found = await slack('users.lookupByEmail', { email: user.email });
-  return slack('chat.postMessage', { channel: found.user.id, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
-}
+const post = (channel, text, blocks) => slack('chat.postMessage', { channel, text, ...(blocks && { blocks: JSON.stringify(blocks) }) });
+const slackId = user => slack('users.lookupByEmail', { email: user.email }).then(f => f.user.id, () => null);
+// Tags someone so Slack notifies them; just their name if they haven't joined Slack with their HighLevel email.
+const tag = async user => { const id = user && await slackId(user); return id ? `<@${id}>` : esc(user ? fullName(user) : ''); };
+
 async function alertOwner(boss, text) {
   console.error(text);
-  if (boss) await dm(boss, text).catch(e => console.error(e.message));
+  await post(CHANNEL, `${await tag(boss)} ${text}`).catch(async e => {
+    console.error(e.message);
+    const id = boss && await slackId(boss); // the channel is out of reach, so message the owner directly
+    if (id) await post(id, text).catch(e => console.error(e.message));
+  });
 }
 async function sendLead(lead, user, team, passed, tried) {
-  const text = `${passed ? 'Lead passed to you' : 'New lead for you'}: ${esc(lead.name)}, ${esc(lead.phone)}`;
+  const info = `${esc(lead.name)}, ${esc(lead.phone)}`, who = await tag(user);
   const value = JSON.stringify({ c: lead.contactId, t: [...new Set([...tried, user.id])] });
   const button = (label, id, style) => ({ type: 'button', text: { type: 'plain_text', text: label }, action_id: id, value, ...(style && { style }) });
   try {
-    await dm(user, text, [
-      { type: 'section', text: { type: 'mrkdwn', text: `*${text}*\nCall within 5 minutes, then tap *Called*, or this goes to someone else.` } },
+    await post(CHANNEL, `${passed ? 'Lead passed to' : 'New lead for'} ${who}: ${info}`, [
+      { type: 'section', text: { type: 'mrkdwn', text: `*${passed ? 'Lead passed to' : 'New lead for'}* ${who}\n*${info}*\nCall within 5 minutes, then tap *Called*, or this goes to someone else.` } },
       { type: 'actions', elements: [button('Called', 'lead_called', 'primary'), button('Not called', 'lead_not_called')] },
     ]);
   } catch (e) {
-    await alertOwner(team.boss, `Could not message ${esc(fullName(user))} about ${esc(lead.name)}, ${esc(lead.phone)}. Check they joined Slack with their HighLevel email. (${e.message})`);
+    await alertOwner(team.boss, `Could not post the lead ${info} for ${esc(fullName(user))}. (${e.message})`);
   }
 }
 
@@ -134,22 +140,22 @@ async function onTap(p) {
     if (!me) return await say("Only the Exclusive Team can use these buttons, so nothing changed. If you have that role in Discord, check that your Slack and HighLevel emails match.", false);
     const label = `${esc(lead.name)}, ${esc(lead.phone)}`;
     const owner = team.find(u => u.id === lead.owner);
-    if (!lead.isNew) return await say(lead.owner === me.id ? `${label}: already marked called. It's yours.` : `${label}: already handled${owner ? ' by ' + esc(fullName(owner)) : ''}.`);
+    if (!lead.isNew) return await say(`${label}: already handled${owner ? ' by ' + esc(fullName(owner)) : ''}.`);
 
     if (action.action_id === 'lead_called') {
       await setOwner(lead, me.id, lead.calledStage);
-      return await say(`:white_check_mark: ${label}: called. It's yours, and it's in ${CALLED}.`);
+      return await say(`:white_check_mark: ${label}: called by ${esc(fullName(me))}. Moved to ${CALLED}.`);
     }
-    if (lead.owner !== me.id) return await say(`${label}: already passed to ${owner ? esc(fullName(owner)) : 'someone else'}.`);
+    if (lead.owner !== me.id) return await say(`This one is with ${owner ? esc(fullName(owner)) : 'someone else'}, so only they can pass it. If you called them, tap Called.`, false);
     const left = team.filter(u => u.id !== me.id && u.id !== team.boss.id && !t.includes(u.id));
     if (!left.length) {
       await alertOwner(team.boss, `Nobody has called ${label}. Everyone on the team has passed on it.`);
-      return await say(`${label}: everyone has had this one, so the owner was told.`);
+      return await say(`${label}: everyone has passed on this one.`);
     }
     const next = left[Math.floor(Math.random() * left.length)];
     await setOwner(lead, next.id);
     await sendLead(lead, next, team, true, [...t, me.id]);
-    await say(`${label}: passed to ${esc(fullName(next))}.`);
+    await say(`${label}: passed from ${esc(fullName(me))} to ${esc(fullName(next))}.`);
   } catch (e) {
     console.error(e.message);
     await say(`That didn't go through, so please update this lead in HighLevel. (${e.message})`, false);
