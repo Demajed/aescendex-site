@@ -129,7 +129,7 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
       ${w.reason && w.status === 'review' ? `<p class="why">${esc(w.reason)}</p>` : ''}${w.status === 'pending' ? '<p>Not read yet.</p>' : ''}${w.by_owner && w.status === 'counted' ? '<p>Set by you.</p>' : ''}
       <div class="acts">${w.status === 'review' && w.amount ? `<button type="button" class="yes" data-do="ok">Count ${money(w.amount)}</button>` : ''}
         <button type="button" data-do="edit">${w.amount ? 'Change amount' : 'Add an amount'}</button>${w.status !== 'none' && w.status !== 'pending' ? '<button type="button" data-do="no">Don’t count</button>' : ''}
-        ${w.image_url ? `<a href="${esc(w.image_url)}" target="_blank" rel="noopener">Screenshot</a>` : ''}${w.deleted ? '' : `<a href="${POST}${esc(w.msg)}" target="_blank" rel="noopener">Post in Discord</a>`}</div></li>`;
+        ${w.image_url ? (rev.more[w.msg] || [w.image_url]).map((u, i, a) => `<a href="${esc(u)}" target="_blank" rel="noopener">Screenshot${a.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('') : ''}${w.deleted ? '' : `<a href="${POST}${esc(w.msg)}" target="_blank" rel="noopener">Post in Discord</a>`}</div></li>`;
     $('rev-lead').innerHTML = `<b>${money(rev.total)}</b> closed by students so far, <b>${money(rev.total_30d)}</b> in the last 30 days. This is their deal revenue, not Aescendex income.` +
       (rev.reading ? '' : ' New screenshots aren’t being read right now, so add amounts below.');
     $('rev-check').hidden = !check.length; $('l-check').innerHTML = check.map(row).join('');
@@ -165,7 +165,7 @@ h2.sec{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g
     try {
       const { data: s, error } = await AX.client.rpc('owner_stats');
       if (error) throw error;
-      try { const r = await AX.client.rpc('student_revenue'); if (!r.error) rev = r.data; } catch (_) {}
+      try { const r = await AX.client.rpc('student_revenue'); if (!r.error) { rev = r.data; rev.more = (await AX.client.rpc('list_win_images')).data || {}; } } catch (_) {}
       drawRev();
       try {
         const c = await (await fetch('/jobs/counts.json', { cache: 'no-store' })).json();

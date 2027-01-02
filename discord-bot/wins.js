@@ -38,13 +38,13 @@ function analyze(text) {
 function createWins({ rpc, supabaseUrl, serviceKey, channelId, onWin = async () => {}, log = console }) {
   const isImage = a => (a.contentType || '').startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(a.name || '');
 
-  async function store(att, msgId) {
+  async function store(att, msgId, n = 1) {
     try {
       const res = await fetch(att.url);
       if (!res.ok) return null;
       const buf = Buffer.from(await res.arrayBuffer());
       const ext = ((att.name || '').match(/\.(png|jpe?g|gif|webp)$/i) || ['.png'])[0].toLowerCase();
-      const path = `${msgId}${ext}`;
+      const path = `${msgId}${n > 1 ? '-' + n : ''}${ext}`;
       const headers = { apikey: serviceKey, 'Content-Type': att.contentType || 'image/png', 'x-upsert': 'true' };
       if (serviceKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + serviceKey;
       const up = await fetch(`${supabaseUrl}/storage/v1/object/wins/${path}`, { method: 'POST', headers, body: buf });
@@ -55,18 +55,22 @@ function createWins({ rpc, supabaseUrl, serviceKey, channelId, onWin = async () 
 
   async function save(msg, { fresh = false } = {}) {
     if (!channelId || msg.channelId !== channelId || !msg.guild || msg.author?.bot || msg.system) return false;
-    const img = msg.attachments && [...msg.attachments.values()].find(isImage);
-    if (!img) return false;
+    const pics = msg.attachments ? [...msg.attachments.values()].filter(isImage) : [];
+    if (!pics.length) return false;
     const member = msg.member || await msg.guild.members.fetch(msg.author.id).catch(() => null);
     const name = (member && member.displayName) || msg.author.username;
     const { kind, amount } = analyze(msg.content);
-    const image = await store(img, msg.id);
+    const images = [];
+    for (const [i, a] of pics.entries()) images.push(await store(a, msg.id, i + 1));
+    const image = images[0];
     await rpc('bot_add_win', {
       p_msg: msg.id, p_discord: msg.author.id, p_name: name,
       p_avatar: (member || msg.author).displayAvatarURL({ size: 128, extension: 'png' }),
       p_content: (msg.content || '').slice(0, 2000), p_image: image, p_kind: kind, p_amount: amount,
       p_at: new Date(msg.createdTimestamp).toISOString(),
     });
+    // More than one screenshot: save the full set too (wins-images.sql)
+    if (images.length > 1) await rpc('bot_set_win_images', { p_msg: msg.id, p_images: images.filter(Boolean) }).catch(e => log.error('Win images:', e.message));
     log.log(`Win saved: ${name} · ${kind}${amount ? ' · $' + amount : ''}`);
     if (fresh && member) await onWin(member, { kind, amount, content: msg.content || '', url: msg.url }).catch(e => log.error('onWin', e.message));
     return true;

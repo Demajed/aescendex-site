@@ -23,6 +23,7 @@ h1{font-size:clamp(32px,5vw,52px)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .win{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .win img.shot{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;cursor:zoom-in;display:block}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:2px}
 .win .body{padding:14px 16px 16px}
 .who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .who img,.who .av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#222;display:grid;place-items:center;font-weight:700;color:var(--gold)}
@@ -58,6 +59,7 @@ h1{font-size:clamp(32px,5vw,52px)}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KC = { 'Closed a deal': 'k-deal', 'Landed a seat': 'k-seat', 'Booked calls': 'k-calls', 'Milestone': 'k-mile' };
   const ago = d => { const s = (Date.now() - new Date(d)) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago'; if (s < 86400) return Math.round(s / 3600) + 'h ago'; if (s < 86400 * 30) return Math.round(s / 86400) + 'd ago'; return new Date(d).toLocaleDateString(); };
+  let more = {}; // wins with more than one screenshot: { id: [urls] }
   let all = [], filter = 'All', isAdmin = false, sig = '';
   try { const me = await AX.me(); isAdmin = me.role === 'admin'; } catch (_) {}
   const draw = () => {
@@ -73,7 +75,7 @@ h1{font-size:clamp(32px,5vw,52px)}
     filtersEl.hidden = kinds.length < 3;
     grid.innerHTML = rows.length ? rows.map(w => `
       <article class="card win${w.hidden ? ' hid' : ''}">
-        ${w.image_url ? `<img class="shot" src="${esc(w.image_url)}" alt="Win screenshot from ${esc(w.name)}" loading="lazy">` : ''}
+        ${w.image_url ? `<div class="shots">${(more[w.id] || [w.image_url]).map((u, i, a) => `<img class="shot" src="${esc(u)}" alt="Win screenshot${a.length > 1 ? ` ${i + 1} of ${a.length}` : ''} from ${esc(w.name)}" loading="lazy">`).join('')}</div>` : ''}
         <div class="body">
           <div class="who">${w.avatar_url ? `<img src="${esc(w.avatar_url)}" alt="">` : `<span class="av">${esc((w.name || 'M')[0].toUpperCase())}</span>`}
             <span><b>${esc(w.name)}</b><small>${ago(w.created_at)}</small></span></div>
@@ -87,7 +89,8 @@ h1{font-size:clamp(32px,5vw,52px)}
     try {
       const { data, error } = await AX.client.rpc('list_wins', { p_limit: 300 });
       if (error) throw error;
-      const s = JSON.stringify(data || []); if (quiet && s === sig) return; sig = s; all = data || []; draw();
+      try { more = (await AX.client.rpc('list_win_images')).data || {}; } catch (_) {}
+      const s = JSON.stringify([data, more]); if (quiet && s === sig) return; sig = s; all = data || []; draw();
     } catch (_) { if (!quiet) grid.innerHTML = '<div class="card empty">Couldn’t load wins. Refresh to try again.</div>'; }
   };
   filtersEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.k; draw(); } });
