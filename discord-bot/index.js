@@ -109,17 +109,18 @@ async function watchRankUps(guild) {
 
 const xp = createXp({ db, winsChannelId: WINS_CHANNEL_ID, onLevelUp });
 
-// Create every rank role (Beginner up to Aescend) in order, each in its rank colour, just below the bot's own role.
+// Create every rank role (Beginner up to Aescend), each in its rank colour. They're put in order among themselves, in the
+// places they already hold, so they never jump over other roles when the bot's own role is moved up.
 async function ensureAllLevelRoles(guild) {
   try {
     await guild.roles.fetch();
     const roles = [];
     for (const [, name, sym, color] of LEVELS) roles.push(await ensureLevelRole(guild, `${sym} ${name}`, color));
-    const me = guild.members.me || await guild.members.fetchMe();
-    const top = me.roles.highest.position;
-    // Aescend sits highest; Beginner lowest. All stay under the bot so it can hand them out.
-    const positions = roles.map((role, k) => ({ role: role.id, position: Math.max(1, top - (roles.length - k)) }));
-    await guild.roles.setPositions(positions).catch(e => console.error('Role order:', e.message));
+    // Aescend sits highest; Beginner lowest.
+    const slots = [...roles].sort((a, b) => a.comparePositionTo(b)).map(r => r.position);
+    if (new Set(slots).size === slots.length && roles.some((r, k) => r.position !== slots[k])) {
+      await guild.roles.setPositions(roles.map((r, k) => ({ role: r.id, position: slots[k] }))).catch(e => console.error('Role order:', e.message));
+    }
     console.log('Rank roles ready:', roles.map(r => r.name).join(', '));
   } catch (e) {
     console.error('Rank roles:', e.message, '(the bot needs Manage Roles)');
@@ -323,6 +324,7 @@ async function syncCertified(guild) {
 }
 client.on(Events.GuildMemberUpdate, (before, after) => {
   if (after.guild.id !== GUILD_ID || after.user.bot) return;
+  activity.rolesChanged(after);
   const was = before.partial ? null : isCertified(before), now = isCertified(after);
   if (was === now) return;
   db.setCertified(after.id, after.displayName || after.user.username, now)
@@ -354,7 +356,8 @@ client.once(Events.ClientReady, async c => {
   const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder, reportChannelId: SYSTEM_CHANNEL_ID });
   setTimeout(() => checkins.run(), 60_000);       // first round a minute after start
   await activity.start();
-  setInterval(() => { activity.report().catch(e => console.error('activity', e.message)); activity.applyReminder().catch(e => console.error('apply', e.message)); activity.nudgeInactive().catch(e => console.error('inactivity DMs', e.message)); activity.pushCommitments().catch(e => console.error('commitment DMs', e.message)); }, 15 * 60_000);
+  await activity.inactiveRole().catch(e => console.error('Inactive role:', e.message));
+  setInterval(() => { activity.report().catch(e => console.error('activity', e.message)); activity.applyReminder().catch(e => console.error('apply', e.message)); activity.nudgeInactive().catch(e => console.error('inactivity DMs', e.message)); activity.pushCommitments().catch(e => console.error('commitment DMs', e.message)); activity.inactiveRole().catch(e => console.error('Inactive role:', e.message)); }, 15 * 60_000);
   setInterval(() => checkins.run(), 15 * 60_000); // every 15 minutes, sends only to people who are due
   const remindMastermind = () => { const g = c.guilds.cache.get(GUILD_ID); if (g) mastermind.remind(g, EmbedBuilder).catch(e => console.error('mastermind reminder', e.message)); };
   remindMastermind();

@@ -4,8 +4,10 @@
 // Plus DMs to the students themselves, between 10am and 7pm Pacific:
 //  • 3+ days without commitments: a push to post today, every day until they do (respects /checkins off)
 //  • 5+ days inactive: an executive will be contacting them soon, once per quiet stretch
+// Plus the dark gray Inactive role after 14+ days (inactive.js), checked at start and once a day.
 // Plus a daily 9am Pacific reminder for Certified students to apply to 5 offers.
 const { allMembers } = require('./members');
+const { createInactive } = require('./inactive');
 const STAFF = /executive|coach|founder|creator/i;
 const CERTIFIED = /certified/i;
 const DAY = 24 * 3600 * 1000;
@@ -21,12 +23,15 @@ const ptParts = (d = new Date()) => {
 function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, portal, log = console, pause = ms => new Promise(r => setTimeout(r, ms)) }) {
   const lastSeen = new Map();   // throttle DB writes: one per person per 10 minutes
   const lastCommit = new Map();
-  const done = { report: '', apply: '', nudge: '', commit: '' };
+  const done = { report: '', apply: '', nudge: '', commit: '', role: '' };
   const commitChannel = g => g.channels.cache.find(c => c.isTextBased && c.isTextBased() && /accountability|commit/i.test(c.name));
   const applyChannel = g => g.channels.cache.find(c => c.isTextBased && c.isTextBased() && /opportunity-board/i.test(c.name));
 
+  const inactive = createInactive({ reportChannelId, EmbedBuilder, log });
+
   function seen(member, channelId) {
     if (!member || member.user.bot) return;
+    inactive.active(member);
     const g = member.guild, cc = commitChannel(g);
     const isCommit = !!cc && channelId === cc.id;
     const now = Date.now();
@@ -160,7 +165,16 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
     });
   }
 
-  return { seen, start, report, applyReminder, nudgeInactive, pushCommitments };
+  // Dark gray Inactive role: kept in place on every run, handed out or taken back at start and then once a day.
+  async function inactiveRole() {
+    const g = client.guilds.cache.get(guildId); if (!g) return;
+    const list = await students(g), { day } = ptParts();
+    if (!await inactive.ensure(g, list) || done.role === day) return;
+    await inactive.sweep(g, list, await states(), lastSeen);
+    done.role = day;
+  }
+
+  return { seen, start, report, applyReminder, nudgeInactive, pushCommitments, inactiveRole, rolesChanged: inactive.changed };
 }
 
 module.exports = { createActivity, ptParts };
