@@ -130,6 +130,8 @@ input.bad{border-color:#ff8fa8}
 .q{position:relative;width:min(560px,100%);border-radius:24px;padding:clamp(24px,5vw,40px);background:rgba(11,8,18,.93);border:2px solid var(--cyan);box-shadow:0 0 26px rgba(0,229,255,.45),0 0 90px rgba(186,70,255,.35),0 30px 80px rgba(0,0,0,.6)}
 .q h1{text-transform:uppercase;font-size:clamp(20px,4.4vw,28px);margin:0 0 24px;max-width:none;text-align:center;text-shadow:none}
 .q button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0 0 12px;padding:10px 16px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:600 16.5px/1.35 Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.prog{height:10px;margin:0 0 22px;border-radius:99px;background:#2a2137;overflow:hidden}
+.prog i{display:block;height:100%;width:3%;border-radius:99px;background:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.85);transition:width .35s}
 .q img{display:block;width:46px;height:auto;margin:-4px auto 10px}
 .q textarea{display:block;width:100%;min-height:120px;padding:14px;border-radius:14px;border:1px solid #4a3d5c;background:#171121;color:#fff;font:16.5px/1.5 Inter,system-ui,sans-serif;resize:vertical;margin:0 0 14px}
 .q textarea:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,69,181,.25)}
@@ -162,13 +164,15 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
 </script>
 </head>
 <body>
-<main class="gate" id="gate"><div class="q"><img src="/assets/mark-sm.webp" alt="Aescendex" width="46"><p class="step" id="gateN"></p><h1 id="gateQ" tabindex="-1"></h1><div id="gateA" role="group" aria-labelledby="gateQ"></div><button type="button" class="back" id="gateB" hidden>← Back</button></div></main>
+<main class="gate" id="gate"><div class="q"><div class="prog" id="gateP" role="progressbar" aria-label="Questions answered" aria-valuemin="0"><i></i></div><img src="/assets/mark-sm.webp" alt="Aescendex" width="46"><p class="step" id="gateN"></p><h1 id="gateQ" tabindex="-1"></h1><div id="gateA" role="group" aria-labelledby="gateQ"></div><button type="button" class="back" id="gateB" hidden>← Back</button></div></main>
 <script>
 {
   const root = document.documentElement, $g = id => document.getElementById(id), Q = axQuestions;
   let sent = null; // what the contact step sent, kept in memory only, so later answers can be added to the same lead
   let at = Math.max(0, Q.findIndex(q => !axDone(q))), busy = false;
+  const progress = n => { const p = $g('gateP'); p.setAttribute('aria-valuemax', Q.length); p.setAttribute('aria-valuenow', n); p.firstElementChild.style.width = Math.max(3, n / Q.length * 100) + '%'; };
   const show = focus => {
+    progress(at); $g('gate').scrollTop = 0;
     const q = Q[at]; busy = false;
     $g('gateN').textContent = `Question ${at + 1} of ${Q.length}`; $g('gateQ').textContent = q.q; $g('gateB').hidden = !at;
     if (q.contact) {
@@ -219,9 +223,9 @@ if (!axQuestions.every(axDone) && !/[?&]edit/.test(location.search)) document.do
     save(b.dataset.v);
   };
   const save = v => {
-    if (busy) return; busy = true; axAnswers[Q[at].id] = v;
+    if (busy) return; busy = true; axAnswers[Q[at].id] = v; progress(at + 1);
     try { localStorage.setItem('ax-start-answers', JSON.stringify(axAnswers)); } catch (_) {}
-    setTimeout(() => { if (++at < Q.length) return show(true); if (sent && !Q[at - 1].contact) fetch('/api/funnel/apply', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sent, answers: axAnswers }) }).catch(() => {}); root.classList.remove('asking'); scrollTo(0, 0); axSoon(); }, 250);
+    setTimeout(() => { if (++at < Q.length) return show(true); if (sent && !Q[at - 1].contact) fetch('/api/funnel/apply', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sent, answers: axAnswers }) }).catch(() => {}); root.classList.remove('asking'); scrollTo(0, 0); axSoon(); }, 400);
   };
   $g('gateB').onclick = () => { at--; show(true); };
   addEventListener('keydown', e => { const i = 'abcdefgh'.indexOf(e.key.toLowerCase()), b = $g('gateA').children[i]; if (b && e.key.length === 1 && Q[at] && Q[at].a && !e.metaKey && !e.ctrlKey && !e.altKey && root.classList.contains('asking')) pick(b); });
