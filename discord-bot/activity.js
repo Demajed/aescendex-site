@@ -3,7 +3,8 @@
 //  • Commitments: students who haven't posted in the daily-commitments channel for 3+ days
 // Plus DMs to the students themselves, between 10am and 7pm Pacific:
 //  • 3+ days without commitments: a push to post today, every day until they do (respects /checkins off)
-//  • 5+ days inactive: an executive will be contacting them soon, once per quiet stretch
+//  • 5+ days inactive: an executive will be contacting them soon, every day until they're active
+//    (with /checkins off: once per quiet stretch)
 // Plus the dark gray Inactive role after 14+ days (inactive.js), checked at start and once a day.
 // Plus a daily 9am Pacific reminder for Certified students to apply to 5 offers.
 const { allMembers } = require('./members');
@@ -122,20 +123,22 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
   }
   const daysSince = t => Math.floor((Date.now() - new Date(t).getTime()) / DAY);
   const states = async () => new Map((await db.rpc('bot_activity_state', {}) || []).map(r => [r.discord_id, r]));
+  const checkinsOff = async () => new Set((await db.rpc('bot_checkin_state', {}) || []).filter(r => r.checkins_off).map(r => r.discord_id));
   const dmHours = (kind, force) => { // once a day, never at night
     const { day, hour } = ptParts();
     if (!force && (hour < 10 || hour >= 19 || done[kind] === day)) return false;
     done[kind] = day; return true;
   };
 
-  // Quiet for 5+ days: an executive will be in touch. One DM per quiet stretch.
+  // Quiet for 5+ days: an executive will be in touch. Every day until they're active again; anyone who turned check-ins
+  // off gets it once per quiet stretch.
   async function nudgeInactive(force = false) {
     const g = client.guilds.cache.get(guildId); if (!g || !dmHours('nudge', force)) return;
-    const state = await states();
+    const state = await states(), off = await checkinsOff();
     const quiet = (await students(g)).filter(m => state.get(m.id) && daysSince(state.get(m.id).last_active) >= INACTIVE_DAYS);
     await dmAll(g, quiet, {
-      tag: NUDGE_TAG, since: m => new Date(state.get(m.id).last_active).getTime(),
-      title: `📩 Inactivity DMs sent (${INACTIVE_DAYS}+ days quiet)`, note: 'They were told an executive will be contacting them soon.',
+      tag: NUDGE_TAG, since: m => off.has(m.id) ? new Date(state.get(m.id).last_active).getTime() : Date.now() - 20 * 3600 * 1000,
+      title: `📩 Inactivity DMs sent (${INACTIVE_DAYS}+ days quiet)`, note: 'They were told an executive will be contacting them soon. They get this daily until they’re active.',
       embed: m => {
         const days = daysSince(state.get(m.id).last_active);
         return { days, message: new EmbedBuilder().setColor(0xFF45B5).setTitle(`🚨 ${m.displayName}, you’ve been inactive for ${days} days`)
@@ -150,7 +153,7 @@ function createActivity({ client, db, guildId, reportChannelId, EmbedBuilder, po
   async function pushCommitments(force = false) {
     const g = client.guilds.cache.get(guildId); if (!g || !dmHours('commit', force)) return;
     const state = await states(), cc = commitChannel(g);
-    const off = new Set((await db.rpc('bot_checkin_state', {}) || []).filter(r => r.checkins_off).map(r => r.discord_id));
+    const off = await checkinsOff();
     const late = (await students(g)).filter(m => state.get(m.id) && !off.has(m.id)
       && daysSince(state.get(m.id).last_commitment) >= COMMIT_DAYS && daysSince(state.get(m.id).last_active) < INACTIVE_DAYS);
     await dmAll(g, late, {
