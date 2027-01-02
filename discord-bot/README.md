@@ -40,6 +40,8 @@ SUPABASE_URL=https://ifzntpcbubwajolloord.supabase.co
 SUPABASE_SERVICE_KEY=...
 LEVELUP_CHANNEL_ID=1571740508995325952   (#system-data, the default)
 WINS_CHANNEL_ID=1546227370615251066   (#🍾・share-wins, the default)
+GEMINI_API_KEY=...   (optional: turns on Call Reviews; use a key from a billed project)
+GEMINI_MODEL=gemini-3.8-flash   (optional, the default)
 ```
 
 The logs should say "Aescendex bot online" and "Slash commands ready".
@@ -48,5 +50,6 @@ The logs should say "Aescendex bot online" and "Slash commands ready".
 
 - `index.js`: connects to Discord, commands, level-ups
 - `xp.js`: XP rules (tested by `node test.js`)
+- `call-reviews.js`: reviews calls students send in (tested by `node test-call-reviews.js`). Run `call-reviews.sql` once in Supabase first. Without `GEMINI_API_KEY` the page says it isn't open yet.
 - `db.js`: Supabase calls
 - `schema.sql`: database tables and functions (already applied)

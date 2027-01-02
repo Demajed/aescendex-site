@@ -252,6 +252,9 @@ const recordings = require('./recordings').createRecordings({ rpc: db.rpc, chann
 for (const ev of [Events.MessageCreate, Events.MessageDelete]) client.on(ev, msg => { if (msg.guildId === GUILD_ID) recordings.changed(msg); });
 client.on(Events.MessageUpdate, (_old, msg) => { if (msg.guildId === GUILD_ID) recordings.changed(msg); });
 
+// ----- Call reviews: AI feedback on the calls students send in on the website -----
+const callReviews = require('./call-reviews').createCallReviews({ rpc: db.rpc, key: env('GEMINI_API_KEY'), model: env('GEMINI_MODEL') || undefined, supabaseUrl: env('SUPABASE_URL'), supabaseKey: env('SUPABASE_SERVICE_KEY') });
+
 // ----- Students' DM replies to the bot → #system-data, so the coaches see them -----
 const SYSTEM_CHANNEL_ID = env('SYSTEM_CHANNEL_ID') || '1571740508995325952'; // #system-data
 const lastAck = new Map();
@@ -331,6 +334,9 @@ client.once(Events.ClientReady, async c => {
   if (guild) mastermind.backfill(guild).catch(e => console.error('mastermind backfill', e.message));
   if (guild) recordings.sync(guild).catch(e => console.error('Recordings:', e.message));
   if (guild) syncCertified(guild);
+  const reviewCalls = () => callReviews.tick().catch(e => console.error('Call reviews:', e.message));
+  reviewCalls();
+  setInterval(reviewCalls, 60_000);
   if (guild) await watchRankUps(guild);
   if (guild) wins.backfill(guild).catch(e => console.error('wins backfill', e.message));
   const checkins = require('./checkins').createCheckins({ client, db, guildId: GUILD_ID, portal: PORTAL, EmbedBuilder, reportChannelId: SYSTEM_CHANNEL_ID });
