@@ -34,7 +34,8 @@ create table if not exists public.call_submissions (
   created_at timestamptz not null default now(),
   check (num_nonnulls(link, path) = 1),
   check (link is null or transcript is not null),
-  check (path is null or split_part(path, '/', 1) = user_id::text)
+  -- exactly <own folder>/<random id>.<type>, so a path can't climb (../) into anyone else's files
+  check (path is null or (split_part(path, '/', 1) = user_id::text and path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.[a-z0-9]{3,4}$'))
 );
 create index if not exists call_submissions_user on public.call_submissions (user_id, created_at desc);
 alter table public.call_submissions enable row level security;

@@ -44,6 +44,7 @@ function createCallReviews({ rpc, key, model = 'gemini-3.8-flash', supabaseUrl, 
   }
 
   async function download(path) {
+    if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]{3,4}$/.test(path)) throw fail('Unexpected file path', 'stop');
     const headers = { apikey: supabaseKey };
     if (supabaseKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + supabaseKey;
     const res = await fetch(`${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/call-recordings/${path.split('/').map(encodeURIComponent).join('/')}`, { headers, signal: AbortSignal.timeout(120_000) });
