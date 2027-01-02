@@ -34,9 +34,13 @@ async function slack(api, args) {
 }
 
 const fullName = u => u.name || [u.firstName, u.lastName].filter(Boolean).join(' ');
-async function discord(path) {
+async function discord(path, tries = 4) {
   const r = await fetch('https://discord.com/api/v10/guilds/' + env('DISCORD_GUILD_ID') + path, { headers: { Authorization: 'Bot ' + env('DISCORD_BOT_TOKEN') } });
-  if (r.status === 404) return null; // not in the server
+  if (r.status === 429 && tries > 1) { // Discord says how long to wait
+    const { retry_after = 1 } = await r.json().catch(() => ({}));
+    await new Promise(ok => setTimeout(ok, Math.min(retry_after, 5) * 1000 + 100));
+    return discord(path, tries - 1);
+  }
   if (!r.ok) throw new Error('Discord role check ' + r.status);
   return r.json();
 }
@@ -51,10 +55,16 @@ async function getListed() {
 }
 // Only those holding the role right now. If Discord can't be checked this throws, so nobody gets in by accident.
 async function withRole(listed) {
-  const role = (await discord('/roles'))?.find(r => letters(r.name) === 'exclusiveteam');
+  const role = (await discord('/roles')).find(r => letters(r.name) === 'exclusiveteam');
   if (!role) throw new Error('Exclusive Team role not found in Discord');
-  const ok = await Promise.all(listed.map(async u => /^\d+$/.test(u.discordId) && !!(await discord('/members/' + u.discordId))?.roles.includes(role.id)));
-  return Object.assign(listed.filter((_, i) => ok[i]), { boss: listed[0] });
+  // One request for the whole server, not one per person, so Discord doesn't rate-limit it.
+  const holders = new Set();
+  for (let after = '0', page; ; after = page.at(-1).user.id) {
+    page = await discord('/members?limit=1000&after=' + after);
+    for (const m of page) if (m.roles.includes(role.id)) holders.add(m.user.id);
+    if (page.length < 1000) break;
+  }
+  return Object.assign(listed.filter(u => holders.has(u.discordId)), { boss: listed[0] });
 }
 async function getLead(contactId) {
   const loc = env('GHL_LOCATION_ID');
